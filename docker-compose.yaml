@@ -1,5 +1,45 @@
 name: trikonos-production
 
+x-backend-env: &backend-env
+  DJANGO_DEBUG: "False"
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env.production}
+  DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,${DJANGO_ALLOWED_HOSTS:?Set DJANGO_ALLOWED_HOSTS in .env.production}
+  DB_NAME: ${POSTGRES_DB:-trikonos}
+  DB_USER: ${POSTGRES_USER:-trikonos}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+  DB_HOST: db
+  DB_PORT: "5432"
+  FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?Set FRONTEND_ORIGINS in .env.production}
+  FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in .env.production}
+  SHOP_TERMS_URL: ${SHOP_TERMS_URL:-}
+  COMGATE_TEST_ENABLED: ${COMGATE_TEST_ENABLED:-false}
+  COMGATE_MERCHANT: ${COMGATE_MERCHANT:-}
+  COMGATE_SECRET: ${COMGATE_SECRET:-}
+  PACKETA_WIDGET_API_KEY: ${PACKETA_WIDGET_API_KEY:-}
+  POHODA_ENABLED: ${POHODA_ENABLED:-false}
+  POHODA_URL: ${POHODA_URL:-}
+  POHODA_USERNAME: ${POHODA_USERNAME:-}
+  POHODA_PASSWORD: ${POHODA_PASSWORD:-}
+  POHODA_ICO: ${POHODA_ICO:-}
+  POHODA_APPLICATION_NAME: ${POHODA_APPLICATION_NAME:-Trikonoš e-shop}
+  POHODA_NUMBERING_SERIES: ${POHODA_NUMBERING_SERIES:-}
+  POHODA_PRE_ACCOUNTING: ${POHODA_PRE_ACCOUNTING:-}
+  POHODA_VAT_CLASSIFICATION: ${POHODA_VAT_CLASSIFICATION:-}
+  POHODA_VAT_RATE_PERCENT: ${POHODA_VAT_RATE_PERCENT:-21}
+  POHODA_VAT_RATE_CODE: ${POHODA_VAT_RATE_CODE:-high}
+  POHODA_PRINT_REPORT_ID: ${POHODA_PRINT_REPORT_ID:-}
+  SHOP_BANK_ACCOUNT: ${SHOP_BANK_ACCOUNT:-}
+  SHOP_CONTACT_EMAIL: ${SHOP_CONTACT_EMAIL:-}
+  SHOP_CONTACT_PHONE: ${SHOP_CONTACT_PHONE:-}
+  SHOP_NOTIFY_EMAIL: ${SHOP_NOTIFY_EMAIL:-}
+  EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+  EMAIL_HOST: ${EMAIL_HOST:-}
+  EMAIL_PORT: ${EMAIL_PORT:-587}
+  EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+  EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+  EMAIL_USE_TLS: ${EMAIL_USE_TLS:-True}
+  DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@example.com}
+
 services:
   frontend:
     build:
@@ -40,44 +80,7 @@ services:
     init: true
     restart: unless-stopped
     environment:
-      DJANGO_DEBUG: "False"
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env.production}
-      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,${DJANGO_ALLOWED_HOSTS:?Set DJANGO_ALLOWED_HOSTS in .env.production}
-      DB_NAME: ${POSTGRES_DB:-trikonos}
-      DB_USER: ${POSTGRES_USER:-trikonos}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
-      DB_HOST: db
-      DB_PORT: "5432"
-      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?Set FRONTEND_ORIGINS in .env.production}
-      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in .env.production}
-      SHOP_TERMS_URL: ${SHOP_TERMS_URL:-}
-      COMGATE_TEST_ENABLED: ${COMGATE_TEST_ENABLED:-false}
-      COMGATE_MERCHANT: ${COMGATE_MERCHANT:-}
-      COMGATE_SECRET: ${COMGATE_SECRET:-}
-      PACKETA_WIDGET_API_KEY: ${PACKETA_WIDGET_API_KEY:-}
-      POHODA_ENABLED: ${POHODA_ENABLED:-false}
-      POHODA_URL: ${POHODA_URL:-}
-      POHODA_USERNAME: ${POHODA_USERNAME:-}
-      POHODA_PASSWORD: ${POHODA_PASSWORD:-}
-      POHODA_ICO: ${POHODA_ICO:-}
-      POHODA_APPLICATION_NAME: ${POHODA_APPLICATION_NAME:-Trikonoš e-shop}
-      POHODA_NUMBERING_SERIES: ${POHODA_NUMBERING_SERIES:-}
-      POHODA_PRE_ACCOUNTING: ${POHODA_PRE_ACCOUNTING:-}
-      POHODA_VAT_CLASSIFICATION: ${POHODA_VAT_CLASSIFICATION:-}
-      POHODA_VAT_RATE_PERCENT: ${POHODA_VAT_RATE_PERCENT:-21}
-      POHODA_VAT_RATE_CODE: ${POHODA_VAT_RATE_CODE:-high}
-      POHODA_PRINT_REPORT_ID: ${POHODA_PRINT_REPORT_ID:-}
-      SHOP_BANK_ACCOUNT: ${SHOP_BANK_ACCOUNT:-}
-      SHOP_CONTACT_EMAIL: ${SHOP_CONTACT_EMAIL:-}
-      SHOP_CONTACT_PHONE: ${SHOP_CONTACT_PHONE:-}
-      SHOP_NOTIFY_EMAIL: ${SHOP_NOTIFY_EMAIL:-}
-      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
-      EMAIL_HOST: ${EMAIL_HOST:-}
-      EMAIL_PORT: ${EMAIL_PORT:-587}
-      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
-      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
-      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-True}
-      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@example.com}
+      <<: *backend-env
     volumes:
       - static_data:/app/staticfiles
       - media_data:/app/media
@@ -98,6 +101,32 @@ services:
       backend:
         aliases:
           - trikonos-backend
+
+  # Runs the periodic management commands (cleanup_orphan_designs,
+  # process_pohoda_invoices) - there's no Celery/RQ in this project, so cron
+  # is the scheduler. The crontab is baked into the shared backend image at
+  # build time (backend/Dockerfile, backend/deploy/crontab); this service
+  # just runs that image's cron daemon in the foreground instead of
+  # gunicorn, so `docker compose up` alone is enough - no separate
+  # host-level crontab to install or remember.
+  backend-cron:
+    build:
+      context: ./backend
+      target: production
+    init: true
+    restart: unless-stopped
+    user: root
+    entrypoint: ["sh", "/app/deploy/cron-entrypoint.sh"]
+    command: []
+    environment:
+      <<: *backend-env
+    volumes:
+      - media_data:/app/media
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - backend
 
   backend-proxy:
     image: nginx:stable-alpine
