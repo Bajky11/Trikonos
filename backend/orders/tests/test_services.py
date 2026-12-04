@@ -99,6 +99,30 @@ def test_custom_item_is_priced_automatically_and_saves_placements(product_type, 
     assert item.design_placements.count() == 1
 
 
+def test_custom_item_price_scales_with_placement_count(product_type, cut, color, print_area):
+    CustomPrintPrice.objects.create(price=29900)
+    items = [{
+        'is_custom': True, 'motif': None, 'custom_text': 'Logo vpředu i vzadu', 'product_type': product_type,
+        'cut': cut, 'color': color, 'size': 'L', 'quantity': 1,
+        'placements': [
+            {
+                'print_area': print_area, 'url': 'https://files.example/front.png',
+                'x': 20, 'y': 30, 'width': 100, 'height': 100, 'rotation_deg': 0,
+            },
+            {
+                'print_area': print_area, 'url': 'https://files.example/back.png',
+                'x': 20, 'y': 150, 'width': 100, 'height': 100, 'rotation_deg': 0,
+            },
+        ],
+    }]
+
+    order = _make_order(items)
+
+    item = order.items.get()
+    assert item.unit_price == 29900 * 2 + product_type.price
+    assert item.design_placements.count() == 2
+
+
 def test_custom_item_without_placement_is_rejected(product_type, cut, color):
     items = [{
         'is_custom': True, 'motif': None, 'custom_text': '', 'product_type': product_type,

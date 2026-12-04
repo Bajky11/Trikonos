@@ -187,14 +187,14 @@ def _validate_and_price_item(item_data):
     # Admin manual order creation may pass an explicit unit_price (e.g. to
     # override the automatic one); public checkout never sets this key, so
     # it falls back to motif price + the product type's own surcharge, or
-    # for a custom item, the flat CustomPrintPrice fee + the product type's
-    # surcharge - never per-placement, the shop charges one flat fee
-    # regardless of how many images/text placements the design has.
+    # for a custom item, the CustomPrintPrice fee charged once per design
+    # placement (two images on the shirt = pay for the print twice) plus
+    # the product type's surcharge once.
     unit_price = item_data.get('unit_price')
     if unit_price is None:
         unit_price = (
             motif.price + product_type.price if not is_custom
-            else CustomPrintPrice.get_solo().price + product_type.price
+            else CustomPrintPrice.get_solo().price * len(placements) + product_type.price
         )
     item_label = build_item_label(is_custom, motif, product_type, cut, color, size)
     return item_label, unit_price

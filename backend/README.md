@@ -62,7 +62,7 @@ Lokální `docker-compose.yml` (Django dev server, `/media/` servírované jen v
 1. Načíst možnosti konfigurace (`GET /api/v1/catalog/options`).
 2. Nahrát návrh přes `POST /api/v1/uploads/designs` jako `multipart/form-data`.
 3. Vrácený `fileToken` předat v umístění potisku při validaci košíku a vytváření objednávky.
-4. Pokud backend vrátí `requiresQuote`, prezentovat cenu jako vyžadující individuální nacenění, nikoli jako nulu.
+4. Cena se počítá automaticky na serveru, žádná individuální nabídka se nevyžaduje. Platí jedna sazba za potisk (`CustomPrintPrice`) za každé umístění designu plus přirážka za typ oblečení — dvě umístění na jednom kusu stojí dvojnásobek sazby za potisk.
 
 ### Administrace
 
@@ -1000,7 +1000,7 @@ Odeslat kontaktní/poptávkový formulář
 ### Objednávky a ceny
 
 - Neodvozujte konečnou cenu pouze z katalogového zobrazení. Před objednávkou použijte validaci košíku.
-- Vlastní potisky mohou vyžadovat nabídku ceny; pracujte s hodnotami `null` a `requiresQuote`.
+- Vlastní potisky se cení automaticky stejně jako katalogové položky, žádná ruční nabídka se neděje.
 - Objednávka vzniká až po úspěšném `POST /api/v1/orders`; validace košíku sama o sobě nic neobjednává.
 - U dopravy, výdejních míst a platebních metod používejte hodnoty poskytované API; nepředpokládejte fixní seznam.
 

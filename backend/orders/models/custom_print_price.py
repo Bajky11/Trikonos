@@ -3,12 +3,11 @@ from django.utils.translation import gettext_lazy as _
 
 
 class CustomPrintPrice(models.Model):
-    """Singleton: flat fee (haléře) added to product_type.price for every
-    custom-print ("vlastní potisk") order item, set by admin through
-    GET/PUT /admin/custom-print-price - same role motif.price plays for
-    catalog items, just one shop-wide number instead of per-motif. Design
-    placements (count, images vs. text) never affect the price - the shop
-    deliberately charges one flat fee regardless.
+    """Singleton: flat fee (haléře) per design placement, set by admin
+    through GET/PUT /admin/custom-print-price - same role motif.price plays
+    for catalog items, just one shop-wide number instead of per-motif. An
+    item's unit_price is this fee times its placement count, plus
+    product_type.price once (see services._validate_and_price_item).
     """
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     price = models.PositiveIntegerField(default=0, help_text='In haléře.')
