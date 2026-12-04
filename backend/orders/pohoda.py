@@ -1,23 +1,30 @@
 """Django-aware orchestration for POHODA mServer invoicing - the HTTP/XML
 plumbing lives in `orders.pohoda_client`, this module owns the DB state
 machine (see `orders.models.PohodaInvoice`) and decides what to do with
-each outcome. Never called from a request/response cycle beyond inserting
-a PENDING row (see `create_invoice_request`) - the actual network calls
-only ever happen from the `process_pohoda_invoices` management command, so
-an admin can always confirm an order even if POHODA is unreachable.
+each outcome.
+
+Everything here runs synchronously, inline in the admin request that
+triggered it - there is no cron/background worker for this integration.
+`export_invoice` is the entry point for "export to POHODA" (admin_views.py);
+it is safe to call repeatedly for the same order, since it always resumes
+whatever step is still outstanding (issue -> fetch PDF) instead of starting
+over or creating a second invoice. `send_invoice_email_to_customer` is the
+entry point for the separate, always-manual "send to customer" action.
 """
 import logging
 
+from django.conf import settings
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from core.exceptions import BusinessError, InvoiceEmailError, PohodaApiError, PohodaInvoiceRejectedError
 
 from . import pohoda_client
 from .models import Order, PohodaInvoice
 
 logger = logging.getLogger(__name__)
-
-MAX_ISSUANCE_ATTEMPTS = 20
-MAX_PDF_ATTEMPTS = 10
 
 
 def _billing_snapshot(order):
@@ -41,10 +48,9 @@ def _items_snapshot(order):
 
 
 def create_invoice_request(order):
-    """Called from the admin `/confirm` action, inside its transaction, only
-    on a genuinely fresh confirmation (see admin_views.py). Only ever
-    inserts a row - never talks to mServer itself, so a POHODA outage never
-    blocks confirming an order.
+    """Returns the order's active (non-SUPERSEDED) PohodaInvoice, creating a
+    fresh PENDING one from the order's current price/billing/items if none
+    exists yet. Never talks to mServer itself.
     """
     locked_order = Order.objects.select_for_update().get(pk=order.pk)
     existing = PohodaInvoice.objects.filter(order=locked_order).exclude(status=PohodaInvoice.Status.SUPERSEDED).first()
@@ -90,124 +96,139 @@ def _apply_issued(invoice, result):
     invoice.save(update_fields=['status', 'pohoda_invoice_number', 'pohoda_internal_id', 'last_error', 'updated_at'])
 
 
-def process_issuance(invoice):
-    """Advances a PENDING/REQUESTED PohodaInvoice row by one step. Safe to
-    call repeatedly (e.g. every cron tick) - each outcome either reaches a
-    terminal state or stays put for the next tick.
+def _attempt_issuance(invoice):
+    """One synchronous attempt to issue `invoice` via mServer - mutates and
+    saves it in place. Caller holds the row lock for the duration of the
+    call (see `export_invoice`).
     """
-    with transaction.atomic():
-        row = PohodaInvoice.objects.select_for_update(skip_locked=True).filter(pk=invoice.pk).first()
-        if row is None or row.status not in (PohodaInvoice.Status.PENDING, PohodaInvoice.Status.REQUESTED):
-            return row.status if row is not None else None
+    invoice.attempts += 1
+    invoice.last_attempted_at = timezone.now()
 
-        row.attempts += 1
-        row.last_attempted_at = timezone.now()
-
-        try:
-            if row.status == PohodaInvoice.Status.REQUESTED:
-                # Ambiguous outcome from a previous attempt (timeout) - check
-                # whether POHODA already created the invoice before resending.
-                found = pohoda_client.find_issued_invoice(row.order_number)
-                if found is not None:
-                    _apply_issued(row, found)
-                    return row.status
-
-            result = pohoda_client.submit_invoice(row)
-        except pohoda_client.PohodaConnectionError as exc:
-            row.status = PohodaInvoice.Status.REQUESTED
-            row.last_error = str(exc)
-            if row.attempts >= MAX_ISSUANCE_ATTEMPTS:
-                row.status = PohodaInvoice.Status.FAILED
-            row.save(update_fields=['status', 'attempts', 'last_attempted_at', 'last_error', 'updated_at'])
-            return row.status
-        except pohoda_client.PohodaProtocolError as exc:
-            row.status = PohodaInvoice.Status.REQUESTED
-            row.last_error = str(exc)
-            if row.attempts >= MAX_ISSUANCE_ATTEMPTS:
-                row.status = PohodaInvoice.Status.FAILED
-            row.save(update_fields=['status', 'attempts', 'last_attempted_at', 'last_error', 'updated_at'])
-            logger.error('Unexpected POHODA response shape for invoice request %s: %s', row.id, exc)
-            return row.status
-
-        if result.outcome == 'issued':
-            row.save(update_fields=['attempts', 'last_attempted_at'])
-            _apply_issued(row, result)
-        elif result.outcome == 'duplicate':
-            # Already imported by an earlier attempt we lost track of (e.g.
-            # a timeout) - find the real invoice number via a list query.
-            found = pohoda_client.find_issued_invoice(row.order_number)
-            row.save(update_fields=['attempts', 'last_attempted_at'])
+    try:
+        if invoice.status == PohodaInvoice.Status.REQUESTED:
+            # Ambiguous outcome from a previous attempt (timeout) - check
+            # whether POHODA already created the invoice before resending.
+            found = pohoda_client.find_issued_invoice(invoice.order_number)
             if found is not None:
-                _apply_issued(row, found)
-            else:
-                row.status = PohodaInvoice.Status.REQUESTED
-                row.last_error = 'POHODA reported a duplicate but the invoice could not be located by order number.'
-                row.save(update_fields=['status', 'last_error', 'updated_at'])
-        else:  # rejected
-            row.status = PohodaInvoice.Status.FAILED
-            row.last_error = result.error_message
-            row.save(update_fields=['status', 'attempts', 'last_attempted_at', 'last_error', 'updated_at'])
+                _apply_issued(invoice, found)
+                return
 
-        return row.status
+        result = pohoda_client.submit_invoice(invoice)
+    except pohoda_client.PohodaConnectionError as exc:
+        invoice.status = PohodaInvoice.Status.REQUESTED
+        invoice.last_error = str(exc)
+        invoice.save(update_fields=['status', 'attempts', 'last_attempted_at', 'last_error', 'updated_at'])
+        return
+    except pohoda_client.PohodaProtocolError as exc:
+        invoice.status = PohodaInvoice.Status.REQUESTED
+        invoice.last_error = str(exc)
+        invoice.save(update_fields=['status', 'attempts', 'last_attempted_at', 'last_error', 'updated_at'])
+        logger.error('Unexpected POHODA response shape for invoice request %s: %s', invoice.id, exc)
+        return
+
+    if result.outcome == 'issued':
+        invoice.save(update_fields=['attempts', 'last_attempted_at'])
+        _apply_issued(invoice, result)
+    elif result.outcome == 'duplicate':
+        # Already imported by an earlier attempt we lost track of (e.g.
+        # a timeout) - find the real invoice number via a list query.
+        found = pohoda_client.find_issued_invoice(invoice.order_number)
+        invoice.save(update_fields=['attempts', 'last_attempted_at'])
+        if found is not None:
+            _apply_issued(invoice, found)
+        else:
+            invoice.status = PohodaInvoice.Status.REQUESTED
+            invoice.last_error = 'POHODA reported a duplicate but the invoice could not be located by order number.'
+            invoice.save(update_fields=['status', 'last_error', 'updated_at'])
+    else:  # rejected
+        invoice.status = PohodaInvoice.Status.FAILED
+        invoice.last_error = result.error_message
+        invoice.save(update_fields=['status', 'attempts', 'last_attempted_at', 'last_error', 'updated_at'])
 
 
-def process_pdf_delivery(invoice):
-    """Fetches the PDF for an ISSUED invoice and e-mails it to the customer.
-    Never touches `invoice.status` - a PDF/e-mail failure must never look
-    like an invoicing failure, and must never cause a second invoice to be
-    issued.
+def _attempt_pdf_fetch(invoice):
+    """One synchronous attempt to download the PDF for an already-ISSUED
+    `invoice` and store it on `pdf_file`. Never touches `invoice.status` -
+    issuance and PDF download are independent outcomes.
+    """
+    invoice.pdf_fetch_attempts += 1
+    try:
+        pdf_bytes = pohoda_client.fetch_invoice_pdf(invoice.pohoda_internal_id)
+    except (pohoda_client.PohodaConnectionError, pohoda_client.PohodaProtocolError) as exc:
+        invoice.pdf_fetch_last_error = str(exc)
+        invoice.save(update_fields=['pdf_fetch_attempts', 'pdf_fetch_last_error', 'updated_at'])
+        return
+
+    invoice.pdf_fetch_last_error = ''
+    invoice.pdf_file.save(f'{invoice.order_number}.pdf', ContentFile(pdf_bytes), save=False)
+    invoice.save(update_fields=['pdf_fetch_attempts', 'pdf_fetch_last_error', 'pdf_file', 'updated_at'])
+
+
+def export_invoice(order):
+    """Admin-triggered (`POST /admin/orders/{id}/pohoda-invoice/export`),
+    fully synchronous: get-or-create the invoice request, (re)try issuing it
+    if it isn't ISSUED yet, then fetch its PDF if that hasn't succeeded yet.
+    Resumes from wherever a previous call left off, under the same
+    request_id, so repeated clicks (including after a POHODA outage) never
+    create a second invoice. Raises on failure; the admin re-triggers this
+    same action once the underlying problem is fixed.
+    """
+    if not settings.POHODA_ENABLED:
+        raise BusinessError(_('POHODA integration is not enabled.'), code='POHODA_DISABLED')
+    if order.total is None:
+        raise BusinessError(_('The order does not have a total price set.'), code='ORDER_NOT_PRICED')
+
+    with transaction.atomic():
+        invoice = create_invoice_request(order)
+        invoice = PohodaInvoice.objects.select_for_update().get(pk=invoice.pk)
+        if invoice.status in (PohodaInvoice.Status.PENDING, PohodaInvoice.Status.REQUESTED, PohodaInvoice.Status.FAILED):
+            _attempt_issuance(invoice)
+    invoice.refresh_from_db()
+
+    if invoice.status == PohodaInvoice.Status.FAILED:
+        raise PohodaInvoiceRejectedError(invoice.last_error or None)
+    if invoice.status == PohodaInvoice.Status.REQUESTED:
+        raise PohodaApiError(invoice.last_error or None)
+
+    if not invoice.pdf_file:
+        with transaction.atomic():
+            invoice = PohodaInvoice.objects.select_for_update().get(pk=invoice.pk)
+            if not invoice.pdf_file:
+                _attempt_pdf_fetch(invoice)
+        invoice.refresh_from_db()
+        if not invoice.pdf_file:
+            raise PohodaApiError(invoice.pdf_fetch_last_error or None)
+
+    return invoice
+
+
+def send_invoice_email_to_customer(order):
+    """Admin-triggered (`POST /admin/orders/{id}/pohoda-invoice/send-email`).
+    Always re-sends when called - there is no automatic e-mail anywhere in
+    this flow, so a repeat click (wrong address fixed, customer says they
+    never got it, ...) must never look like an error by itself.
     """
     from .emails import send_invoice_email
 
-    with transaction.atomic():
-        row = PohodaInvoice.objects.select_for_update(skip_locked=True).filter(
-            pk=invoice.pk, status=PohodaInvoice.Status.ISSUED,
-        ).exclude(pdf_delivery_status=PohodaInvoice.PdfStatus.SENT).first()
-        if row is None:
-            return None
+    invoice = PohodaInvoice.objects.filter(order=order).exclude(status=PohodaInvoice.Status.SUPERSEDED).first()
+    if invoice is None or invoice.status != PohodaInvoice.Status.ISSUED or not invoice.pdf_file:
+        raise BusinessError(
+            _('The invoice has not been issued yet, or its PDF has not been downloaded yet.'),
+            code='POHODA_INVOICE_NOT_READY',
+        )
 
-        row.pdf_delivery_attempts += 1
-        try:
-            pdf_bytes = pohoda_client.fetch_invoice_pdf(row.pohoda_internal_id)
-            send_invoice_email(row.order, pdf_bytes, row.pohoda_invoice_number, raise_on_failure=True)
-        except Exception as exc:
-            row.pdf_delivery_last_error = str(exc)
-            if row.pdf_delivery_attempts >= MAX_PDF_ATTEMPTS:
-                row.pdf_delivery_status = PohodaInvoice.PdfStatus.FAILED
-            row.save(update_fields=['pdf_delivery_status', 'pdf_delivery_attempts', 'pdf_delivery_last_error', 'updated_at'])
-            return row.pdf_delivery_status
+    invoice.pdf_delivery_attempts += 1
+    with invoice.pdf_file.open('rb') as fh:
+        pdf_bytes = fh.read()
 
-        row.pdf_delivery_status = PohodaInvoice.PdfStatus.SENT
-        row.pdf_delivery_last_error = ''
-        row.pdf_delivered_at = timezone.now()
-        row.save(update_fields=[
-            'pdf_delivery_status', 'pdf_delivery_attempts', 'pdf_delivery_last_error', 'pdf_delivered_at', 'updated_at',
-        ])
-        return row.pdf_delivery_status
+    try:
+        send_invoice_email(order, pdf_bytes, invoice.pohoda_invoice_number, raise_on_failure=True)
+    except Exception as exc:
+        invoice.pdf_delivery_last_error = str(exc)
+        invoice.save(update_fields=['pdf_delivery_attempts', 'pdf_delivery_last_error', 'updated_at'])
+        raise InvoiceEmailError(str(exc)) from exc
 
-
-def retry_invoice(order):
-    """Admin-triggered manual retry (`POST /admin/orders/{id}/pohoda-invoice/retry`).
-    Never issues a new request_id - nothing new needs to be created in
-    POHODA, the existing request/invoice is still the right one to resend
-    or re-deliver.
-    """
-    active = PohodaInvoice.objects.filter(order=order).exclude(status=PohodaInvoice.Status.SUPERSEDED).first()
-    if active is None:
-        return None
-
-    if active.status == PohodaInvoice.Status.FAILED:
-        active.status = PohodaInvoice.Status.PENDING
-        active.attempts = 0
-        active.last_error = ''
-        active.save(update_fields=['status', 'attempts', 'last_error', 'updated_at'])
-    elif active.pdf_delivery_status == PohodaInvoice.PdfStatus.FAILED or (
-        active.status == PohodaInvoice.Status.ISSUED
-        and active.pdf_delivery_status != PohodaInvoice.PdfStatus.SENT
-    ):
-        active.pdf_delivery_status = PohodaInvoice.PdfStatus.NOT_STARTED
-        active.pdf_delivery_attempts = 0
-        active.pdf_delivery_last_error = ''
-        active.save(update_fields=['pdf_delivery_status', 'pdf_delivery_attempts', 'pdf_delivery_last_error', 'updated_at'])
-
-    return active
+    invoice.pdf_delivery_last_error = ''
+    invoice.pdf_delivered_at = timezone.now()
+    invoice.save(update_fields=['pdf_delivery_attempts', 'pdf_delivery_last_error', 'pdf_delivered_at', 'updated_at'])
+    return invoice

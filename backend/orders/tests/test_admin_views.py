@@ -561,12 +561,12 @@ def test_confirm_without_total_returns_422(admin_client, motif, product_type, cu
 
 
 # ---------------------------------------------------------------------------
-# POST /admin/orders/{id}/confirm - POHODA invoice request
+# POST /admin/orders/{id}/pohoda-invoice/export, .../send-email
 # ---------------------------------------------------------------------------
 
-def test_confirm_queues_exactly_one_pohoda_invoice_request(
-    admin_client, motif, product_type, cut, color, packeta_carrier, django_capture_on_commit_callbacks,
-):
+def test_confirm_does_not_touch_pohoda(admin_client, motif, product_type, cut, color, packeta_carrier, django_capture_on_commit_callbacks):
+    """Export to POHODA is a separate admin action now - confirming an order
+    to the customer must not create or touch any PohodaInvoice."""
     from orders.models import PohodaInvoice
 
     order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
@@ -575,76 +575,131 @@ def test_confirm_queues_exactly_one_pohoda_invoice_request(
         response = admin_client.post(f'/api/v1/admin/orders/{order.id}/confirm', {}, format='json')
 
     assert response.status_code == 200
-    assert PohodaInvoice.objects.filter(order=order).count() == 1
-    invoice = PohodaInvoice.objects.get(order=order)
-    assert invoice.status == PohodaInvoice.Status.PENDING
-    assert invoice.total_amount == order.total
-    assert response.data['pohoda_invoice']['status'] == 'PENDING'
+    assert PohodaInvoice.objects.filter(order=order).count() == 0
+    assert response.data['pohoda_invoice'] is None
 
 
-def test_confirm_twice_does_not_queue_a_second_invoice_request(
-    admin_client, motif, product_type, cut, color, packeta_carrier, django_capture_on_commit_callbacks,
+def test_pohoda_invoice_export_issues_invoice_and_fetches_pdf(
+    admin_client, motif, product_type, cut, color, packeta_carrier, settings,
+):
+    from orders.pohoda_client import InvoiceResult
+
+    settings.POHODA_ENABLED = True
+    order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
+    issued = InvoiceResult('issued', '2026001', '42', '', '')
+
+    with patch('orders.pohoda_client.submit_invoice', return_value=issued), \
+         patch('orders.pohoda_client.fetch_invoice_pdf', return_value=b'%PDF-fake'):
+        response = admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/export', {}, format='json')
+
+    assert response.status_code == 200
+    assert response.data['pohoda_invoice']['status'] == 'ISSUED'
+    assert response.data['pohoda_invoice']['pohoda_invoice_number'] == '2026001'
+    assert response.data['pohoda_invoice']['pdf_url']
+
+
+def test_pohoda_invoice_export_twice_does_not_create_a_second_invoice(
+    admin_client, motif, product_type, cut, color, packeta_carrier, settings,
 ):
     from orders.models import PohodaInvoice
+    from orders.pohoda_client import InvoiceResult
 
+    settings.POHODA_ENABLED = True
     order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
+    issued = InvoiceResult('issued', '2026001', '42', '', '')
 
-    with django_capture_on_commit_callbacks(execute=True):
-        admin_client.post(f'/api/v1/admin/orders/{order.id}/confirm', {}, format='json')
-    with django_capture_on_commit_callbacks(execute=True):
-        second_response = admin_client.post(f'/api/v1/admin/orders/{order.id}/confirm', {}, format='json')
+    with patch('orders.pohoda_client.submit_invoice', return_value=issued), \
+         patch('orders.pohoda_client.fetch_invoice_pdf', return_value=b'%PDF-fake'):
+        admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/export', {}, format='json')
+        second_response = admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/export', {}, format='json')
 
     assert second_response.status_code == 200
     assert PohodaInvoice.objects.filter(order=order).count() == 1
 
 
-def test_price_change_after_confirm_supersedes_invoice_and_reconfirm_creates_a_new_one(
-    admin_client, motif, product_type, cut, color, packeta_carrier, django_capture_on_commit_callbacks,
+def test_pohoda_invoice_export_failure_can_be_retried_with_the_same_button(
+    admin_client, motif, product_type, cut, color, packeta_carrier, settings,
 ):
     from orders.models import PohodaInvoice
+    from orders.pohoda_client import InvoiceResult, PohodaConnectionError
 
+    settings.POHODA_ENABLED = True
+    order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
+
+    with patch('orders.pohoda_client.submit_invoice', side_effect=PohodaConnectionError('timeout')):
+        failed_response = admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/export', {}, format='json')
+
+    assert failed_response.status_code == 502
+    assert failed_response.data['error']['code'] == 'POHODA_API_ERROR'
+    invoice = PohodaInvoice.objects.get(order=order)
+    assert invoice.status == PohodaInvoice.Status.REQUESTED
+
+    issued = InvoiceResult('issued', '2026001', '42', '', '')
+    with patch('orders.pohoda_client.find_issued_invoice', return_value=None), \
+         patch('orders.pohoda_client.submit_invoice', return_value=issued), \
+         patch('orders.pohoda_client.fetch_invoice_pdf', return_value=b'%PDF-fake'):
+        retry_response = admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/export', {}, format='json')
+
+    assert retry_response.status_code == 200
+    assert PohodaInvoice.objects.filter(order=order).count() == 1
+    assert retry_response.data['pohoda_invoice']['status'] == 'ISSUED'
+
+
+def test_price_change_supersedes_pohoda_invoice_even_without_ever_confirming(
+    admin_client, motif, product_type, cut, color, packeta_carrier, settings,
+):
+    """Export is independent of /confirm - a price change must invalidate an
+    already-issued POHODA invoice whether or not the order was ever
+    confirmed to the customer (regression: _unconfirm_if_confirmed used to
+    only supersede when confirmed_at was set)."""
+    from orders.models import PohodaInvoice
+    from orders.pohoda_client import InvoiceResult
+
+    settings.POHODA_ENABLED = True
     order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
     item = order.items.get()
-
-    with django_capture_on_commit_callbacks(execute=True):
-        admin_client.post(f'/api/v1/admin/orders/{order.id}/confirm', {}, format='json')
-    first_invoice = PohodaInvoice.objects.get(order=order)
+    issued = InvoiceResult('issued', '2026001', '42', '', '')
+    with patch('orders.pohoda_client.submit_invoice', return_value=issued), \
+         patch('orders.pohoda_client.fetch_invoice_pdf', return_value=b'%PDF-fake'):
+        admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/export', {}, format='json')
+    invoice = PohodaInvoice.objects.get(order=order)
+    assert order.confirmed_at is None
 
     admin_client.patch(f'/api/v1/admin/orders/{order.id}/items/{item.id}', {'unitPrice': 12345}, format='json')
-    order.refresh_from_db()
-    assert order.confirmed_at is None
-    first_invoice.refresh_from_db()
-    assert first_invoice.status == PohodaInvoice.Status.SUPERSEDED
 
-    with django_capture_on_commit_callbacks(execute=True):
-        admin_client.post(f'/api/v1/admin/orders/{order.id}/confirm', {}, format='json')
-
-    active_invoices = PohodaInvoice.objects.filter(order=order).exclude(status=PohodaInvoice.Status.SUPERSEDED)
-    assert active_invoices.count() == 1
-    second_invoice = active_invoices.get()
-    assert second_invoice.pk != first_invoice.pk
-    assert second_invoice.request_id != first_invoice.request_id
+    invoice.refresh_from_db()
+    assert invoice.status == PohodaInvoice.Status.SUPERSEDED
 
 
-def test_pohoda_invoice_retry_resets_failed_issuance(admin_client, motif, product_type, cut, color, packeta_carrier, django_capture_on_commit_callbacks):
-    from orders.models import PohodaInvoice
-
+def test_pohoda_invoice_send_email_requires_an_issued_invoice(
+    admin_client, motif, product_type, cut, color, packeta_carrier,
+):
     order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
-    with django_capture_on_commit_callbacks(execute=True):
-        admin_client.post(f'/api/v1/admin/orders/{order.id}/confirm', {}, format='json')
-    invoice = PohodaInvoice.objects.get(order=order)
-    invoice.status = PohodaInvoice.Status.FAILED
-    invoice.attempts = 20
-    invoice.last_error = 'boom'
-    invoice.save()
 
-    response = admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/retry', {}, format='json')
+    response = admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/send-email', {}, format='json')
+
+    assert response.status_code == 422
+    assert response.data['error']['code'] == 'POHODA_INVOICE_NOT_READY'
+
+
+def test_pohoda_invoice_send_email_sends_the_stored_pdf(
+    admin_client, motif, product_type, cut, color, packeta_carrier, settings, tmp_path,
+):
+    from orders.pohoda_client import InvoiceResult
+
+    settings.POHODA_ENABLED = True
+    settings.MEDIA_ROOT = tmp_path
+    order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
+    issued = InvoiceResult('issued', '2026001', '42', '', '')
+    with patch('orders.pohoda_client.submit_invoice', return_value=issued), \
+         patch('orders.pohoda_client.fetch_invoice_pdf', return_value=b'%PDF-fake'):
+        admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/export', {}, format='json')
+
+    with patch('orders.emails.send_invoice_email') as send:
+        response = admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/send-email', {}, format='json')
 
     assert response.status_code == 200
-    invoice.refresh_from_db()
-    assert invoice.status == PohodaInvoice.Status.PENDING
-    assert invoice.attempts == 0
-    assert invoice.last_error == ''
+    send.assert_called_once_with(order, b'%PDF-fake', '2026001', raise_on_failure=True)
 
 
 def test_list_query_count_does_not_grow_with_order_count(admin_client, motif, product_type, cut, color, packeta_carrier, django_assert_max_num_queries):

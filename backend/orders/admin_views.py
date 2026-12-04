@@ -620,44 +620,68 @@ class AdminOrderViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def confirm(self, request, pk=None):
         from .emails import send_order_confirmed_email
-        from . import pohoda
 
         order = self.get_object()
         serializer = AdminConfirmOrderSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         message = serializer.validated_data.get('message')
         with transaction.atomic():
-            # Only a genuinely fresh confirmation queues a POHODA invoice
-            # request - a repeat click on an already-confirmed order must
-            # never create a second one (confirm_order() itself is
-            # idempotent and would otherwise make this ambiguous).
-            was_unconfirmed = order.confirmed_at is None
             services.confirm_order(order)
-            if was_unconfirmed:
-                pohoda.create_invoice_request(order)
             transaction.on_commit(lambda: send_order_confirmed_email(order, message=message))
         order.refresh_from_db()
         return Response(AdminOrderDetailSerializer(order, context=self.get_serializer_context()).data)
 
     @extend_schema(
         tags=_TAG,
-        summary='Znovu zkusit fakturaci POHODA',
+        summary='Vystavit/exportovat fakturu v POHODĚ',
         description=(
-            'Resetuje selhanou část fakturace v POHODĚ zpět na čekající stav, ať ji '
-            'vyzvedne nejbližší běh fonu na pozadí - buď znovu vystavení faktury '
-            '(selhalo vystavení), nebo znovu odeslání PDF e-mailem (vystaveno, ale '
-            'nepodařilo se stáhnout/odeslat PDF). Nikdy nevytvoří nový požadavek na '
-            'fakturu - v POHODĚ nic nového nevzniká.'
+            'Synchronně vystaví vydanou fakturu v POHODĚ (mServer) a hned stáhne její '
+            'PDF - nezávisí na `/confirm`, admin ji spouští, kdy uzná za vhodné. '
+            'Je bezpečné volat opakovaně na stejnou objednávku: podle toho, kde se '
+            'předchozí pokus zastavil, buď znovu zkusí vystavení se stejným `request_id` '
+            '(POHODA odmítne duplicitu, takže nikdy nevznikne druhá faktura), nebo jen '
+            'doplní stažení PDF, pokud už je faktura vystavená. Při selhání (POHODA '
+            'nedostupná, nebo fakturu odmítla) vrátí chybu - admin to zopakuje tímto '
+            'stejným tlačítkem, až se podaří.'
         ),
         request=None,
-        responses={200: AdminOrderDetailSerializer},
+        responses={
+            200: AdminOrderDetailSerializer,
+            422: OpenApiResponse(description='ORDER_NOT_PRICED / POHODA_DISABLED / POHODA_INVOICE_REJECTED.'),
+            502: OpenApiResponse(description='POHODA_API_ERROR - POHODA mServer nedostupná nebo vrátila neočekávanou odpověď.'),
+        },
     )
-    @action(detail=True, methods=['post'], url_path='pohoda-invoice/retry')
-    def pohoda_invoice_retry(self, request, pk=None):
+    @action(detail=True, methods=['post'], url_path='pohoda-invoice/export')
+    def pohoda_invoice_export(self, request, pk=None):
         from . import pohoda
 
         order = self.get_object()
-        pohoda.retry_invoice(order)
+        pohoda.export_invoice(order)
+        order.refresh_from_db()
+        return Response(AdminOrderDetailSerializer(order, context=self.get_serializer_context()).data)
+
+    @extend_schema(
+        tags=_TAG,
+        summary='Poslat fakturu POHODA zákazníkovi e-mailem',
+        description=(
+            'Odešle zákazníkovi PDF faktury už vystavené a stažené přes export '
+            '(viz výše) - vyžaduje, aby faktura byla ISSUED a PDF staženo, jinak 422 '
+            '`POHODA_INVOICE_NOT_READY`. Lze volat opakovaně (např. zákazník tvrdí, '
+            'že e-mail nedošel) - pokaždé znovu odešle, nikdy nic nevystavuje v POHODĚ.'
+        ),
+        request=None,
+        responses={
+            200: AdminOrderDetailSerializer,
+            422: OpenApiResponse(description='POHODA_INVOICE_NOT_READY - faktura ještě není vystavená/stažená.'),
+            502: OpenApiResponse(description='INVOICE_EMAIL_FAILED - e-mail se nepodařilo odeslat.'),
+        },
+    )
+    @action(detail=True, methods=['post'], url_path='pohoda-invoice/send-email')
+    def pohoda_invoice_send_email(self, request, pk=None):
+        from . import pohoda
+
+        order = self.get_object()
+        pohoda.send_invoice_email_to_customer(order)
         order.refresh_from_db()
         return Response(AdminOrderDetailSerializer(order, context=self.get_serializer_context()).data)
 

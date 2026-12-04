@@ -5,20 +5,16 @@
 #
 # Each line sources /app/.cron_env first - cron strips the environment for
 # jobs it runs, so without this manage.py would never see DB credentials,
-# DJANGO_SECRET_KEY, POHODA_*, etc. That file is (re)written from this
-# container's actual startup environment by deploy/cron-entrypoint.sh.
+# DJANGO_SECRET_KEY, etc. That file is (re)written from this container's
+# actual startup environment by deploy/cron-entrypoint.sh.
 #
 # Output goes to this container's own stdout/stderr (/proc/1/fd/1, fd 2 -
 # cron itself is PID 1 here), so `docker compose logs backend-cron` shows
 # it, same as every other service's logs.
+#
+# POHODA mServer invoicing (orders/pohoda.py) is NOT here - it runs
+# synchronously inside the admin's own request (pohoda-invoice/export,
+# pohoda-invoice/send-email), not on a schedule.
 
 # Deletes orphaned design uploads older than 7 days - low urgency, daily is enough.
 0 3 * * * app . /app/.cron_env && cd /app && python manage.py cleanup_orphan_designs >>/proc/1/fd/1 2>>/proc/1/fd/2
-
-# Advances queued POHODA mServer invoice requests (issue -> verify after a
-# timeout -> fetch/e-mail PDF). Every 5 minutes, not daily: an admin
-# confirming an order while POHODA is briefly unreachable should recover
-# within minutes. Rows are locked per-row (SELECT ... FOR UPDATE SKIP
-# LOCKED), so a run that's still finishing when the next one starts just
-# skips whatever the previous run still holds - no overlap guard needed here.
-*/5 * * * * app . /app/.cron_env && cd /app && python manage.py process_pohoda_invoices >>/proc/1/fd/1 2>>/proc/1/fd/2

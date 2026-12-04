@@ -27,9 +27,9 @@ RUN groupadd --system app && useradd --system --gid app --home-dir /app app \
     && chown -R app:app /app/staticfiles /app/media
 
 # cron for the backend-cron service (docker-compose.yaml) - the periodic
-# management commands (cleanup_orphan_designs, process_pohoda_invoices)
-# have no scheduler of their own (no Celery/RQ in this project). The
-# crontab is baked into the image at build time, /etc/cron.d style (each
+# management command (cleanup_orphan_designs) has no scheduler of its own
+# (no Celery/RQ in this project). The crontab is baked into the image at
+# build time, /etc/cron.d style (each
 # line names its own user), so no separate host-level cron setup is needed -
 # `docker compose up` alone is enough. Stays root-owned/root-run (standard
 # for /etc/cron.d - cron itself must start as root to drop privileges per

@@ -125,13 +125,19 @@ class AdminOrderListSerializer(serializers.ModelSerializer):
 
 
 class AdminPohodaInvoiceSerializer(serializers.ModelSerializer):
+    pdf_url = serializers.SerializerMethodField()
+
     class Meta:
         model = PohodaInvoice
         fields = [
             'status', 'pohoda_invoice_number', 'last_error', 'attempts',
-            'pdf_delivery_status', 'pdf_delivery_last_error', 'pdf_delivery_attempts',
-            'pdf_delivered_at', 'created_at',
+            'pdf_url', 'pdf_fetch_last_error',
+            'pdf_delivery_last_error', 'pdf_delivery_attempts', 'pdf_delivered_at',
+            'created_at',
         ]
+
+    def get_pdf_url(self, obj) -> str | None:
+        return obj.pdf_file.url if obj.pdf_file else None
 
 
 class AdminOrderDetailSerializer(serializers.ModelSerializer):

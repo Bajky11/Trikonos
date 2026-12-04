@@ -81,6 +81,24 @@ class PacketaApiError(BusinessError):
     default_detail = _('Error communicating with the carrier (Packeta).')
 
 
+class PohodaApiError(BusinessError):
+    status_code = 502
+    default_code = 'POHODA_API_ERROR'
+    default_detail = _('Error communicating with POHODA mServer.')
+
+
+class PohodaInvoiceRejectedError(BusinessError):
+    status_code = 422
+    default_code = 'POHODA_INVOICE_REJECTED'
+    default_detail = _('POHODA rejected the invoice.')
+
+
+class InvoiceEmailError(BusinessError):
+    status_code = 502
+    default_code = 'INVOICE_EMAIL_FAILED'
+    default_detail = _('Could not send the invoice e-mail to the customer.')
+
+
 class ShipmentAlreadyCreatedError(BusinessError):
     status_code = 409
     default_code = 'SHIPMENT_ALREADY_CREATED'

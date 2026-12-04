@@ -282,9 +282,11 @@ COMGATE_MERCHANT = os.environ.get('COMGATE_MERCHANT', '').strip()
 COMGATE_SECRET = os.environ.get('COMGATE_SECRET', '').strip()
 
 # POHODA mServer - vydané faktury (see orders/pohoda.py, orders/pohoda_client.py).
-# POHODA_ENABLED=False (default) lets confirmed orders queue an invoice
-# request without ever calling mServer - safe until the integration is
-# actually configured/tested against the client's installation.
+# Export/e-mail are synchronous admin actions, not a background job.
+# POHODA_ENABLED=False (default) makes the export action fail with
+# POHODA_DISABLED instead of ever calling mServer - safe until the
+# integration is actually configured/tested against the client's
+# installation.
 POHODA_ENABLED = os.environ.get('POHODA_ENABLED', 'false') == 'true'
 POHODA_URL = os.environ.get('POHODA_URL', '').strip()
 POHODA_USERNAME = os.environ.get('POHODA_USERNAME', '').strip()
