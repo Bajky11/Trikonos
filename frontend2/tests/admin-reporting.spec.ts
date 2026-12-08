@@ -14,7 +14,6 @@ test("uses real dashboard data and downloads Excel with the current filters", as
         revenueToday: 34500,
         revenueYesterday: 10000,
         newCustomers7d: 3,
-        pendingQuotes: 4,
         ordersToProcess: 5,
         unpaidInvoices: 6,
         recentOrders: [

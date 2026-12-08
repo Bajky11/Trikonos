@@ -6,7 +6,6 @@ import type { OrderCreateResponseItem } from "./orderCreateResponseItem.ts";
 export interface OrderCreateResponse {
   orderNumber: string;
   status: string;
-  readonly requiresQuote: boolean;
   readonly accessToken: string;
   /** @nullable */
   subtotal: number | null;

@@ -1,5 +1,4 @@
 export const orderStatuses: Record<string, string> = {
-  QUOTE_REQUESTED: "Čeká na nacenění",
   NEW: "Nová",
   PAID: "Zaplacená",
   PROCESSING: "Ve výrobě",

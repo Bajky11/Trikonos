@@ -32,7 +32,7 @@ export interface OrderCreate {
    */
   expectedTotal?: number | null;
   /**
-   * Odsouhlasená doprava v haléřích, kontrolovaná i u objednávky k nacenění.
+   * Odsouhlasená doprava v haléřích.
    * @minimum 0
    * @nullable
    */

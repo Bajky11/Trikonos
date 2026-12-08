@@ -50,7 +50,6 @@ it("keeps the exact pending request through reload, replaces personal data with 
       orderNumber: "TRK-1",
       accessToken: "secret",
       status: "NEW",
-      requiresQuote: false,
       subtotal: 0,
       shippingCost: 0,
       total: 0,

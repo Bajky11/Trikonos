@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await mockAuthApi(page, true);
 });
 
-test("filters and paginates server orders, prices a quote, reconfirms changed prices and records payment independently", async ({
+test("filters and paginates server orders, prices an item missing a price, reconfirms changed prices and records payment independently", async ({
   page,
 }) => {
   const state = await mockAdminOrders(page);
@@ -15,8 +15,8 @@ test("filters and paginates server orders, prices a quote, reconfirms changed pr
   await page.goto("/admin/objednavky");
   await page.getByRole("button", { name: "Další filtry", exact: true }).click();
   await page.getByRole("combobox", { name: "Stav objednávky", exact: true }).click();
-  await page.getByRole("option", { name: "Čeká na nacenění", exact: true }).click();
-  await expect.poll(() => state.lists.at(-1)?.get("status")).toBe("QUOTE_REQUESTED");
+  await page.getByRole("option", { name: "Nová", exact: true }).click();
+  await expect.poll(() => state.lists.at(-1)?.get("status")).toBe("NEW");
   await page.getByRole("button", { name: "Přejít na stranu 2" }).click();
   await expect.poll(() => state.lists.at(-1)?.get("page")).toBe("2");
   await page
@@ -81,7 +81,7 @@ test("filters and paginates server orders, prices a quote, reconfirms changed pr
   await page.getByRole("link", { name: "Zpět na objednávky" }).click();
   await page.getByRole("button", { name: /Další filtry/ }).click();
   await expect(page.getByRole("combobox", { name: "Stav objednávky", exact: true })).toHaveText(
-    "Čeká na nacenění",
+    "Nová",
   );
   await expect(page.getByText("Žádná objednávka neodpovídá hledání.")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Stránkování objednávek" })).toBeVisible();
@@ -93,7 +93,7 @@ test("shows active advanced filters even when collapsed and clears them without 
 }) => {
   const state = await mockAdminOrders(page);
   await page.goto(
-    "/admin/objednavky?status=QUOTE_REQUESTED&hasCustom=true&createdFrom=2026-11-01&ordering=-total&page=2",
+    "/admin/objednavky?status=NEW&hasCustom=true&createdFrom=2026-11-01&ordering=-total&page=2",
   );
   const toggle = page.getByRole("button", { name: "Další filtry (3)" });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -240,8 +240,8 @@ test("selects whole years and calendar months atomically and preserves other fil
   expect(state.lists.at(-1)?.get("createdTo")).toBeNull();
   await page.getByRole("button", { name: /Další filtry/ }).click();
   await page.getByRole("combobox", { name: "Stav objednávky", exact: true }).click();
-  await page.getByRole("option", { name: "Čeká na nacenění", exact: true }).click();
-  await expect.poll(() => state.lists.at(-1)?.get("status")).toBe("QUOTE_REQUESTED");
+  await page.getByRole("option", { name: "Nová", exact: true }).click();
+  await expect.poll(() => state.lists.at(-1)?.get("status")).toBe("NEW");
 });
 
 test("uses standard table scrolling without overflowing the mobile page", async ({

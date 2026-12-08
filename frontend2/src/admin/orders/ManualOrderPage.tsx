@@ -150,7 +150,7 @@ export function ManualOrderPage() {
           <p key={index}>
             {item.label} · {item.input.quantity} ks ·{" "}
             {item.input.unitPrice == null
-              ? "cena ze serveru / k nacenění"
+              ? "cena ze serveru"
               : `${item.input.unitPrice / 100} Kč za kus`}{" "}
             <Button
               disabled={create.isPending}

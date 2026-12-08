@@ -9,7 +9,7 @@ import type { PaymentMethodEnum } from "./paymentMethodEnum.ts";
 /**
  * PATCH /orders/{id} - addresses/carrier/delivery/payment method/note.
  * trackingNumber is handled separately by the view since it may change in
- * any status; everything else here is locked outside QUOTE_REQUESTED/NEW.
+ * any status; everything else here is locked outside status NEW.
  */
 export interface PatchedAdminOrderUpdate {
   billing?: AdminOrderAddress;

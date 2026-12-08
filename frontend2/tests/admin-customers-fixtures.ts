@@ -24,7 +24,7 @@ export async function mockCustomers(page: Page) {
       {
         id: adminOrderId,
         orderNumber: "TRK-2026-0042",
-        status: "QUOTE_REQUESTED",
+        status: "PROCESSING",
         total: null,
         currency: "CZK",
         createdAt: "2026-11-16T10:00:00Z",

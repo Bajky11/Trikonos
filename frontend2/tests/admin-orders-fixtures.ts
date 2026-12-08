@@ -28,8 +28,9 @@ export function sampleOrder(): MutableOrder {
       phone: "777123456",
       companyName: "",
     },
-    status: "QUOTE_REQUESTED",
-    statusLabel: "Waiting for pricing",
+    status: "NEW",
+    statusLabel: "New",
+    pohodaInvoice: null,
     paymentStatus: "PENDING",
     paymentMethod: "BANK_TRANSFER",
     shipmentStatus: "CREATED",
@@ -47,7 +48,7 @@ export function sampleOrder(): MutableOrder {
     carrierShipmentId: "",
     billing: { ...address },
     shipping: { ...address },
-    note: "Prosím o nabídku.",
+    note: "Prosím doručit do pátku.",
     items: [
       {
         id: adminItemId,
@@ -100,7 +101,7 @@ export async function mockAdminOrders(page: Page, count = 21) {
   let version = 0;
   const refresh = () => {
     const order = state.order;
-    order.isLocked = !["QUOTE_REQUESTED", "NEW"].includes(order.status!);
+    order.isLocked = order.status !== "NEW";
     order.subtotal = order.items.some((item) => item.unitPrice == null)
       ? null
       : order.items.reduce((sum, item) => sum + item.unitPrice! * item.quantity!, 0);
@@ -109,19 +110,17 @@ export async function mockAdminOrders(page: Page, count = 21) {
         ? null
         : order.subtotal + order.shippingCost;
     order.allowedTransitions =
-      order.status === "QUOTE_REQUESTED"
-        ? ["CANCELLED"]
-        : order.status === "NEW"
-          ? [
-              "CANCELLED",
-              ...(order.total != null ? ["PAID"] : []),
-              ...(order.total != null && order.confirmedAt ? ["PROCESSING"] : []),
-            ]
-          : order.status === "PAID"
-            ? ["PROCESSING", "REFUNDED"]
-            : order.status === "PROCESSING"
-              ? ["SHIPPED", "CANCELLED", "REFUNDED"]
-              : [];
+      order.status === "NEW"
+        ? [
+            "CANCELLED",
+            ...(order.total != null ? ["PAID"] : []),
+            ...(order.total != null && order.confirmedAt ? ["PROCESSING"] : []),
+          ]
+        : order.status === "PAID"
+          ? ["PROCESSING", "REFUNDED"]
+          : order.status === "PROCESSING"
+            ? ["SHIPPED", "CANCELLED", "REFUNDED"]
+            : [];
     order.updatedAt = new Date(Date.parse("2026-11-16T10:00:00Z") + ++version * 1000).toISOString();
   };
   await page.route(/\/api\/v1\/admin\/orders(?:\?.*)?$/, (route) => {

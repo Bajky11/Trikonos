@@ -24,7 +24,6 @@ test("lookup keeps mismatches generic, handles throttling, opens the real detail
       orderNumber: "TRK-2026-000123",
       status: "NEW",
       accessToken: "receipt-secret-token",
-      requiresQuote: false,
       items: [],
       subtotal: 69900,
       shippingCost: 0,

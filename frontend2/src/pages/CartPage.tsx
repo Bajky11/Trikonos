@@ -74,21 +74,23 @@ export function CartPage() {
     verified &&
     inputs.length === shop.items.length &&
     validation.data.items.every((item) => item.valid);
-  const hasCustom = shop.items.some((item) => item.kind !== "catalog");
-  const catalogResults = lines
-    .filter((line) => line.item.kind === "catalog")
-    .map((line) =>
-      verified
-        ? validation.data.items[
-            submitted.findIndex((submittedLine) => submittedLine.index === line.index)
-          ]
-        : undefined,
-    );
+  const priceableResults = lines.map((line) =>
+    verified
+      ? validation.data.items[
+          submitted.findIndex((submittedLine) => submittedLine.index === line.index)
+        ]
+      : undefined,
+  );
   const subtotal =
-    catalogResults.length > 0 &&
-    catalogResults.every((result) => result?.valid && result.lineTotal !== null)
-      ? catalogResults.reduce((sum, result) => sum + (result?.lineTotal ?? 0), 0)
+    priceableResults.length > 0 &&
+    priceableResults.every((result) => result?.valid && result.lineTotal !== null)
+      ? priceableResults.reduce((sum, result) => sum + (result?.lineTotal ?? 0), 0)
       : null;
+  // Pre-redesign local-storage items have no kind/validation at all - they
+  // can never be priced or submitted, only removed and recreated.
+  const hasLegacyItem = shop.items.some(
+    (item) => item.kind !== "catalog" && item.kind !== "custom",
+  );
   return (
     <main className="shell page-main purchase-page cart-page">
       <PurchaseSteps current={1} />
@@ -182,9 +184,11 @@ export function CartPage() {
                       </span>
                       <div className="cart-line-title">
                         <h2>{item.name}</h2>
-                        {catalog && result?.valid && result.lineTotal !== null && (
-                          <strong>{money(result.lineTotal / 100)}</strong>
-                        )}
+                        {(catalog || item.kind === "custom") &&
+                          result?.valid &&
+                          result.lineTotal !== null && (
+                            <strong>{money(result.lineTotal / 100)}</strong>
+                          )}
                       </div>
                       {catalog ? (
                         <>
@@ -265,7 +269,14 @@ export function CartPage() {
                               {lines.find((line) => line.index === index)?.localError}
                             </p>
                           )}
-                          {result?.valid && <p role="status">Podklad a varianta byly ověřené.</p>}
+                          {result?.valid && (
+                            <p role="status">
+                              Podklad a varianta byly ověřené.
+                              {result.unitPrice !== null && (
+                                <> {money(result.unitPrice / 100)} za kus.</>
+                              )}
+                            </p>
+                          )}
                           {result && !result.valid && (
                             <div role="alert">
                               {result.errors.map((error, i) => (
@@ -333,24 +344,17 @@ export function CartPage() {
               <span>V dalším kroku</span>
             </p>
             <p className="purchase-summary-row purchase-total">
-              <span>{hasCustom ? "Katalogové položky" : "Cena zboží"}</span>
+              <span>Cena zboží</span>
               <strong>
                 {lines.length && subtotal !== null ? money(subtotal / 100) : "není stanoven"}
               </strong>
             </p>
-            {hasCustom && (
+            {hasLegacyItem && (
               <p>
-                Celková cena objednávky zatím není stanovena. Vlastní potisk vám naceníme
-                individuálně.
+                Celková cena objednávky zatím není stanovena. Odstraňte zastaralou položku vlastního
+                potisku a vytvořte návrh znovu v editoru.
               </p>
             )}
-            {verified &&
-              validation.data.requiresQuote &&
-              inputs.length === lines.length &&
-              validation.data.items.every((item) => item.valid) &&
-              !shop.items.some((item) => item.kind === undefined) && (
-                <p role="status">Košík je ověřený a bude vyžadovat nacenění.</p>
-              )}
             {!canContinue && !shop.locked && (
               <p className="muted">
                 Pokračovat můžete, až budou všechny položky ověřené a dostupné.

@@ -12,7 +12,6 @@ import { money } from "../data/catalog";
 import { useTitle } from "../useTitle";
 
 const statuses: Record<string, string> = {
-  QUOTE_REQUESTED: "Čeká na nacenění",
   NEW: "Nová",
   PAID: "Zaplacená",
   PROCESSING: "Ve výrobě",
@@ -100,7 +99,6 @@ export function OrderReceiptPage() {
         </Paper>
       </main>
     );
-  const quoted = current.status === "QUOTE_REQUESTED";
   const instructions = detail.data?.paymentInstructions;
   const inactive = ["CANCELLED", "REFUNDED"].includes(current.status);
   return (
@@ -124,13 +122,8 @@ export function OrderReceiptPage() {
             {current.orderNumber}
           </Typography>
         </Stack>
-        {!["NEW", "QUOTE_REQUESTED", "CANCELLED", "REFUNDED"].includes(current.status) && (
+        {!["NEW", "CANCELLED", "REFUNDED"].includes(current.status) && (
           <Typography>Stav: {statuses[current.status] ?? current.status}</Typography>
-        )}
-        {quoted && (
-          <Alert severity="info" role="status">
-            Celá objednávka čeká na nacenění. Zatím nic neplaťte.
-          </Alert>
         )}
         {detail.isPending && <p role="status">Načítání aktuálního detailu…</p>}
         {detail.isError && (
@@ -158,8 +151,7 @@ export function OrderReceiptPage() {
                   : `${detail.data.carrierName ?? "Na adresu"} · ${detail.data.shipping.street}, ${detail.data.shipping.city}`}
             </Typography>
             {detail.data.paymentStatus === "PAID" && <p>Platba je evidovaná jako uhrazená.</p>}
-            {!quoted &&
-              detail.data.paymentStatus === "PENDING" &&
+            {detail.data.paymentStatus === "PENDING" &&
               !["CANCELLED", "REFUNDED"].includes(detail.data.status) && (
                 <>
                   {detail.data.paymentMethod === "BANK_TRANSFER" ? (

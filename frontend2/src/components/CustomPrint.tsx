@@ -35,7 +35,7 @@ import {
 import type { DesignBox } from "./designGeometry";
 
 const initialHint =
-  "PNG nebo JPG do 20 MB. Podklad se nahraje na server, odkaz platí 7 dní. Cena bude k nacenění.";
+  "PNG nebo JPG do 20 MB. Podklad se nahraje na server, odkaz platí 7 dní. Cenu uvidíte v košíku.";
 type Asset = CustomCartItem["upload"];
 
 function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
@@ -520,14 +520,14 @@ function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
             />
           </Box>
           <Typography variant="body2" color="text.secondary">
-            Potisk naceníme individuálně. U smíšeného košíku vám potvrdíme cenu celé objednávky.
+            Cenu potisku spočítáme automaticky a zobrazíme v košíku.
           </Typography>
           <Button
             type="submit"
             variant="contained"
             disabled={!ready || !asset || !mm || busy || !validQuantity}
           >
-            Přidat návrh do košíku k nacenění
+            Přidat návrh do košíku
           </Button>
         </Stack>
       </div>

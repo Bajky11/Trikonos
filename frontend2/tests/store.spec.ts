@@ -167,9 +167,7 @@ test("custom print does not invent options when no active print area exists", as
   await expect(
     section.getByText("Vlastní potisk zatím není dostupný.", { exact: false }),
   ).toBeVisible();
-  await expect(
-    section.getByRole("button", { name: "Přidat návrh do košíku k nacenění" }),
-  ).toBeDisabled();
+  await expect(section.getByRole("button", { name: "Přidat návrh do košíku" })).toBeDisabled();
 });
 
 test("admin search and navigation across all routes", async ({ page }) => {

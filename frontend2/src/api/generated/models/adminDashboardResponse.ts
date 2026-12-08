@@ -9,7 +9,6 @@ export interface AdminDashboardResponse {
   revenueToday: number;
   revenueYesterday: number;
   newCustomers7d: number;
-  pendingQuotes: number;
   ordersToProcess: number;
   unpaidInvoices: number;
   recentOrders: AdminDashboardRecentOrder[];

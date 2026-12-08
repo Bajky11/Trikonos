@@ -88,7 +88,6 @@ export async function mockCheckout(page: Page) {
   );
   await page.route("**/api/v1/cart/validate", (route) => {
     const body = route.request().postDataJSON();
-    const requiresQuote = body.items.some((item: { isCustom?: boolean }) => item.isCustom);
     const shippingCost =
       body.deliveryType === "PERSONAL_PICKUP"
         ? 0
@@ -99,19 +98,19 @@ export async function mockCheckout(page: Page) {
       valid: true,
       errors: [],
       itemLabel: item.isCustom ? "Vlastní potisk" : "Katalogový motiv",
-      unitPrice: item.isCustom ? null : state.price,
-      lineTotal: item.isCustom ? null : state.price * item.quantity,
+      unitPrice: state.price,
+      lineTotal: state.price * item.quantity,
     }));
-    const subtotal = requiresQuote
-      ? null
-      : items.reduce((sum: number, item: { lineTotal: number }) => sum + item.lineTotal, 0);
+    const subtotal = items.reduce(
+      (sum: number, item: { lineTotal: number }) => sum + item.lineTotal,
+      0,
+    );
     return route.fulfill({
       json: {
         items,
         subtotal,
         shippingCost,
         total: subtotal === null || shippingCost === null ? null : subtotal + shippingCost,
-        requiresQuote,
       },
     });
   });
@@ -120,20 +119,16 @@ export async function mockCheckout(page: Page) {
     state.posts.push(body);
     const prior = state.created.get(body.orderId!);
     if (prior) return route.fulfill({ status: 201, json: prior.response });
-    const requiresQuote = body.items.some((item) => item.isCustom);
     const response: OrderCreateResponse = {
       orderNumber: "TRK-2026-000123",
-      status: requiresQuote ? "QUOTE_REQUESTED" : "NEW",
+      status: "NEW",
       accessToken: "receipt-secret-token",
-      requiresQuote,
       items: body.items.map((item) => ({
         itemLabel: item.isCustom ? "Vlastní potisk" : "Katalogový motiv",
         quantity: item.quantity,
-        unitPrice: item.isCustom ? null : state.price,
+        unitPrice: state.price,
       })),
-      subtotal: requiresQuote
-        ? null
-        : state.price * body.items.reduce((sum, item) => sum + item.quantity, 0),
+      subtotal: state.price * body.items.reduce((sum, item) => sum + item.quantity, 0),
       shippingCost: body.expectedShippingCost ?? 0,
       total: body.expectedTotal ?? null,
       currency: "CZK",

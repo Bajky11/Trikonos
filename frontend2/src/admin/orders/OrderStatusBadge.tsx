@@ -1,5 +1,4 @@
 const tones: Record<string, string> = {
-  QUOTE_REQUESTED: "warning",
   NEW: "info",
   PENDING: "warning",
   FAILED: "danger",

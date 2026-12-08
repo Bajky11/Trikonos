@@ -45,13 +45,7 @@ import { money } from "../data/catalog";
 import { useTitle } from "../useTitle";
 
 const priceKey = (result: CartValidateResponse) =>
-  JSON.stringify([
-    result.items,
-    result.subtotal,
-    result.shippingCost,
-    result.total,
-    result.requiresQuote,
-  ]);
+  JSON.stringify([result.items, result.subtotal, result.shippingCost, result.total]);
 
 const deliveryLabels: Partial<Record<DeliveryTypeEnum, string>> = {
   HOME_DELIVERY: "Doručení na adresu",
@@ -164,7 +158,7 @@ export function CheckoutPage() {
         preview.data.total !== null &&
         preview.data.total >= 100 &&
         preview.data.total <= 100_000_000)) &&
-    (preview.data.requiresQuote || preview.data.total !== null);
+    preview.data.total !== null;
 
   const send = async (current: Attempt) => {
     if (activeSend.current || !termsUrl) return;
@@ -642,7 +636,7 @@ export function CheckoutPage() {
                   {preview.isSuccess && !preview.isFetching && (
                     <strong>
                       {preview.data.items[index]?.lineTotal === null
-                        ? "k nacenění"
+                        ? "neplatné"
                         : preview.data.items[index]?.lineTotal !== undefined
                           ? money(preview.data.items[index]!.lineTotal! / 100)
                           : "neověřeno"}
@@ -691,20 +685,14 @@ export function CheckoutPage() {
                         : money(preview.data.shippingCost / 100)}
                     </strong>
                   </p>
-                  {preview.data.requiresQuote ? (
-                    <Alert severity="info" role="status">
-                      Konečnou cenu potvrdíme po nacenění. Zatím nic neplaťte.
-                    </Alert>
-                  ) : (
-                    <p className="purchase-summary-row purchase-total">
-                      <span>Celkem</span>
-                      <strong>
-                        {preview.data.total === null
-                          ? "není stanoveno"
-                          : money(preview.data.total / 100)}
-                      </strong>
-                    </p>
-                  )}
+                  <p className="purchase-summary-row purchase-total">
+                    <span>Celkem</span>
+                    <strong>
+                      {preview.data.total === null
+                        ? "není stanoveno"
+                        : money(preview.data.total / 100)}
+                    </strong>
+                  </p>
                 </>
               )}
               {error && <Alert severity="error">{error}</Alert>}
@@ -736,11 +724,7 @@ export function CheckoutPage() {
                 startIcon={<LockOutlined />}
                 disabled={busy || !termsUrl || !priced || !pickupReady}
               >
-                {busy
-                  ? "Odesílání…"
-                  : preview.data?.requiresQuote
-                    ? "Odeslat objednávku k nacenění"
-                    : "Objednat s povinností platby"}
+                {busy ? "Odesílání…" : "Objednat s povinností platby"}
               </Button>
               {!busy && (
                 <Button component={Link} to="/kosik" startIcon={<ArrowBackRounded />}>

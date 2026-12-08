@@ -339,7 +339,7 @@ test("blocks unconfigured shipping, sends a mixed quote with a separate address 
   await expect(page.getByRole("region", { name: "Shrnutí objednávky" })).toContainText(
     "cena není nastavená",
   );
-  await expect(page.getByRole("button", { name: "Odeslat objednávku k nacenění" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Objednat s povinností platby" })).toBeDisabled();
   state.shippingKnown = true;
   await page.getByRole("button", { name: "Znovu ověřit shrnutí" }).click();
   await page.getByRole("checkbox", { name: "Doručit na jinou adresu" }).check();
@@ -353,14 +353,14 @@ test("blocks unconfigured shipping, sends a mixed quote with a separate address 
   await page.getByRole("checkbox", { name: "Přidat poznámku k objednávce" }).check();
   await page.getByRole("textbox", { name: "Poznámka (nepovinná)" }).fill("Zavolat předem");
   await page.getByRole("checkbox", { name: "Souhlasím s obchodními podmínkami" }).check();
-  await page.getByRole("button", { name: "Odeslat objednávku k nacenění" }).click();
+  await page.getByRole("button", { name: "Objednat s povinností platby" }).click();
   await expect(page).toHaveURL(/\/objednavka$/);
-  await expect(page.getByText("Celá objednávka čeká na nacenění", { exact: false })).toBeVisible();
+  await expect(page.getByText("Celkem:", { exact: false })).toContainText("1 487 Kč");
   await expect(page.getByRole("region", { name: "Platební instrukce" })).toHaveCount(0);
   await expect(page.getByText("Dolní 9", { exact: false })).toBeVisible();
   expect(state.posts).toHaveLength(1);
   expect(state.posts[0]!.items).toHaveLength(2);
-  expect(state.posts[0]!.expectedTotal).toBeNull();
+  expect(state.posts[0]!.expectedTotal).toBe(148700);
   expect(state.posts[0]!.expectedShippingCost).toBe(8900);
   expect(state.posts[0]!.shipping.sameAsBilling).toBe(false);
   expect(state.posts[0]!.delivery.carrierId).toBe(carrierId);

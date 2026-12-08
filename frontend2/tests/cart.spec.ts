@@ -27,7 +27,6 @@ test("opens the cart, accepts server prices, edits quantity, persists and remove
         subtotal,
         shippingCost: null,
         total: null,
-        requiresQuote: false,
       },
     });
   });
@@ -122,7 +121,6 @@ test("does not present failed or unavailable items as priced, and keeps custom d
         subtotal: items.every((item) => item.valid) ? 69900 : null,
         shippingCost: null,
         total: null,
-        requiresQuote: false,
       },
     });
   });

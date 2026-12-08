@@ -39,7 +39,6 @@ export function Dashboard() {
       `Včera: ${money(data.revenueYesterday / 100)}`,
     ],
     ["Noví klienti", data.newCustomers7d, "Za posledních 7 dní"],
-    ["Čekající poptávky", data.pendingQuotes, ""],
     ["Objednávky k vyřízení", data.ordersToProcess, ""],
     ["Nezaplacené převody a faktury", data.unpaidInvoices, ""],
   ];

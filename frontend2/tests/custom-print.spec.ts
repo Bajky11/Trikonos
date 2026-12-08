@@ -55,7 +55,7 @@ function uploadResponse(sequence = 1) {
   };
 }
 
-test("uploads a selected design, edits backend-sized placement and validates a persistent mixed cart for a quote", async ({
+test("uploads a selected design, edits backend-sized placement and validates a persistent mixed cart", async ({
   page,
 }) => {
   await mockCustomOptions(page);
@@ -93,13 +93,12 @@ test("uploads a selected design, edits backend-sized placement and validates a p
           itemLabel: item.isCustom
             ? "Vlastní potisk / Tričko / Pánské / Černá / L"
             : "Katalogový motiv",
-          unitPrice: item.isCustom ? null : 69900,
-          lineTotal: item.isCustom ? null : 69900 * item.quantity,
+          unitPrice: item.isCustom ? 29900 : 69900,
+          lineTotal: (item.isCustom ? 29900 : 69900) * item.quantity,
         })),
         subtotal: null,
         shippingCost: null,
         total: null,
-        requiresQuote: true,
       },
     });
   });
@@ -143,17 +142,16 @@ test("uploads a selected design, edits backend-sized placement and validates a p
   await section.getByRole("combobox", { name: "Velikost" }).click();
   await page.getByRole("option", { name: "L", exact: true }).click();
   const quantity = section.getByRole("spinbutton", { name: "Počet kusů" });
-  const addToCart = section.getByRole("button", { name: "Přidat návrh do košíku k nacenění" });
+  const addToCart = section.getByRole("button", { name: "Přidat návrh do košíku" });
   await quantity.fill("100");
   await expect(addToCart).toBeDisabled();
   await quantity.fill("2");
   await addToCart.click();
   await page.getByRole("button", { name: "Košík, počet položek: 3" }).click();
-  await expect(page.getByText("Košík je ověřený a bude vyžadovat nacenění.")).toBeVisible();
   const custom = page.getByRole("region", { name: "Vlastní potisk – Motiv 1.png" });
   await expect(custom).toContainText("Podklad a varianta byly ověřené");
-  await expect(custom).not.toContainText("0 Kč");
-  await expect(page.getByRole("region", { name: "Souhrn košíku" })).toContainText("699 Kč");
+  await expect(custom).toContainText("299 Kč za kus");
+  await expect(page.getByRole("region", { name: "Souhrn košíku" })).toContainText("1 297 Kč");
   const input = requests.at(-1)!.items.find((item) => item.isCustom)!;
   expect(input.quantity).toBe(2);
   expect(input).not.toHaveProperty("unitPrice");
@@ -166,7 +164,7 @@ test("uploads a selected design, edits backend-sized placement and validates a p
   expect(saved).not.toContain("data:");
   expect(saved).not.toContain("base64");
   await page.reload();
-  await expect(page.getByText("Košík je ověřený a bude vyžadovat nacenění.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Souhrn košíku" })).toContainText("1 297 Kč");
 });
 
 test("stacks the editor on mobile and switches print areas with the garment type", async ({
@@ -220,13 +218,11 @@ test("handles upload rejection and expired file tokens without losing the saved 
   await expect(section.getByRole("alert")).toContainText("Vyberte PNG nebo JPG");
   await file.setInputFiles({ name: "moje.png", mimeType: "image/png", buffer: png });
   await expect(section.getByRole("alert")).toContainText("příliš velký");
-  await expect(
-    section.getByRole("button", { name: "Přidat návrh do košíku k nacenění" }),
-  ).toBeDisabled();
+  await expect(section.getByRole("button", { name: "Přidat návrh do košíku" })).toBeDisabled();
   reject = false;
   await file.setInputFiles({ name: "moje.png", mimeType: "image/png", buffer: png });
   await expect(section.locator(".design-dimensions")).toContainText("moje.png");
-  await section.getByRole("button", { name: "Přidat návrh do košíku k nacenění" }).click();
+  await section.getByRole("button", { name: "Přidat návrh do košíku" }).click();
   await page.getByRole("button", { name: "Košík, počet položek: 1" }).click();
   await expect(page.getByRole("alert")).toContainText("neplatný nebo vypršel");
   await expect(page.getByRole("region", { name: "Vlastní potisk – moje.png" })).toBeVisible();

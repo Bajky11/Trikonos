@@ -165,7 +165,7 @@ test("global search opens motif editing and order detail, where placement repair
             id: adminOrderId,
             orderNumber: state.order.orderNumber,
             customerEmail: state.order.customer.email,
-            status: "QUOTE_REQUESTED",
+            status: "NEW",
           },
         ],
         customers: [],

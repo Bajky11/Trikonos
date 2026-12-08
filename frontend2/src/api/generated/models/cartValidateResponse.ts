@@ -7,7 +7,6 @@ export interface CartValidateResponse {
   items: CartValidateLineResult[];
   /** @nullable */
   subtotal: number | null;
-  requiresQuote: boolean;
   /** @nullable */
   shippingCost: number | null;
   /** @nullable */
