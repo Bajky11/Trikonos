@@ -28,9 +28,10 @@ NS = {
     'inv': 'http://www.stormware.cz/schema/version_2/invoice.xsd',
     'typ': 'http://www.stormware.cz/schema/version_2/type.xsd',
     'lst': 'http://www.stormware.cz/schema/version_2/list.xsd',
-    'flt': 'http://www.stormware.cz/schema/version_2/filter.xsd',
+    'ftr': 'http://www.stormware.cz/schema/version_2/filter.xsd',
     'prn': 'http://www.stormware.cz/schema/version_2/print.xsd',
     'rsp': 'http://www.stormware.cz/schema/version_2/response.xsd',
+    'rdc': 'http://www.stormware.cz/schema/version_2/documentresponse.xsd',
 }
 
 # Without this, ET.tostring() would serialize `{uri}tag` elements with
@@ -104,7 +105,8 @@ def _address_element(parent, tag, billing):
     _qn(identity, 'typ', 'street', billing.get('street', ''))
     _qn(identity, 'typ', 'city', billing.get('city', ''))
     _qn(identity, 'typ', 'zip', billing.get('zip', ''))
-    _qn(identity, 'typ', 'country', billing.get('country', 'CZ'))
+    country = _qn(identity, 'typ', 'country')
+    _qn(country, 'typ', 'ids', billing.get('country', 'CZ'))
     return address
 
 
@@ -153,7 +155,11 @@ def build_invoice_xml(invoice):
         _qn(line_item, 'inv', 'text', line['label'])
         _qn(line_item, 'inv', 'quantity', line['quantity'])
         _qn(line_item, 'inv', 'unit', 'ks')
-        _qn(line_item, 'inv', 'payVAT', 'true')
+        # false = "ceny jsou uvedeny bez DPH" (net) - we send a precomputed
+        # net/VAT split, so POHODA must not treat the net amount as gross
+        # and recompute it (that's what payVAT=true did, producing wrong
+        # amounts: live test sent net=82.64/VAT=17.36, got back 68.30/14.34).
+        _qn(line_item, 'inv', 'payVAT', 'false')
         _qn(line_item, 'inv', 'rateVAT', settings.POHODA_VAT_RATE_CODE)
         home_currency = _qn(line_item, 'inv', 'homeCurrency')
         unit_net = Decimal(net_line) / Decimal(line['quantity']) if line['quantity'] else Decimal('0')
@@ -195,93 +201,169 @@ def parse_invoice_response(xml_bytes):
 
     item = _find(root, 'rsp:responsePackItem')
     if item is None:
-        raise PohodaProtocolError('Response has no rsp:responsePackItem.')
+        # A schema/validation error against the envelope itself (e.g. a
+        # missing required attribute) comes back as a top-level error with
+        # no responsePackItem at all - surface its note instead of root's.
+        raise PohodaProtocolError(f'Response has no rsp:responsePackItem: {root.get("note") or "(no note)"}')
 
     state = item.get('state')
     if state is None:
         raise PohodaProtocolError('rsp:responsePackItem has no state attribute.')
 
     if state == 'ok':
-        produced = _find(item, 'rsp:producedDetails')
-        internal_id = produced.get('id') if produced is not None else ''
-        number_element = _find(item, './/inv:number/typ:ids') if produced is None else _find(produced, 'inv:number/typ:ids')
+        produced = _find(item, './/rdc:producedDetails')
+        internal_id = _find(produced, 'rdc:id').text if produced is not None and _find(produced, 'rdc:id') is not None else ''
+        number_element = _find(produced, 'rdc:number') if produced is not None else None
         invoice_number = number_element.text if number_element is not None else ''
         return InvoiceResult('issued', invoice_number or '', internal_id or '', '', '')
 
-    detail = _find(item, 'rsp:detail')
-    error_code = detail.get('code', '') if detail is not None else ''
-    note_element = _find(item, 'rsp:note')
-    error_message = note_element.text if note_element is not None else (item.get('note') or '')
+    # STW-Check-Duplicity catches a resent dataPack/dataPackItem id as a
+    # batch-level duplicate (not a per-field business rejection) and reports
+    # it structurally via rsp:errorDetail/rsp:recordDuplicity, which already
+    # carries the existing invoice's id/number - no need to go looking for
+    # it via a separate list query.
+    duplicity = _find(item, 'rsp:errorDetail/rsp:recordDuplicity')
+    if duplicity is not None:
+        return InvoiceResult('issued', duplicity.findtext('rsp:number', '', NS), duplicity.findtext('rsp:id', '', NS), '', '')
 
-    if 'duplicit' in (error_message or '').lower():
-        return InvoiceResult('duplicate', '', '', error_code, error_message or '')
+    # A per-item rejection is either a bare `note` attribute (schema
+    # validation errors) or one or more `rdc:importDetails/rdc:detail`
+    # entries (business-rule rejections, e.g. a duplicate symVar) - prefer
+    # the first entry actually marked as an error over mere warnings.
+    details = item.findall('.//rdc:detail', NS)
+    detail = next((d for d in details if d.findtext('rdc:state', '', NS) == 'error'), None) or (details[0] if details else None)
+    error_code = detail.findtext('rdc:errno', '', NS) if detail is not None else ''
+    detail_note = detail.findtext('rdc:note', '', NS) if detail is not None else ''
+    error_message = detail_note or item.get('note') or ''
+
+    if 'duplicit' in error_message.lower():
+        return InvoiceResult('duplicate', '', '', error_code, error_message)
 
     return InvoiceResult('rejected', '', '', error_code, error_message or 'POHODA rejected the invoice import.')
 
 
-def build_list_query_xml(order_number):
+def build_list_query_xml():
+    """filterDocsType (the only structured filter available for this
+    request) has no symVar field, and POHODA's SQL-like queryFilter
+    rejected a plain "SymVar = '...'" condition with an opaque processing
+    error (errno 556) against this installation - column naming for that
+    filter is apparently installation/version-specific and not worth
+    guessing further. Exporting the full issuedInvoice list and matching
+    symVar client-side (see parse_list_response) is slower but correct
+    regardless of installation.
+    """
     request_id = str(uuid.uuid4())
     root = ET.Element(_ns('dat', 'dataPack'), {
         'id': request_id, 'ico': settings.POHODA_ICO,
         'application': settings.POHODA_APPLICATION_NAME, 'version': '2.0',
+        'note': 'Trikonos e-shop, dotaz na vystavené faktury',
     })
     item = _qn(root, 'dat', 'dataPackItem', id=request_id, version='2.0')
-    request = _qn(item, 'lst', 'listInvoiceRequest', version='2.0', invoiceType='issuedInvoice')
-    request_header = _qn(request, 'lst', 'requestHeader')
-    filter_element = _qn(request_header, 'lst', 'filter')
-    _qn(filter_element, 'flt', 'symVar', order_number)
+    request = _qn(item, 'lst', 'listInvoiceRequest', version='2.0', invoiceType='issuedInvoice', invoiceVersion='2.0')
+    _qn(request, 'lst', 'requestInvoice')
     return _tostring(root)
 
 
-def parse_list_response(xml_bytes):
-    """Returns an `InvoiceResult` for the first matching invoice, or None if
-    the query came back empty (genuinely not found, not an error).
+def parse_list_response(xml_bytes, order_number):
+    """Returns an `InvoiceResult` for the invoice whose symVar matches
+    `order_number`, or None if none of the returned invoices match
+    (genuinely not found, not an error).
+
+    A schema/validation error can surface either as the whole responsePack
+    failing (no rsp:responsePackItem at all) or as an otherwise-ok pack
+    whose single item carries state="error" - both must be raised instead
+    of silently read as "no invoice found", or a rejected query looks
+    identical to a real "doesn't exist yet" during the retry/dedup path in
+    `orders.pohoda._attempt_issuance`.
     """
     try:
         root = defused_ET.fromstring(xml_bytes)
     except (DefusedXmlException, ParseError, ValueError) as exc:
         raise PohodaProtocolError(f'Unparseable list response: {exc}') from exc
 
-    invoice = _find(root, './/inv:invoice')
-    if invoice is None:
-        return None
+    item = _find(root, 'rsp:responsePackItem')
+    if item is None:
+        if root.get('state') == 'error':
+            raise PohodaProtocolError(f'List query rejected: {root.get("note") or "(no note)"}')
+    elif item.get('state') == 'error':
+        raise PohodaProtocolError(f'List query rejected: {item.get("note") or "(no note)"}')
 
-    number_element = _find(invoice, 'inv:invoiceHeader/inv:number/typ:ids')
-    internal_id = invoice.get('id', '')
-    return InvoiceResult('issued', number_element.text if number_element is not None else '', internal_id, '', '')
+    # Exported records are wrapped in lst:invoice (not inv:invoice, and
+    # with no "id" attribute of their own - that's inv:invoiceHeader/inv:id,
+    # a child element). The human-readable invoice number lives in
+    # inv:number/typ:numberRequested; typ:ids there is just the numbering
+    # series prefix (e.g. "2601"), not the full number.
+    for invoice in root.findall('.//lst:invoice', NS):
+        header = _find(invoice, 'inv:invoiceHeader')
+        if header is None or header.findtext('inv:symVar', '', NS) != order_number:
+            continue
+        internal_id = header.findtext('inv:id', '', NS)
+        number_element = _find(header, 'inv:number/typ:numberRequested')
+        invoice_number = number_element.text if number_element is not None else ''
+        return InvoiceResult('issued', invoice_number or '', internal_id or '', '', '')
+
+    return None
 
 
 def build_print_request_xml(record_id, report_id):
+    """The top-level element is `prn:print`, not `prn:printRequest` - that
+    name doesn't exist anywhere in print.xsd and mServer rejected it
+    outright ("Neznámá žádost 'prn:printRequest'") rather than with a
+    schema-validation error. Its version attribute (`printVerType`) only
+    allows "1.0", unrelated to the dataPack's own "2.0". Record selection
+    and report/PDF options are nested two levels deeper than assumed:
+    record/filter/id (not record/id directly) and report+pdf live under a
+    required printerSettings wrapper, not directly under print.
+    """
     request_id = str(uuid.uuid4())
     root = ET.Element(_ns('dat', 'dataPack'), {
         'id': request_id, 'ico': settings.POHODA_ICO,
         'application': settings.POHODA_APPLICATION_NAME, 'version': '2.0',
+        'note': f'Trikonos e-shop, tisk faktury {record_id}',
     })
     item = _qn(root, 'dat', 'dataPackItem', id=request_id, version='2.0')
-    print_request = _qn(item, 'prn', 'printRequest', version='2.0')
-    record = _qn(print_request, 'prn', 'record')
-    _qn(record, 'prn', 'agenda', 'invoice')
-    _qn(record, 'prn', 'id', record_id)
-    report = _qn(print_request, 'prn', 'report')
+    print_el = _qn(item, 'prn', 'print', version='1.0')
+    record = _qn(print_el, 'prn', 'record', agenda='vydane_faktury')
+    record_filter = _qn(record, 'ftr', 'filter')
+    _qn(record_filter, 'ftr', 'id', record_id)
+    printer_settings = _qn(print_el, 'prn', 'printerSettings')
+    report = _qn(printer_settings, 'prn', 'report')
     _qn(report, 'prn', 'id', report_id)
-    pdf = _qn(print_request, 'prn', 'pdf')
-    _qn(pdf, 'prn', 'binaryData', 'true')
+    pdf = _qn(printer_settings, 'prn', 'pdf')
+    _qn(pdf, 'prn', 'fileName', f'{record_id}.pdf')
+    # binaryData is a complex element (not a plain boolean) whose only
+    # child, responseXml, is what actually asks for the Base64 payload to
+    # be embedded in the response instead of just written server-side.
+    binary_data = _qn(pdf, 'prn', 'binaryData')
+    _qn(binary_data, 'prn', 'responseXml', 'true')
     return _tostring(root)
 
 
 def parse_print_response(xml_bytes):
+    """prn:binaryData only exists in the *request* (print.xsd's printType,
+    as the `<prn:pdf><prn:binaryData>true</prn:binaryData></prn:pdf>` flag
+    requesting inline data) - printResponseType extends
+    rdc:documentResponseType, so the actual PDF bytes come back as
+    rdc:printDetails/rdc:attachments/rdc:attachment/rdc:data, same
+    documentresponse.xsd shape used for producedDetails on invoice import.
+    """
     try:
         root = defused_ET.fromstring(xml_bytes)
     except (DefusedXmlException, ParseError, ValueError) as exc:
         raise PohodaProtocolError(f'Unparseable print response: {exc}') from exc
 
-    binary_data = _find(root, './/prn:binaryData')
-    if binary_data is None or not binary_data.text:
-        raise PohodaProtocolError('Print response has no prn:binaryData.')
+    item = _find(root, 'rsp:responsePackItem')
+    if item is None or item.get('state') == 'error':
+        note = (item.get('note') if item is not None else None) or root.get('note') or '(no note)'
+        raise PohodaProtocolError(f'Print request rejected: {note}')
+
+    data_element = _find(item, './/rdc:attachment/rdc:data')
+    if data_element is None or not data_element.text:
+        raise PohodaProtocolError('Print response has no rdc:attachment/rdc:data.')
     try:
-        return base64.b64decode(binary_data.text)
+        return base64.b64decode(data_element.text)
     except (ValueError, TypeError) as exc:
-        raise PohodaProtocolError(f'prn:binaryData is not valid base64: {exc}') from exc
+        raise PohodaProtocolError(f'rdc:attachment/rdc:data is not valid base64: {exc}') from exc
 
 
 def _post(xml_bytes):
@@ -289,6 +371,11 @@ def _post(xml_bytes):
     headers = {
         'STW-Authorization': 'Basic ' + base64.b64encode(credentials).decode('ascii'),
         'Content-Type': 'application/xml',
+        # Off by default - without it, mServer ignores matching dataPack/
+        # dataPackItem ids entirely and happily creates a second invoice on
+        # retry (confirmed live: resubmitting the same request_id did not
+        # get flagged as a duplicate until this header was added).
+        'STW-Check-Duplicity': 'true',
     }
     try:
         response = requests.post(
@@ -306,7 +393,7 @@ def submit_invoice(invoice) -> InvoiceResult:
 
 
 def find_issued_invoice(order_number) -> Optional[InvoiceResult]:
-    return parse_list_response(_post(build_list_query_xml(order_number)))
+    return parse_list_response(_post(build_list_query_xml()), order_number)
 
 
 def fetch_invoice_pdf(record_id) -> bytes:
