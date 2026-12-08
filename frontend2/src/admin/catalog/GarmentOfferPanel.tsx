@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  TextField,
+} from "@mui/material";
 import { adminGarmentOfferUpdate, useAdminGarmentOfferRetrieve } from "../../api/generated/api";
 import type { GarmentOffer } from "../../api/generated/models";
 import { ApiError } from "../../api/http";
@@ -24,6 +32,8 @@ function Editor({ initial, reload }: { initial: GarmentOffer; reload: () => Prom
   const [message, setMessage] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [productTypeFilter, setProductTypeFilter] = useState("");
+  const [cutFilter, setCutFilter] = useState("");
   const write = useCatalogMutation("garment-offer", adminGarmentOfferUpdate);
   const desired = variantsFromBlocks(blocks);
   const old = new Set(base.variants.map(variantKey));
@@ -81,12 +91,55 @@ function Editor({ initial, reload }: { initial: GarmentOffer; reload: () => Prom
       />
       <CatalogFeedback query={lookups} label="Číselníky" />
       {lookups.data && (
-        <OfferBlocks
-          blocks={blocks}
-          onChange={setBlocks}
-          lookups={lookups.data}
-          disabled={locked}
-        />
+        <>
+          <div className="admin-catalog-toolbar">
+            <TextField
+              select
+              size="small"
+              label="Filtr: typ oblečení"
+              value={productTypeFilter}
+              onChange={(event) => setProductTypeFilter(event.target.value)}
+            >
+              <MenuItem value="">Všechny typy</MenuItem>
+              {lookups.data.productTypes.map((item) => (
+                <MenuItem key={item.id} value={item.id}>
+                  {item.name}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              select
+              size="small"
+              label="Filtr: střih"
+              value={cutFilter}
+              onChange={(event) => setCutFilter(event.target.value)}
+            >
+              <MenuItem value="">Všechny střihy</MenuItem>
+              {lookups.data.cuts.map((item) => (
+                <MenuItem key={item.id} value={item.id}>
+                  {item.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          </div>
+          {(() => {
+            const matchesFilter = (block: { productTypeId: string; cutId: string }) =>
+              (!productTypeFilter || block.productTypeId === productTypeFilter) &&
+              (!cutFilter || block.cutId === cutFilter);
+            const visibleBlocks = blocks.filter(matchesFilter);
+            const hiddenBlocks = blocks.filter((block) => !matchesFilter(block));
+            return blocks.length && !visibleBlocks.length ? (
+              <p>Žádné oblečení neodpovídá zvolenému filtru.</p>
+            ) : (
+              <OfferBlocks
+                blocks={visibleBlocks}
+                onChange={(updated) => setBlocks([...hiddenBlocks, ...updated])}
+                lookups={lookups.data}
+                disabled={locked}
+              />
+            );
+          })()}
+        </>
       )}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}

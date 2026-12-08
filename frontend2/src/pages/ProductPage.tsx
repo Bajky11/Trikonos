@@ -43,8 +43,14 @@ function VariantChoice({
               required
             />
             <span>
-              {option.color && <i style={{ background: option.color }} />}
-              {option.label}
+              {option.color ? (
+                <>
+                  <i style={{ background: option.color }} />
+                  <span className="sr-only">{option.label}</span>
+                </>
+              ) : (
+                option.label
+              )}
             </span>
           </label>
         ))}

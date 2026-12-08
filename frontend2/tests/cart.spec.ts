@@ -32,7 +32,7 @@ test("opens the cart, accepts server prices, edits quantity, persists and remove
     });
   });
   await page.goto("/produkt/motiv-1");
-  await page.getByText("Bílá", { exact: true }).click();
+  await page.getByRole("radio", { name: "Bílá", exact: true }).click();
   await page.getByRole("radio", { name: "L", exact: true }).check();
   await page.getByRole("button", { name: "Přidat do košíku" }).click();
   await page.getByRole("button", { name: "Košík, počet položek: 1" }).click();

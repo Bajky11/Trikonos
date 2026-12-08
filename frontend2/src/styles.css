@@ -956,6 +956,14 @@
   margin: 0;
   font-size: 1.125rem;
 }
+.garment-card-eyebrow {
+  margin: 0 0 2px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
 .garment-card-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -970,19 +978,9 @@
   min-width: 0;
 }
 .garment-axis {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-flow: column;
-  gap: 0 8px;
-}
-.garment-axis > .garment-axis-header {
-  grid-column: 1 / -1;
-  grid-row: 1;
-}
-.garment-axis > .MuiFormControlLabel-root {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .garment-axis-header,
 .garment-axis-actions {
@@ -992,8 +990,12 @@
   gap: 8px;
 }
 .garment-axis-header {
-  gap: 4px 16px;
-  margin-bottom: 8px;
+  gap: 4px 10px;
+  margin-bottom: 0;
+}
+.garment-axis-count {
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 .garment-axis-actions {
   justify-content: flex-end;
@@ -1021,6 +1023,147 @@
 }
 .garment-axis-header small {
   color: var(--muted);
+}
+.garment-color-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.garment-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+.garment-color-chip-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.garment-color-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+.garment-color-chip button:hover {
+  color: inherit;
+}
+.garment-color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, max-content));
+  justify-content: start;
+  row-gap: 10px;
+  column-gap: 6px;
+}
+.garment-color-swatch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+}
+.garment-color-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: #fff;
+  font-size: 14px;
+}
+.garment-color-swatch-btn[aria-pressed="true"] .garment-color-swatch {
+  box-shadow: inset 0 0 0 2px var(--fir);
+  outline: 2px solid var(--fir);
+  outline-offset: 1px;
+}
+.garment-color-swatch-btn:focus-visible .garment-color-swatch {
+  outline: 2px solid var(--ochre);
+  outline-offset: 2px;
+}
+.garment-color-swatch-btn[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.garment-color-index {
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+.garment-size-group + .garment-size-group {
+  margin-top: 8px;
+}
+.garment-size-group h5 {
+  margin: 0 0 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.garment-size-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.garment-size-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font: inherit;
+  cursor: pointer;
+}
+.garment-size-btn small {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+.garment-size-btn[aria-pressed="true"] {
+  background: var(--fir);
+  border-color: var(--fir);
+  color: var(--paper);
+}
+.garment-size-btn[aria-pressed="true"] small {
+  color: var(--paper);
+}
+.garment-size-btn:focus-visible {
+  outline: 2px solid var(--ochre);
+  outline-offset: 2px;
+}
+.garment-card-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+.garment-card-summary-total {
+  font-weight: 700;
 }
 .garment-mockup-body {
   display: grid;
@@ -1365,6 +1508,17 @@
   width: 18px;
   height: 18px;
   box-shadow: inset 0 0 0 1px var(--border);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 .product-purchase {
   display: flex;

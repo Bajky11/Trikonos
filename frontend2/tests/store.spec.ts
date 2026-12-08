@@ -119,7 +119,7 @@ test("catalog filters, pagination, product options and persistent cart", async (
   await expect(page.locator(".catalog-grid .product-card")).toHaveCount(1);
   await page.locator(".product-card-link").first().click();
   await expect(page).toHaveURL(/\/produkt\/motiv-13$/);
-  await page.getByText("Bílá", { exact: true }).click();
+  await page.getByRole("radio", { name: "Bílá", exact: true }).click();
   await expect(page.getByRole("radio", { name: "M", exact: true })).toHaveCount(0);
   await page.getByRole("radio", { name: "L", exact: true }).check();
   await expect(page.locator(".product-price")).toContainText("699 Kč");

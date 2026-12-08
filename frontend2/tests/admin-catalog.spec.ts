@@ -3,13 +3,20 @@ import type { Page, Locator, Request } from "@playwright/test";
 import { mockAuthApi, mockStoreApi, options } from "./api-fixtures";
 import { existingMotif, mockAdminCatalog } from "./admin-catalog-fixtures";
 
+// Color/size options in the garment offer editor are toggle buttons, not
+// checkboxes - this only checks (never unchecks) a given option.
+async function selectOption(scope: Locator, name: string) {
+  const button = scope.getByRole("button", { name, exact: true });
+  if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
+}
+
 async function addClothing(page: Page, editor: Locator) {
   await page.locator(".admin-header").getByRole("button", { name: "Přidat oblečení" }).click();
   for (const [label, option] of [
     ["Typ oblečení", "Tričko"],
     ["Střih", "Pánské"],
   ]) {
-    await editor.getByRole("combobox", { name: label }).click();
+    await editor.getByRole("combobox", { name: label, exact: true }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   }
 }
@@ -80,9 +87,9 @@ test("creates a draft, preserves its URL on edit, enables a variant and refreshe
   await page.getByRole("link", { name: "Oblečení", exact: true }).click();
   const editor = page.getByRole("main");
   await addClothing(page, editor);
-  await editor.getByRole("checkbox", { name: "Bílá", exact: true }).check();
-  await editor.getByRole("checkbox", { name: "L", exact: true }).check();
-  await editor.getByRole("checkbox", { name: "4 roky – 110 cm", exact: true }).check();
+  await selectOption(editor, "Bílá");
+  await selectOption(editor, "L");
+  await selectOption(editor, "4 roky – 110 cm");
   await page.locator(".admin-header").getByRole("button", { name: "Uložit nabídku" }).click();
   await page.getByRole("dialog").last().getByRole("button", { name: "Potvrdit změny" }).click();
   await expect(editor.getByText("Společná nabídka byla uložena.")).toBeVisible();
@@ -92,7 +99,7 @@ test("creates a draft, preserves its URL on edit, enables a variant and refreshe
     .getByRole("link", { name: /Jarní motiv/ })
     .click();
   await expect(page).toHaveURL(/\/produkt\/jarni-kolekce$/);
-  await page.getByText("Bílá", { exact: true }).click();
+  await page.getByRole("radio", { name: "Bílá", exact: true }).click();
   await expect(page.getByRole("radio", { name: "4 roky – 110 cm" })).toBeVisible();
   await page.getByRole("radio", { name: "L", exact: true }).check();
   await expect(page.locator(".product-price")).toContainText("699,9 Kč");
@@ -230,29 +237,25 @@ test("shows the mockup immediately and bulk edits colors and sizes independently
 
   const colors = card.getByRole("group", { name: "Barvy", exact: true });
   const sizes = card.getByRole("group", { name: "Velikosti", exact: true });
-  await expect(sizes.getByRole("checkbox", { name: "Jednotná", exact: true })).toBeVisible();
-  const sizeOptions = sizes.getByRole("checkbox");
+  const colorOptions = colors.locator(".garment-color-swatch-btn");
+  const sizeOptions = sizes.locator(".garment-size-btn");
+  const pressed = page.locator('[aria-pressed="true"]');
+  const unpressed = page.locator('[aria-pressed="false"]');
+  await expect(sizes.getByRole("button", { name: "Jednotná", exact: true })).toBeVisible();
   await expect(sizeOptions.nth(2)).toBeVisible();
-  const firstSizes = await sizeOptions.evaluateAll((options) =>
-    options.slice(0, 3).map((option) => {
-      const { x, y } = option.getBoundingClientRect();
-      return { x, y };
-    }),
-  );
-  expect(firstSizes[1].x).toBe(firstSizes[0].x);
-  expect(firstSizes[2].x).toBe(firstSizes[0].x);
-  expect(firstSizes[1].y).toBeGreaterThan(firstSizes[0].y);
-  expect(firstSizes[2].y).toBeGreaterThan(firstSizes[1].y);
+  await expect(sizes.getByRole("heading", { name: "DOSPĚLÍ" })).toBeVisible();
+  await expect(sizes.getByRole("heading", { name: "DĚTSKÉ" })).toBeVisible();
+  await expect(sizes.getByRole("heading", { name: "OSTATNÍ" })).toBeVisible();
   await colors.getByRole("button", { name: "Vybrat vše" }).click();
-  await expect(colors.getByRole("checkbox", { checked: false })).toHaveCount(0);
-  await expect(sizes.getByRole("checkbox", { checked: true })).toHaveCount(1);
+  await expect(colorOptions.and(unpressed)).toHaveCount(0);
+  await expect(sizeOptions.and(pressed)).toHaveCount(1);
   await sizes.getByRole("button", { name: "Vybrat vše" }).click();
-  await expect(sizes.getByRole("checkbox", { checked: false })).toHaveCount(0);
-  await sizes.getByRole("button", { name: "Odstranit vše" }).click();
-  await expect(sizes.getByRole("checkbox", { checked: true })).toHaveCount(0);
-  await expect(colors.getByRole("checkbox", { checked: false })).toHaveCount(0);
-  await colors.getByRole("button", { name: "Odstranit vše" }).click();
-  await expect(colors.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  await expect(sizeOptions.and(unpressed)).toHaveCount(0);
+  await sizes.getByRole("button", { name: "Zrušit" }).click();
+  await expect(sizeOptions.and(pressed)).toHaveCount(0);
+  await expect(colorOptions.and(unpressed)).toHaveCount(0);
+  await colors.getByRole("button", { name: "Zrušit" }).click();
+  await expect(colorOptions.and(pressed)).toHaveCount(0);
   await expect(card).toBeVisible();
 });
 
@@ -338,7 +341,10 @@ test("preserves irregular shared combinations until explicitly filled", async ({
   await page.goto("/admin/obleceni");
   const card = page.getByRole("article", { name: "Tričko · Pánské" });
   const save = page.locator(".admin-header").getByRole("button", { name: "Uložit nabídku" });
-  await expect(card.getByRole("checkbox", { name: "S", exact: true })).toBeChecked();
+  await expect(card.getByRole("button", { name: "S", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(save).toBeDisabled();
   await card.getByRole("button", { name: "Použít velikosti pro všechny barvy" }).click();
   const write = page.waitForRequest(
@@ -347,6 +353,63 @@ test("preserves irregular shared combinations until explicitly filled", async ({
   await save.click();
   await page.getByRole("button", { name: "Potvrdit změny" }).click();
   expect((await write).postDataJSON().variants).toHaveLength(4);
+});
+
+test("filters clothing cards by product type and cut", async ({ page }) => {
+  for (const [path, values] of [
+    [
+      "product-types",
+      [
+        { id: "00000000-0000-0000-0000-000000000001", name: "Tričko" },
+        { id: "00000000-0000-0000-0000-000000000005", name: "Mikina" },
+      ],
+    ],
+    [
+      "cuts",
+      [
+        { id: "00000000-0000-0000-0000-000000000002", name: "Pánské" },
+        { id: "00000000-0000-0000-0000-000000000006", name: "Unisex" },
+      ],
+    ],
+  ] as const)
+    await page.route(new RegExp(`/api/v1/admin/${path}(?:\\?.*)?$`), (route) =>
+      route.fulfill({
+        json: {
+          count: values.length,
+          results: values.map((v) => ({ ...v, isActive: true })),
+          next: null,
+        },
+      }),
+    );
+  const hoodie = {
+    productTypeId: "00000000-0000-0000-0000-000000000005",
+    cutId: "00000000-0000-0000-0000-000000000006",
+    colorId: white.colorId,
+    size: "S",
+  };
+  await mockAdminCatalog(page, [], false, [white, hoodie]);
+  await page.goto("/admin/obleceni");
+  const shirtCard = page.getByRole("article", { name: "Tričko · Pánské" });
+  const hoodieCard = page.getByRole("article", { name: "Mikina · Unisex" });
+  await expect(shirtCard).toBeVisible();
+  await expect(hoodieCard).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Filtr: typ oblečení" }).click();
+  await page.getByRole("option", { name: "Tričko", exact: true }).click();
+  await expect(shirtCard).toBeVisible();
+  await expect(hoodieCard).toHaveCount(0);
+
+  await page.getByRole("combobox", { name: "Filtr: typ oblečení" }).click();
+  await page.getByRole("option", { name: "Všechny typy", exact: true }).click();
+  await page.getByRole("combobox", { name: "Filtr: střih" }).click();
+  await page.getByRole("option", { name: "Unisex", exact: true }).click();
+  await expect(hoodieCard).toBeVisible();
+  await expect(shirtCard).toHaveCount(0);
+
+  await page.getByRole("combobox", { name: "Filtr: střih" }).click();
+  await page.getByRole("option", { name: "Všechny střihy", exact: true }).click();
+  await expect(shirtCard).toBeVisible();
+  await expect(hoodieCard).toBeVisible();
 });
 
 test("sets combinations on shared clothing cards and duplicates a motif using the shared offer", async ({
@@ -382,8 +445,7 @@ test("sets combinations on shared clothing cards and duplicates a motif using th
   const editor = page.getByRole("main");
   await addClothing(page, editor);
   const shirt = editor.getByRole("article", { name: "Tričko · Pánské" });
-  for (const name of ["Bílá", "Černá", "M", "L", "XL"])
-    await shirt.getByRole("checkbox", { name, exact: true }).check();
+  for (const name of ["Bílá", "Černá", "M", "L", "XL"]) await selectOption(shirt, name);
   await page.locator(".admin-header").getByRole("button", { name: "Přidat oblečení" }).click();
   for (const [label, value] of [
     ["Typ oblečení", "Mikina"],
@@ -396,8 +458,7 @@ test("sets combinations on shared clothing cards and duplicates a motif using th
     await page.getByRole("option", { name: value, exact: true }).click();
   }
   const hoodie = editor.getByRole("article", { name: "Mikina · Unisex" });
-  for (const name of ["Černá", "S"])
-    await hoodie.getByRole("checkbox", { name, exact: true }).check();
+  for (const name of ["Černá", "S"]) await selectOption(hoodie, name);
   const saveOffer = page.waitForRequest(
     (r) => r.method() === "PUT" && r.url().endsWith("/garment-offer"),
   );
