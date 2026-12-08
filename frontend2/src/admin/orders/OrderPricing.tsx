@@ -34,31 +34,45 @@ function Item({
   save: SaveOrder;
 }) {
   const [error, setError] = useState("");
+  const lineTotal = amount(
+    item.unitPrice == null || item.quantity == null ? null : item.unitPrice * item.quantity,
+  );
   return (
-    <Paper component="section" variant="outlined" className="cart-line" aria-label={item.itemLabel}>
-      <h3>{item.itemLabel}</h3>
-      <p>
-        {item.isCustom ? "Vlastní potisk" : "Katalogová položka"} · {item.productType?.name} ·{" "}
-        {item.cut?.name} · {item.color?.name} · {item.size}
-      </p>
-      {item.customText && <p>{item.customText}</p>}
-      <p>
-        {item.quantity} ks × {amount(item.unitPrice)} · Řádek:{" "}
-        {amount(
-          item.unitPrice == null || item.quantity == null ? null : item.unitPrice * item.quantity,
-        )}
-      </p>
-      {item.placements.map((placement) => (
-        <div key={placement.id}>
-          <p>
-            {placement.printArea.name}: {placement.width} × {placement.height} mm; pozice{" "}
-            {placement.x}, {placement.y} mm; rotace {placement.rotationDeg}°
+    <section className="order-item" aria-label={item.itemLabel}>
+      <div className="order-item-heading">
+        <div>
+          <h3>{item.itemLabel}</h3>
+          <p className="data-table-secondary">
+            {[item.cut?.name, item.color?.name, item.size].filter(Boolean).join(" · ")}
           </p>
-          {assetUrl(placement.url) && (
-            <a href={assetUrl(placement.url)} target="_blank" rel="noopener noreferrer">
-              Zobrazit podklad — {placement.printArea.name}
-            </a>
-          )}
+          {item.customText && <p>{item.customText}</p>}
+        </div>
+        <div className="order-item-price">
+          <strong>{lineTotal}</strong>
+          <span className="data-table-secondary">
+            {item.quantity} ks × {amount(item.unitPrice)}
+          </span>
+        </div>
+      </div>
+      {item.placements.map((placement) => (
+        <div key={placement.id} className="order-placement">
+          <div className="order-placement-media">
+            <span
+              className="order-item-swatch"
+              style={{ background: item.color?.hexValue || undefined }}
+              aria-hidden="true"
+            />
+            <div>
+              <p className="data-table-secondary">
+                {placement.printArea.name} · {placement.width} × {placement.height} mm
+              </p>
+              {assetUrl(placement.url) && (
+                <a href={assetUrl(placement.url)} target="_blank" rel="noopener noreferrer">
+                  Zobrazit podklad
+                </a>
+              )}
+            </div>
+          </div>
           <PlacementEditor
             key={`${placement.id}-${order.updatedAt}`}
             order={order}
@@ -100,28 +114,32 @@ function Item({
           );
         }}
       >
-        <fieldset className="checkout-fields" disabled={disabled || order.isLocked}>
-          <legend>Nacenění položky</legend>
+        <fieldset className="order-sub-card" disabled={disabled || order.isLocked}>
+          <legend>Nacenění</legend>
           <TextField
             label="Cena za kus (Kč)"
             name="unitPrice"
+            size="small"
             defaultValue={item.unitPrice == null ? "" : (item.unitPrice / 100).toFixed(2)}
-            helperText="Prázdné = neoceněno; 0 = zdarma."
             slotProps={{ htmlInput: { inputMode: "decimal" } }}
           />
           <TextField
             label="Počet kusů"
             name="quantity"
+            size="small"
             type="number"
             defaultValue={item.quantity}
             required
             slotProps={{ htmlInput: { min: 1, max: 500, step: 1 } }}
           />
+          <Button type="submit" size="small">
+            Uložit cenu
+          </Button>
+          <p className="data-table-secondary">Prázdné = neoceněno, 0 = zdarma.</p>
           {error && <p role="alert">{error}</p>}
-          <Button type="submit">Uložit cenu a množství</Button>
         </fieldset>
       </form>
-    </Paper>
+    </section>
   );
 }
 export function OrderPricing({
@@ -135,8 +153,18 @@ export function OrderPricing({
 }) {
   const [error, setError] = useState("");
   return (
-    <section aria-label="Položky a nacenění">
-      <h2>Položky a nacenění</h2>
+    <Paper
+      component="section"
+      variant="outlined"
+      className="admin-panel order-items-card"
+      aria-label="Položky a nacenění"
+    >
+      <header className="order-side-card-header">
+        <h2>Položky a nacenění</h2>
+        <span className="data-table-secondary">
+          {order.items.length} {order.items.length === 1 ? "položka" : "položky"}
+        </span>
+      </header>
       {order.items.map((item) => (
         <Item
           key={`${item.id}-${order.updatedAt}`}
@@ -146,15 +174,13 @@ export function OrderPricing({
           save={save}
         />
       ))}
-      <p>
-        Mezisoučet: {amount(order.subtotal)} · Doprava: {amount(order.shippingCost)} (
-        {order.shippingCostManual ? "ruční cena" : "automatická cena"})
-      </p>
-      <p>
-        Celkem: <strong>{amount(order.total)}</strong>
+      <p className="order-summary-row">
+        <span>Mezisoučet</span>
+        <strong>{amount(order.subtotal)}</strong>
       </p>
       <form
         key={order.updatedAt}
+        className="order-summary-row order-shipping-form"
         onSubmit={(event) => {
           event.preventDefault();
           if (disabled || order.isLocked) return;
@@ -170,19 +196,23 @@ export function OrderPricing({
           );
         }}
       >
-        <fieldset disabled={disabled || order.isLocked} className="checkout-fields">
-          <legend>Cena dopravy</legend>
+        <span>Doprava ({order.shippingCostManual ? "ruční cena" : "automatická cena"})</span>
+        <fieldset disabled={disabled || order.isLocked}>
           <TextField
             label="Cena dopravy (Kč)"
             name="shippingCost"
+            size="small"
             defaultValue={order.shippingCost == null ? "" : (order.shippingCost / 100).toFixed(2)}
             required
             slotProps={{ htmlInput: { inputMode: "decimal" } }}
           />
-          {error && <p role="alert">{error}</p>}
-          <Button type="submit">Nastavit ruční cenu dopravy</Button>
+          <Button type="submit" size="small">
+            Nastavit ručně
+          </Button>
           <Button
             type="button"
+            size="small"
+            disabled={disabled || order.isLocked || !order.shippingCostManual}
             onClick={() => {
               if (window.confirm("Zrušit ruční cenu a přepočítat dopravu podle aktuálního ceníku?"))
                 save(
@@ -191,10 +221,15 @@ export function OrderPricing({
                 );
             }}
           >
-            Vrátit automatickou cenu dopravy
+            Vrátit automatickou
           </Button>
         </fieldset>
       </form>
-    </section>
+      {error && <p role="alert">{error}</p>}
+      <p className="order-summary-row order-summary-total">
+        <span>Celkem</span>
+        <strong>{amount(order.total)}</strong>
+      </p>
+    </Paper>
   );
 }

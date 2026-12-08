@@ -81,7 +81,7 @@ export function PlacementEditor({
       }}
     >
       <fieldset disabled={disabled || order.isLocked} className="checkout-fields">
-        <legend>Oprava umístění podkladu</legend>
+        <legend>Umístění podkladu</legend>
         <TextField
           select
           label="Tisková plocha podkladu"
@@ -100,25 +100,27 @@ export function PlacementEditor({
             </MenuItem>
           ))}
         </TextField>
-        {(
-          [
-            ["x", "X (mm)"],
-            ["y", "Y (mm)"],
-            ["width", "Šířka (mm)"],
-            ["height", "Výška (mm)"],
-            ["rotationDeg", "Rotace (°)"],
-          ] as const
-        ).map(([key, label]) => (
-          <TextField
-            key={key}
-            label={label}
-            name={key}
-            type="number"
-            required
-            defaultValue={placement[key]}
-            slotProps={{ htmlInput: { step: 1 } }}
-          />
-        ))}
+        <div className="order-field-row">
+          {(
+            [
+              ["x", "X (mm)"],
+              ["y", "Y (mm)"],
+              ["width", "Šířka (mm)"],
+              ["height", "Výška (mm)"],
+              ["rotationDeg", "Rotace (°)"],
+            ] as const
+          ).map(([key, label]) => (
+            <TextField
+              key={key}
+              label={label}
+              name={key}
+              type="number"
+              required
+              defaultValue={placement[key]}
+              slotProps={{ htmlInput: { step: 1 } }}
+            />
+          ))}
+        </div>
         {areas.isError && (
           <p role="alert">
             Další tiskové plochy se nepodařilo načíst. Aktuální plocha je zachovaná.

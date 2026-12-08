@@ -77,7 +77,7 @@ test("recovers customer loading, filters/pages real data, preserves edits on ema
   await expect(
     page.getByRole("heading", { name: "Objednávka TRK-2026-0042", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Zpět na objednávky", exact: true }).click();
+  await page.getByRole("link", { name: "← Objednávky", exact: true }).click();
   await expect.poll(() => orders.lists.at(-1)?.get("customer")).toBe(customerId);
   expect(orders.lists.at(-1)?.get("q")).toBeNull();
   await expect(page.getByRole("link", { name: "Profil zákazníka", exact: true })).toHaveAttribute(

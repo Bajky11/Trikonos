@@ -201,7 +201,7 @@ test("global search opens motif editing and order detail, where placement repair
     .getByRole("dialog")
     .getByRole("link", { name: /TRK-2026-0042/ })
     .click();
-  const editor = page.getByRole("group", { name: "Oprava umístění podkladu", exact: true });
+  const editor = page.getByRole("group", { name: "Umístění podkladu", exact: true });
   await editor.getByRole("spinbutton", { name: "Šířka (mm)", exact: true }).fill("9999");
   await editor.getByRole("button", { name: "Uložit umístění", exact: true }).click();
   await expect(editor.getByRole("alert")).toContainText("uvnitř");

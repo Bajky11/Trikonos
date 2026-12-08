@@ -132,9 +132,9 @@ test("production uses explicit shared filters, links to orders and renders the e
   await expect(
     page.getByRole("button", { name: "Vyberte datum", exact: true }).first(),
   ).toBeVisible();
-  const filterHeights = await page.locator(".production-filters > .MuiFormControl-root").evaluateAll(
-    (fields) => fields.map((field) => field.getBoundingClientRect().height),
-  );
+  const filterHeights = await page
+    .locator(".production-filters > .MuiFormControl-root")
+    .evaluateAll((fields) => fields.map((field) => field.getBoundingClientRect().height));
   expect(filterHeights).toHaveLength(3);
   expect(new Set(filterHeights).size).toBe(1);
   await expect(page.getByRole("button", { name: "Obnovit data" })).toBeVisible();
@@ -300,22 +300,18 @@ test("creates a packet once, downloads a real PDF blob, syncs shipment independe
     ),
   ).toBeNull();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Stáhnout PDF štítek", exact: true }).click();
+  await page.getByRole("button", { name: "PDF štítek", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("TRK-2026-0042-label.pdf");
   await expect.poll(() => state.order.shipmentStatus).toBe("LABEL_PRINTED");
   expect(shipment.labels).toBe(1);
-  await expect(
-    page.getByRole("button", { name: "Ověřit stav u Packety", exact: true }),
-  ).toBeEnabled();
-  await page.getByRole("button", { name: "Ověřit stav u Packety", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ověřit stav", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Ověřit stav", exact: true }).click();
   await expect.poll(() => shipment.syncs).toBe(1);
   expect(state.order.shipmentStatus).toBe("IN_TRANSIT");
   expect(state.order.status).toBe("PROCESSING");
   expect(state.order.paymentStatus).toBe("PENDING");
-  await expect(
-    page.getByRole("button", { name: "Znovu odeslat e-mail", exact: true }),
-  ).toBeEnabled();
-  await page.getByRole("button", { name: "Znovu odeslat e-mail", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Odeslat", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Odeslat", exact: true }).click();
   await expect.poll(() => shipment.emails).toBe(1);
   expect(shipment.posts).toHaveLength(1);
 });
@@ -334,7 +330,7 @@ test("shows the carrier's invalid-label error without pretending the PDF was dow
   const downloads: string[] = [];
   page.on("download", (download) => downloads.push(download.suggestedFilename()));
   await page.goto(`/admin/objednavky/${adminOrderId}`);
-  await page.getByRole("button", { name: "Stáhnout PDF štítek" }).click();
+  await page.getByRole("button", { name: "PDF štítek" }).click();
   await expect(page.getByText("Packeta nevrátila platný štítek.")).toBeVisible();
   expect(downloads).toEqual([]);
 });

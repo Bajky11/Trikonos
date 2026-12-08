@@ -40,7 +40,7 @@ test("local Docker login, session after reload and CSRF-protected logout", async
       page.getByRole("heading", { name: `Výrobní list — ${first.orderNumber}`, exact: true }),
     ).toBeVisible();
     await page.getByRole("link", { name: "Zpět na detail objednávky", exact: true }).click();
-    await page.getByRole("link", { name: "Zpět na objednávky", exact: true }).click();
+    await page.getByRole("link", { name: "← Objednávky", exact: true }).click();
   }
   await page.reload();
   await expect(page.locator(".admin-app")).toBeVisible();

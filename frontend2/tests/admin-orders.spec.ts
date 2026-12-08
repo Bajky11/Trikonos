@@ -33,21 +33,23 @@ test("filters and paginates server orders, prices an item missing a price, recon
   await page
     .getByRole("textbox", { name: "Poznámka k objednávce", exact: true })
     .fill("Domluvená změna adresy.");
-  await page.getByRole("button", { name: "Uložit údaje objednávky", exact: true }).click();
+  await page.getByRole("button", { name: "Uložit údaje", exact: true }).click();
   await expect.poll(() => state.order.billing.street).toBe("Nová 17");
   expect(state.writes[0]!.body).toEqual({
     billing: { ...state.order.billing },
+    shipping: { ...state.order.shipping },
     note: "Domluvená změna adresy.",
   });
   await expect(
     page.getByRole("button", { name: "Potvrdit a odeslat cenu", exact: true }),
   ).toBeDisabled();
-  await expect(
-    page.getByRole("link", { name: "Zobrazit podklad — Přední strana" }),
-  ).toHaveAttribute("href", /\/media\/designs\/team.png$/);
+  await expect(page.getByRole("link", { name: "Zobrazit podklad", exact: true })).toHaveAttribute(
+    "href",
+    /\/media\/designs\/team.png$/,
+  );
   const item = page.getByRole("region", { name: "Vlastní týmový potisk" });
   await item.getByRole("textbox", { name: "Cena za kus (Kč)", exact: true }).fill("349,90");
-  await item.getByRole("button", { name: "Uložit cenu a množství" }).click();
+  await item.getByRole("button", { name: "Uložit cenu" }).click();
   await expect.poll(() => state.order.total).toBe(69980);
   expect(state.writes.find((write) => write.path.endsWith(`/items/${adminItemId}`))!.body).toEqual({
     unitPrice: 34990,
@@ -58,27 +60,32 @@ test("filters and paginates server orders, prices an item missing a price, recon
   expect(state.order.status).toBe("NEW");
   expect(state.confirms).toBe(1);
   await page.getByRole("textbox", { name: "Cena dopravy (Kč)", exact: true }).fill("79,50");
-  await page.getByRole("button", { name: "Nastavit ruční cenu dopravy" }).click();
+  await page.getByRole("button", { name: "Nastavit ručně" }).click();
   await expect(
     page.getByRole("button", { name: "Potvrdit a odeslat cenu", exact: true }),
   ).toBeEnabled();
   expect(state.order.total).toBe(77930);
-  await page.getByRole("button", { name: "Vrátit automatickou cenu dopravy" }).click();
+  await page.getByRole("button", { name: "Vrátit automatickou" }).click();
   await expect.poll(() => state.order.shippingCostManual).toBe(false);
   await page.getByRole("button", { name: "Potvrdit a odeslat cenu", exact: true }).click();
   await expect(page.getByRole("button", { name: "Znovu potvrdit a odeslat e-mail" })).toBeEnabled();
-  const actions = page.getByRole("region", { name: "Potvrzení a stavy" });
-  await actions.getByRole("button", { name: "Uhrazeno", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Platba" })
+    .getByRole("button", { name: "Uhrazeno", exact: true })
+    .click();
   await expect.poll(() => state.order.paymentStatus).toBe("PAID");
   expect(state.order.status).toBe("NEW");
-  await actions.getByRole("button", { name: "Ve výrobě", exact: true }).click();
-  await expect(item.getByRole("button", { name: "Uložit cenu a množství" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Uložit údaje objednávky" })).toBeDisabled();
+  await page.getByRole("button", { name: "Ve výrobě", exact: true }).click();
+  await expect(item.getByRole("button", { name: "Uložit cenu" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Uložit údaje" })).toBeDisabled();
   expect(state.order.status).toBe("PROCESSING");
   await page.getByRole("textbox", { name: "Sledovací číslo", exact: true }).fill("Z123456");
-  await page.getByRole("button", { name: "Uložit sledovací číslo" }).click();
+  await page
+    .getByRole("region", { name: "Expedice" })
+    .getByRole("button", { name: "Uložit", exact: true })
+    .click();
   await expect.poll(() => state.order.trackingNumber).toBe("Z123456");
-  await page.getByRole("link", { name: "Zpět na objednávky" }).click();
+  await page.getByRole("link", { name: "← Objednávky" }).click();
   await page.getByRole("button", { name: /Další filtry/ }).click();
   await expect(page.getByRole("combobox", { name: "Stav objednávky", exact: true })).toHaveText(
     "Nová",
@@ -187,7 +194,7 @@ test("stacks complete item details in one cell of a single order row", async ({
   await expect(row).toContainText("Bílá");
   await expect(row).toContainText("Pánské");
   await expect(row).toContainText(state.order.trackingNumber!);
-  await expect(table.getByText(/1\s?234 Kč/)).toHaveCount(0);
+  await expect(row.getByRole("rowheader")).toContainText(/1\s?234 Kč/);
   await expect(page.getByRole("heading", { name: "Objednávky", exact: true })).toHaveCount(1);
   const pagination = page.getByRole("navigation", { name: "Stránkování objednávek" });
   await expect(pagination).toBeVisible();
@@ -277,9 +284,9 @@ test("recovers list errors and handles a concurrent lock without pretending a pr
   const item = page.getByRole("region", { name: "Vlastní týmový potisk" });
   await item.getByRole("textbox", { name: "Cena za kus (Kč)", exact: true }).fill("100");
   state.rejectWrite = true;
-  await item.getByRole("button", { name: "Uložit cenu a množství" }).click();
+  await item.getByRole("button", { name: "Uložit cenu" }).click();
   await expect(page.getByRole("alert")).toContainText("uzamčená");
-  await expect(item.getByRole("button", { name: "Uložit cenu a množství" })).toBeDisabled();
+  await expect(item.getByRole("button", { name: "Uložit cenu" })).toBeDisabled();
   expect(state.order.items[0]!.unitPrice).toBeNull();
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.path).toContain(`/items/${adminItemId}`);

@@ -44,6 +44,7 @@ export function OrdersLedger({
             <time className="data-table-secondary" dateTime={order.createdAt}>
               {date.format(new Date(order.createdAt))}
             </time>
+            <strong className="orders-total">{price(order.total, order.currency)}</strong>
           </TableCell>
           <TableCell className="data-table-wrap">
             {order.items?.length ? (
