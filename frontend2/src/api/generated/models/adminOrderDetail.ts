@@ -3,6 +3,7 @@
  */
 import type { AdminOrderAddress } from "./adminOrderAddress.ts";
 import type { AdminOrderItem } from "./adminOrderItem.ts";
+import type { AdminPohodaInvoice } from "./adminPohodaInvoice.ts";
 import type { BlankEnum } from "./blankEnum.ts";
 import type { CarrierRef } from "./carrierRef.ts";
 import type { CustomerRef } from "./customerRef.ts";
@@ -11,7 +12,7 @@ import type { NullEnum } from "./nullEnum.ts";
 import type { PaymentMethodEnum } from "./paymentMethodEnum.ts";
 import type { PaymentStatusEnum } from "./paymentStatusEnum.ts";
 import type { ShipmentStatusEnum } from "./shipmentStatusEnum.ts";
-import type { Status4f9Enum } from "./status4f9Enum.ts";
+import type { Status7d5Enum } from "./status7d5Enum.ts";
 
 export interface AdminOrderDetail {
   readonly id: string;
@@ -21,7 +22,7 @@ export interface AdminOrderDetail {
    */
   orderNumber: string;
   readonly customer: CustomerRef;
-  status?: Status4f9Enum;
+  status?: Status7d5Enum;
   readonly statusLabel: string;
   /**
    * In haléře
@@ -68,6 +69,7 @@ export interface AdminOrderDetail {
   readonly items: readonly AdminOrderItem[];
   readonly allowedTransitions: readonly string[];
   readonly isLocked: boolean;
+  readonly pohodaInvoice: AdminPohodaInvoice | null;
   /** @nullable */
   confirmedAt?: string | null;
   readonly createdAt: string;

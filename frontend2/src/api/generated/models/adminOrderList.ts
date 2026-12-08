@@ -9,7 +9,7 @@ import type { NullEnum } from "./nullEnum.ts";
 import type { PaymentMethodEnum } from "./paymentMethodEnum.ts";
 import type { PaymentStatusEnum } from "./paymentStatusEnum.ts";
 import type { ShipmentStatusEnum } from "./shipmentStatusEnum.ts";
-import type { Status4f9Enum } from "./status4f9Enum.ts";
+import type { Status7d5Enum } from "./status7d5Enum.ts";
 
 export interface AdminOrderList {
   readonly id: string;
@@ -32,7 +32,7 @@ export interface AdminOrderList {
   total?: number | null;
   /** @maxLength 3 */
   currency?: string;
-  status?: Status4f9Enum;
+  status?: Status7d5Enum;
   paymentStatus?: PaymentStatusEnum;
   shipmentStatus?: ShipmentStatusEnum;
   readonly hasCustom: boolean;

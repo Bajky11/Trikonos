@@ -3,7 +3,6 @@
  */
 
 /**
- * * `QUOTE_REQUESTED` - Waiting for admin pricing
  * * `NEW` - New
  * * `PAID` - Paid
  * * `PROCESSING` - Processing
@@ -12,10 +11,9 @@
  * * `CANCELLED` - Cancelled
  * * `REFUNDED` - Refunded
  */
-export type Status4f9Enum = (typeof Status4f9Enum)[keyof typeof Status4f9Enum];
+export type Status7d5Enum = (typeof Status7d5Enum)[keyof typeof Status7d5Enum];
 
-export const Status4f9Enum = {
-  QUOTE_REQUESTED: "QUOTE_REQUESTED",
+export const Status7d5Enum = {
   NEW: "NEW",
   PAID: "PAID",
   PROCESSING: "PROCESSING",

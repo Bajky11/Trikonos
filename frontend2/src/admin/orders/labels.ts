@@ -33,4 +33,11 @@ export const shipmentStatuses: Record<string, string> = {
   DELIVERED: "Doručená",
   RETURNED: "Vrácená",
 };
+export const pohodaInvoiceStatuses: Record<string, string> = {
+  PENDING: "Čeká na vystavení",
+  REQUESTED: "Odeslaná, výsledek nepotvrzený",
+  ISSUED: "Vystavená",
+  FAILED: "Selhala",
+  SUPERSEDED: "Nahrazená novější fakturou",
+};
 export const dateTime = (value: string) => new Date(value).toLocaleString("cs-CZ");

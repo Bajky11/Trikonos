@@ -20,6 +20,7 @@ import type { Me } from "../api/generated/models";
 import { ProductsPanel } from "../admin/catalog/ProductsPanel";
 import { GarmentOfferPanel } from "../admin/catalog/GarmentOfferPanel";
 import { DictionariesPanel } from "../admin/lookups/DictionariesPanel";
+import { InvoicesPanel } from "../admin/orders/InvoicesPanel";
 import { OrdersPanel } from "../admin/orders/OrdersPanel";
 import { ProductionPanel } from "../admin/production/ProductionPanel";
 import { CustomersPanel } from "../admin/customers/CustomersPanel";
@@ -32,6 +33,7 @@ import { AdminSectionHeader } from "../admin/AdminSectionHeader";
 const sections = [
   ["prehled", "Přehled"],
   ["objednavky", "Objednávky"],
+  ["faktury", "Faktury"],
   ["vyroba", "Výroba"],
   ["svoz", "Svoz Packety"],
   ["produkty", "Motivy"],
@@ -123,6 +125,7 @@ export function AdminPage({ section: explicitSection }: { section?: string }) {
     <>
       {section === "prehled" && <Dashboard />}
       {section === "objednavky" && <OrdersPanel />}
+      {section === "faktury" && <InvoicesPanel />}
       {section === "svoz" && <PacketaPage />}
       {section === "ciselniky" && <DictionariesPanel />}
       {section === "vyroba" && <ProductionPanel />}

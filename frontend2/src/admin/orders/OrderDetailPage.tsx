@@ -5,6 +5,9 @@ import { Button, Paper, TextField } from "@mui/material";
 import {
   adminOrdersConfirmCreate,
   adminOrdersPaymentStatusPartialUpdate,
+  adminOrdersPohodaInvoiceExportCreate,
+  adminOrdersPohodaInvoicePdfRetrieve,
+  adminOrdersPohodaInvoiceSendEmailCreate,
   adminOrdersStatusCreate,
   getAdminAuthMeRetrieveQueryKey,
   getAdminOrdersRetrieveQueryKey,
@@ -15,6 +18,7 @@ import { ApiError } from "../../api/http";
 import { withCsrf } from "../../auth/csrf";
 import { CatalogFeedback } from "../../components/Products";
 import { catalogError, formText } from "../catalog/forms";
+import { downloadInvoicePdf } from "./files";
 import { OrderEditor } from "./OrderEditor";
 import { OrderPricing, amount } from "./OrderPricing";
 import { OrderShipping } from "./OrderShipping";
@@ -23,6 +27,7 @@ import {
   orderStatuses,
   paymentStatuses,
   paymentMethods,
+  pohodaInvoiceStatuses,
   shipmentStatuses,
 } from "./labels";
 
@@ -47,6 +52,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
   const detail = useAdminOrdersRetrieve(orderId, {
     query: { retry: false, staleTime: 0, refetchOnWindowFocus: false },
     request: { cache: "no-store" },
@@ -254,6 +260,73 @@ function OrderDetail({ orderId }: { orderId: string }) {
             {paymentStatuses[paymentStatus]}
           </Button>
         ))}
+      </section>
+      <section aria-label="Faktura POHODA">
+        <h2>Faktura POHODA</h2>
+        {order.pohodaInvoice ? (
+          <p>
+            Stav:{" "}
+            <strong>
+              {pohodaInvoiceStatuses[order.pohodaInvoice.status ?? ""] ?? order.pohodaInvoice.status}
+            </strong>
+            {order.pohodaInvoice.pohodaInvoiceNumber && <> · Číslo: {order.pohodaInvoice.pohodaInvoiceNumber}</>}
+            {" "}· Vytvořeno: {dateTime(order.pohodaInvoice.createdAt)}
+          </p>
+        ) : (
+          <p>Faktura ještě nebyla vystavená.</p>
+        )}
+        {order.pohodaInvoice?.lastError && <p role="alert">Chyba vystavení: {order.pohodaInvoice.lastError}</p>}
+        {order.pohodaInvoice?.pdfFetchLastError && (
+          <p role="alert">Chyba stažení PDF: {order.pohodaInvoice.pdfFetchLastError}</p>
+        )}
+        {order.pohodaInvoice?.pdfDeliveryLastError && (
+          <p role="alert">Chyba odeslání e-mailem: {order.pohodaInvoice.pdfDeliveryLastError}</p>
+        )}
+        {order.pohodaInvoice?.pdfDeliveredAt && (
+          <p>Poslední odeslání zákazníkovi: {dateTime(order.pohodaInvoice.pdfDeliveredAt)}</p>
+        )}
+        <Button
+          disabled={disabled || order.total == null}
+          onClick={() => {
+            if (window.confirm(`Vystavit/aktualizovat fakturu v POHODĚ pro objednávku ${order.orderNumber}?`))
+              save(
+                () => adminOrdersPohodaInvoiceExportCreate(order.id),
+                "Faktura byla vystavená/aktualizovaná v POHODĚ.",
+              );
+          }}
+        >
+          Vystavit fakturu v POHODĚ
+        </Button>
+        <Button
+          disabled={disabled || !order.pohodaInvoice?.pdfUrl || downloadingInvoice}
+          onClick={() => {
+            setDownloadingInvoice(true);
+            setError("");
+            void adminOrdersPohodaInvoicePdfRetrieve(order.id, {
+              cache: "no-store",
+              headers: { Accept: "*/*" },
+            })
+              .then((blob) => downloadInvoicePdf(blob, order.orderNumber))
+              .catch((caught: unknown) =>
+                setError(caught instanceof Error ? caught.message : "PDF faktury se nepodařilo stáhnout."),
+              )
+              .finally(() => setDownloadingInvoice(false));
+          }}
+        >
+          Stáhnout PDF faktury
+        </Button>
+        <Button
+          disabled={disabled || order.pohodaInvoice?.status !== "ISSUED" || !order.pohodaInvoice?.pdfUrl}
+          onClick={() => {
+            if (window.confirm(`Odeslat fakturu zákazníkovi (${order.customer.email}) e-mailem?`))
+              save(
+                () => adminOrdersPohodaInvoiceSendEmailCreate(order.id),
+                "Faktura byla odeslaná zákazníkovi e-mailem.",
+              );
+          }}
+        >
+          Poslat fakturu zákazníkovi e-mailem
+        </Button>
       </section>
       <OrderShipping order={order} disabled={disabled} save={save} />
       <OrderEditor
