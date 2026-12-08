@@ -2238,3 +2238,18 @@
     display: none;
   }
 }
+.orders-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.orders-invoice-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.orders-invoice-action [role="alert"] {
+  font-size: 0.75rem;
+  color: var(--error);
+}

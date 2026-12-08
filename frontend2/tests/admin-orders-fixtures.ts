@@ -98,6 +98,7 @@ export async function mockAdminOrders(page: Page, count = 21) {
     lists: [] as URLSearchParams[],
     writes: [] as { path: string; body: Record<string, unknown>; method: string }[],
   };
+  const normalize = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase("cs");
   let version = 0;
   const refresh = () => {
     const order = state.order;
@@ -155,6 +156,12 @@ export async function mockAdminOrders(page: Page, count = 21) {
       paymentMethod: order.paymentMethod,
       note: order.note,
       trackingNumber: order.trackingNumber,
+      carrierShipmentId: order.carrierShipmentId,
+      pohodaInvoice: order.pohodaInvoice,
+      recipientCompatible:
+        normalize(order.shipping.fullName) ===
+          normalize(`${order.customer.firstName} ${order.customer.lastName}`) &&
+        normalize(order.shipping.companyName ?? "") === normalize(order.customer.companyName ?? ""),
     };
     const pageNumber = Number(params.get("page") || 1);
     return route.fulfill({

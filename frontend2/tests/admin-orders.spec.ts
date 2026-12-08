@@ -172,7 +172,8 @@ test("stacks complete item details in one cell of a single order row", async ({
   ]);
   await expect(page.getByRole("group", { name: "Rychlé pohledy" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Obnovit", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Tisk objednávky/ })).toHaveCount(1);
+  await expect(row.getByRole("button", { name: /Tisk štítku/ })).toHaveCount(1);
+  await expect(row.getByRole("button", { name: /Vytvořit fakturu/ })).toHaveCount(1);
   await expect(table.getByText(state.order.note!, { exact: true })).toHaveCSS(
     "white-space",
     "pre-wrap",
@@ -304,4 +305,82 @@ test("a lost confirmation response requires a refresh, not an automatic duplicat
   await expect(page.getByRole("button", { name: "Znovu potvrdit a odeslat e-mail" })).toBeEnabled();
   expect(state.confirms).toBe(1);
   expect(state.writes).toHaveLength(1);
+});
+
+test("every order row always offers a shipping label and an invoice action", async ({ page }) => {
+  const state = await mockAdminOrders(page);
+  Object.assign(state.order, {
+    status: "PROCESSING",
+    carrier: { id: "90000000-0000-0000-0000-000000000001", name: "Packeta", code: "PACKETA" },
+    deliveryType: "HOME_DELIVERY",
+    total: 69900,
+  });
+  let shipmentPosts = 0;
+  let labelDownloads = 0;
+  await page.route(`**/api/v1/admin/orders/${adminOrderId}/shipment`, async (route) => {
+    shipmentPosts++;
+    expect(route.request().postDataJSON()).toEqual({ weight: "0.5" });
+    state.order.carrierShipmentId = "packet-1234";
+    await route.fulfill({ json: state.order });
+  });
+  await page.route(`**/api/v1/admin/orders/${adminOrderId}/shipment/label`, async (route) => {
+    labelDownloads++;
+    await route.fulfill({ contentType: "application/pdf", body: "%PDF-1.4\nmock label\n%%EOF" });
+  });
+  let invoiceExports = 0;
+  await page.route(
+    `**/api/v1/admin/orders/${adminOrderId}/pohoda-invoice/export`,
+    async (route) => {
+      invoiceExports++;
+      state.order.pohodaInvoice = {
+        status: "ISSUED",
+        pohodaInvoiceNumber: "2026001",
+        lastError: "",
+        attempts: 1,
+        pdfUrl: "/media/pohoda-invoices/test.pdf",
+        pdfFetchLastError: "",
+        pdfDeliveryLastError: "",
+        pdfDeliveryAttempts: 0,
+        pdfDeliveredAt: null,
+        createdAt: "2026-11-16T10:00:00Z",
+      };
+      await route.fulfill({ json: state.order });
+    },
+  );
+  await page.route(`**/api/v1/admin/orders/${adminOrderId}/pohoda-invoice/pdf`, async (route) => {
+    await route.fulfill({ contentType: "application/pdf", body: "%PDF-1.4\nmock invoice\n%%EOF" });
+  });
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.goto("/admin/objednavky");
+  const row = page.getByRole("row", { name: new RegExp(state.order.orderNumber) });
+
+  // No shipment yet - clicking opens the weight dialog instead of guessing one.
+  await row.getByRole("button", { name: /Tisk štítku/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Vytvořit zásilku u Packety" });
+  await dialog.getByRole("textbox", { name: "Hmotnost (kg)", exact: true }).fill("0,5");
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Vytvořit a stáhnout štítek", exact: true }).click();
+  expect((await download).suggestedFilename()).toBe(`${state.order.orderNumber}-label.pdf`);
+  expect(shipmentPosts).toBe(1);
+  expect(labelDownloads).toBe(1);
+  await expect(dialog).toHaveCount(0);
+
+  // Shipment now exists - the same action re-downloads directly, no dialog.
+  const redownload = page.waitForEvent("download");
+  await row.getByRole("button", { name: /Tisk štítku/ }).click();
+  await redownload;
+  expect(labelDownloads).toBe(2);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // No invoice yet.
+  await expect(row.getByRole("button", { name: /Vytvořit fakturu/ })).toBeVisible();
+  await expect(row.getByRole("button", { name: /Zobrazit fakturu/ })).toHaveCount(0);
+  await row.getByRole("button", { name: /Vytvořit fakturu/ }).click();
+  await expect(row.getByRole("button", { name: /Překenerovat fakturu/ })).toBeVisible();
+  expect(invoiceExports).toBe(1);
+  const invoiceDownload = page.waitForEvent("download");
+  await row.getByRole("button", { name: /Zobrazit fakturu/ }).click();
+  expect((await invoiceDownload).suggestedFilename()).toBe(
+    `${state.order.orderNumber}-faktura.pdf`,
+  );
 });

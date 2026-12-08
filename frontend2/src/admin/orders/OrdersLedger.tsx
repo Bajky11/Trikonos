@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
-import { Button, TableCell, TableRow } from "@mui/material";
+import { TableCell, TableRow } from "@mui/material";
 import type { AdminOrderList } from "../../api/generated/models";
 import { money } from "../../data/catalog";
 import { deliveryTypes, orderStatuses, paymentMethods, paymentStatuses } from "./labels";
 import { StatusBadge } from "./OrderStatusBadge";
+import { OrderRowActions } from "./OrderRowActions";
 
 export const ledgerColumns = [
   { label: "Objednávka", compact: true },
@@ -98,16 +99,7 @@ export function OrdersLedger({
           </TableCell>
           <TableCell className="data-table-wrap orders-note">{order.note || "—"}</TableCell>
           <TableCell align="right">
-            <Button
-              component={Link}
-              variant="outlined"
-              size="small"
-              className="orders-print"
-              to={`/admin/objednavky/${order.id}/tisk`}
-              aria-label={`Tisk objednávky ${order.orderNumber}`}
-            >
-              Tisk
-            </Button>
+            <OrderRowActions order={order} />
           </TableCell>
         </TableRow>
       ))}
