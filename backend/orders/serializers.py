@@ -168,7 +168,7 @@ class OrderCreateSerializer(serializers.Serializer):
     # double-submit protection for that request.
     order_id = serializers.UUIDField(required=False)
     expected_total = serializers.IntegerField(required=False, allow_null=True, min_value=0, help_text='Poslední zákazníkem odsouhlasená celková cena v haléřích; nesoulad vrátí PRICE_CHANGED bez vytvoření objednávky.')
-    expected_shipping_cost = serializers.IntegerField(required=False, allow_null=True, min_value=0, help_text='Odsouhlasená doprava v haléřích, kontrolovaná i u objednávky k nacenění.')
+    expected_shipping_cost = serializers.IntegerField(required=False, allow_null=True, min_value=0, help_text='Odsouhlasená doprava v haléřích.')
 
     def validate(self, attrs):
         is_admin = self.context.get('is_admin', False)
@@ -234,7 +234,7 @@ class OrderCreateSerializer(serializers.Serializer):
             if is_admin or not comgate.enabled():
                 raise serializers.ValidationError({'payment_method': 'Testovací platba kartou není dostupná.'})
             if any(item['is_custom'] for item in validated_data['items']):
-                raise serializers.ValidationError({'payment_method': 'Platbu kartou nelze použít u objednávky k nacenění.'})
+                raise serializers.ValidationError({'payment_method': 'Platbu kartou nelze použít u objednávky s vlastním potiskem.'})
             if not comgate.valid_amount(validated_data.get('expected_total')):
                 raise serializers.ValidationError({'payment_method': 'Pro platbu kartou potvrďte cenu od 1 Kč do 1 000 000 Kč.'})
 
