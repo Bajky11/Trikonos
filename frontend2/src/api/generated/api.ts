@@ -40,6 +40,7 @@ import type {
   AdminOrdersExportRetrieveParams,
   AdminOrdersListParams,
   AdminPacketaConfig,
+  AdminPohodaInvoicesListParams,
   AdminPrintArea,
   AdminPrintAreasListParams,
   AdminProductType,
@@ -57,6 +58,7 @@ import type {
   AdminUser,
   AdminUserCreate,
   AdminUsersListParams,
+  BulkActive,
   CardPaymentResponse,
   CartValidate,
   CartValidateResponse,
@@ -87,6 +89,7 @@ import type {
   PaginatedAdminCutList,
   PaginatedAdminMotifListList,
   PaginatedAdminOrderListList,
+  PaginatedAdminPohodaInvoiceListList,
   PaginatedAdminPrintAreaList,
   PaginatedAdminProductTypeList,
   PaginatedAdminUserList,
@@ -1324,6 +1327,96 @@ export const useAdminCategoriesDestroy = <TError = ErrorType<unknown>, TContext 
   return useMutation(getAdminCategoriesDestroyMutationOptions(options), queryClient);
 };
 
+export const getAdminCategoriesBulkActiveCreateUrl = () => {
+  return `/api/v1/admin/categories/bulk-active`;
+};
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným kategorií. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat kategorií
+ */
+export const adminCategoriesBulkActiveCreate = async (
+  bulkActive: BulkActive,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCategoriesBulkActiveCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(bulkActive),
+  });
+};
+
+export const getAdminCategoriesBulkActiveCreateMutationKey = () =>
+  ["adminCategoriesBulkActiveCreate"] as const;
+
+export const getAdminCategoriesBulkActiveCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCategoriesBulkActiveCreate>>,
+    TError,
+    AdminCategoriesBulkActiveCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCategoriesBulkActiveCreate>>,
+  TError,
+  AdminCategoriesBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCategoriesBulkActiveCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCategoriesBulkActiveCreate>>,
+    AdminCategoriesBulkActiveCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCategoriesBulkActiveCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCategoriesBulkActiveCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCategoriesBulkActiveCreate>>
+>;
+export type AdminCategoriesBulkActiveCreateMutationBody = BulkActive;
+export type AdminCategoriesBulkActiveCreateMutationError = ErrorType<unknown>;
+export type AdminCategoriesBulkActiveCreateMutationVariables = { data: BulkActive };
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným kategorií. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat kategorií
+ */
+export const useAdminCategoriesBulkActiveCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCategoriesBulkActiveCreate>>,
+      TError,
+      AdminCategoriesBulkActiveCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCategoriesBulkActiveCreate>>,
+  TError,
+  AdminCategoriesBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCategoriesBulkActiveCreateMutationOptions(options), queryClient);
+};
+
 export const getAdminCategoriesReorderCreateUrl = () => {
   return `/api/v1/admin/categories/reorder`;
 };
@@ -1827,6 +1920,96 @@ export const useAdminColorsDestroy = <TError = ErrorType<unknown>, TContext = un
   TContext
 > => {
   return useMutation(getAdminColorsDestroyMutationOptions(options), queryClient);
+};
+
+export const getAdminColorsBulkActiveCreateUrl = () => {
+  return `/api/v1/admin/colors/bulk-active`;
+};
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným barev. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat barev
+ */
+export const adminColorsBulkActiveCreate = async (
+  bulkActive: BulkActive,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminColorsBulkActiveCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(bulkActive),
+  });
+};
+
+export const getAdminColorsBulkActiveCreateMutationKey = () =>
+  ["adminColorsBulkActiveCreate"] as const;
+
+export const getAdminColorsBulkActiveCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminColorsBulkActiveCreate>>,
+    TError,
+    AdminColorsBulkActiveCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminColorsBulkActiveCreate>>,
+  TError,
+  AdminColorsBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminColorsBulkActiveCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminColorsBulkActiveCreate>>,
+    AdminColorsBulkActiveCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminColorsBulkActiveCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminColorsBulkActiveCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminColorsBulkActiveCreate>>
+>;
+export type AdminColorsBulkActiveCreateMutationBody = BulkActive;
+export type AdminColorsBulkActiveCreateMutationError = ErrorType<unknown>;
+export type AdminColorsBulkActiveCreateMutationVariables = { data: BulkActive };
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným barev. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat barev
+ */
+export const useAdminColorsBulkActiveCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminColorsBulkActiveCreate>>,
+      TError,
+      AdminColorsBulkActiveCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminColorsBulkActiveCreate>>,
+  TError,
+  AdminColorsBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminColorsBulkActiveCreateMutationOptions(options), queryClient);
 };
 
 export const getAdminColorsReorderCreateUrl = () => {
@@ -3096,6 +3279,95 @@ export const useAdminCutsDestroy = <TError = ErrorType<unknown>, TContext = unkn
   return useMutation(getAdminCutsDestroyMutationOptions(options), queryClient);
 };
 
+export const getAdminCutsBulkActiveCreateUrl = () => {
+  return `/api/v1/admin/cuts/bulk-active`;
+};
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným střihů. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat střihů
+ */
+export const adminCutsBulkActiveCreate = async (
+  bulkActive: BulkActive,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCutsBulkActiveCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(bulkActive),
+  });
+};
+
+export const getAdminCutsBulkActiveCreateMutationKey = () => ["adminCutsBulkActiveCreate"] as const;
+
+export const getAdminCutsBulkActiveCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCutsBulkActiveCreate>>,
+    TError,
+    AdminCutsBulkActiveCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCutsBulkActiveCreate>>,
+  TError,
+  AdminCutsBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCutsBulkActiveCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCutsBulkActiveCreate>>,
+    AdminCutsBulkActiveCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCutsBulkActiveCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCutsBulkActiveCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCutsBulkActiveCreate>>
+>;
+export type AdminCutsBulkActiveCreateMutationBody = BulkActive;
+export type AdminCutsBulkActiveCreateMutationError = ErrorType<unknown>;
+export type AdminCutsBulkActiveCreateMutationVariables = { data: BulkActive };
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným střihů. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat střihů
+ */
+export const useAdminCutsBulkActiveCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCutsBulkActiveCreate>>,
+      TError,
+      AdminCutsBulkActiveCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCutsBulkActiveCreate>>,
+  TError,
+  AdminCutsBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCutsBulkActiveCreateMutationOptions(options), queryClient);
+};
+
 export const getAdminCutsReorderCreateUrl = () => {
   return `/api/v1/admin/cuts/reorder`;
 };
@@ -3190,7 +3462,7 @@ export const getAdminDashboardRetrieveUrl = () => {
 };
 
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet čekajících poptávek (`QUOTE_REQUESTED`), počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export const adminDashboardRetrieve = async (
@@ -3235,7 +3507,7 @@ export type AdminDashboardRetrieveQueryResult = NonNullable<
 export type AdminDashboardRetrieveQueryError = ErrorType<unknown>;
 
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet čekajících poptávek (`QUOTE_REQUESTED`), počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export function useAdminDashboardRetrieve<
@@ -3259,7 +3531,7 @@ export function useAdminDashboardRetrieve<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet čekajících poptávek (`QUOTE_REQUESTED`), počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export function useAdminDashboardRetrieve<
@@ -3283,7 +3555,7 @@ export function useAdminDashboardRetrieve<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet čekajících poptávek (`QUOTE_REQUESTED`), počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export function useAdminDashboardRetrieve<
@@ -3299,7 +3571,7 @@ export function useAdminDashboardRetrieve<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet čekajících poptávek (`QUOTE_REQUESTED`), počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export function useAdminDashboardRetrieve<
@@ -5051,7 +5323,7 @@ export const getAdminOrdersRetrieveUrl = (id: string) => {
 /**
  * Kompletní detail: zákazník, obě adresy, doprava, platba, poznámka, rozpad položek (motiv/typ/střih/barva/velikost/cena) a u vlastních položek `customText` + umístění s náhledem a názvem bloku. Navíc:
  * - `allowedTransitions` - do kterých stavů lze objednávku z jejího aktuálního stavu právě teď posunout; prázdné pole = žádný přechod není momentálně možný.
- * - `isLocked` - `true` mimo stavy QUOTE_REQUESTED/NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
+ * - `isLocked` - `true` mimo stav NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
  * - `confirmedAt` - kdy admin objednávku naposledy potvrdil (`null` = ještě nikdy, nebo byla potvrzená cena od té doby změněna a potvrzení tím zaniklo).
  * @summary Detail objednávky
  */
@@ -5106,7 +5378,7 @@ export type AdminOrdersRetrieveQueryError = ErrorType<unknown>;
 /**
  * Kompletní detail: zákazník, obě adresy, doprava, platba, poznámka, rozpad položek (motiv/typ/střih/barva/velikost/cena) a u vlastních položek `customText` + umístění s náhledem a názvem bloku. Navíc:
  * - `allowedTransitions` - do kterých stavů lze objednávku z jejího aktuálního stavu právě teď posunout; prázdné pole = žádný přechod není momentálně možný.
- * - `isLocked` - `true` mimo stavy QUOTE_REQUESTED/NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
+ * - `isLocked` - `true` mimo stav NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
  * - `confirmedAt` - kdy admin objednávku naposledy potvrdil (`null` = ještě nikdy, nebo byla potvrzená cena od té doby změněna a potvrzení tím zaniklo).
  * @summary Detail objednávky
  */
@@ -5134,7 +5406,7 @@ export function useAdminOrdersRetrieve<
 /**
  * Kompletní detail: zákazník, obě adresy, doprava, platba, poznámka, rozpad položek (motiv/typ/střih/barva/velikost/cena) a u vlastních položek `customText` + umístění s náhledem a názvem bloku. Navíc:
  * - `allowedTransitions` - do kterých stavů lze objednávku z jejího aktuálního stavu právě teď posunout; prázdné pole = žádný přechod není momentálně možný.
- * - `isLocked` - `true` mimo stavy QUOTE_REQUESTED/NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
+ * - `isLocked` - `true` mimo stav NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
  * - `confirmedAt` - kdy admin objednávku naposledy potvrdil (`null` = ještě nikdy, nebo byla potvrzená cena od té doby změněna a potvrzení tím zaniklo).
  * @summary Detail objednávky
  */
@@ -5162,7 +5434,7 @@ export function useAdminOrdersRetrieve<
 /**
  * Kompletní detail: zákazník, obě adresy, doprava, platba, poznámka, rozpad položek (motiv/typ/střih/barva/velikost/cena) a u vlastních položek `customText` + umístění s náhledem a názvem bloku. Navíc:
  * - `allowedTransitions` - do kterých stavů lze objednávku z jejího aktuálního stavu právě teď posunout; prázdné pole = žádný přechod není momentálně možný.
- * - `isLocked` - `true` mimo stavy QUOTE_REQUESTED/NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
+ * - `isLocked` - `true` mimo stav NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
  * - `confirmedAt` - kdy admin objednávku naposledy potvrdil (`null` = ještě nikdy, nebo byla potvrzená cena od té doby změněna a potvrzení tím zaniklo).
  * @summary Detail objednávky
  */
@@ -5182,7 +5454,7 @@ export function useAdminOrdersRetrieve<
 /**
  * Kompletní detail: zákazník, obě adresy, doprava, platba, poznámka, rozpad položek (motiv/typ/střih/barva/velikost/cena) a u vlastních položek `customText` + umístění s náhledem a názvem bloku. Navíc:
  * - `allowedTransitions` - do kterých stavů lze objednávku z jejího aktuálního stavu právě teď posunout; prázdné pole = žádný přechod není momentálně možný.
- * - `isLocked` - `true` mimo stavy QUOTE_REQUESTED/NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
+ * - `isLocked` - `true` mimo stav NEW, kdy nejde měnit ceny, dopravu ani adresy (`trackingNumber` lze měnit kdykoli).
  * - `confirmedAt` - kdy admin objednávku naposledy potvrdil (`null` = ještě nikdy, nebo byla potvrzená cena od té doby změněna a potvrzení tím zaniklo).
  * @summary Detail objednávky
  */
@@ -5213,7 +5485,7 @@ export const getAdminOrdersPartialUpdateUrl = (id: string) => {
 };
 
 /**
- * Částečná úprava (PATCH) - pošli jen pole, která měníš. `billing`/`shipping`/`carrierId`/`deliveryType`/`pickupPointId`/`pickupPointName`/`paymentMethod`/`note` jdou měnit **jen ve stavech QUOTE_REQUESTED a NEW** - jinde vrátí 409 `ORDER_LOCKED`. `trackingNumber` je výjimka a smí se měnit kdykoli (i na odeslané/doručené objednávce, pro dodatečnou opravu). Pro ocenění položek a dopravy použij samostatné endpointy (`.../items/{itemId}`, `.../shipping-cost`), ne tento. Změna dopravce, doručení nebo platební metody přepočítá automatickou dopravu a zruší potvrzení; ruční cena zůstává zachovaná.
+ * Částečná úprava (PATCH) - pošli jen pole, která měníš. `billing`/`shipping`/`carrierId`/`deliveryType`/`pickupPointId`/`pickupPointName`/`paymentMethod`/`note` jdou měnit **jen ve stavu NEW** - jinde vrátí 409 `ORDER_LOCKED`. `trackingNumber` je výjimka a smí se měnit kdykoli (i na odeslané/doručené objednávce, pro dodatečnou opravu). Pro ocenění položek a dopravy použij samostatné endpointy (`.../items/{itemId}`, `.../shipping-cost`), ne tento. Změna dopravce, doručení nebo platební metody přepočítá automatickou dopravu a zruší potvrzení; ruční cena zůstává zachovaná.
  * @summary Upravit adresy, dopravu, platební metodu, poznámku
  */
 export const adminOrdersPartialUpdate = async (
@@ -5278,7 +5550,7 @@ export type AdminOrdersPartialUpdateMutationVariables = {
 };
 
 /**
- * Částečná úprava (PATCH) - pošli jen pole, která měníš. `billing`/`shipping`/`carrierId`/`deliveryType`/`pickupPointId`/`pickupPointName`/`paymentMethod`/`note` jdou měnit **jen ve stavech QUOTE_REQUESTED a NEW** - jinde vrátí 409 `ORDER_LOCKED`. `trackingNumber` je výjimka a smí se měnit kdykoli (i na odeslané/doručené objednávce, pro dodatečnou opravu). Pro ocenění položek a dopravy použij samostatné endpointy (`.../items/{itemId}`, `.../shipping-cost`), ne tento. Změna dopravce, doručení nebo platební metody přepočítá automatickou dopravu a zruší potvrzení; ruční cena zůstává zachovaná.
+ * Částečná úprava (PATCH) - pošli jen pole, která měníš. `billing`/`shipping`/`carrierId`/`deliveryType`/`pickupPointId`/`pickupPointName`/`paymentMethod`/`note` jdou měnit **jen ve stavu NEW** - jinde vrátí 409 `ORDER_LOCKED`. `trackingNumber` je výjimka a smí se měnit kdykoli (i na odeslané/doručené objednávce, pro dodatečnou opravu). Pro ocenění položek a dopravy použij samostatné endpointy (`.../items/{itemId}`, `.../shipping-cost`), ne tento. Změna dopravce, doručení nebo platební metody přepočítá automatickou dopravu a zruší potvrzení; ruční cena zůstává zachovaná.
  * @summary Upravit adresy, dopravu, platební metodu, poznámku
  */
 export const useAdminOrdersPartialUpdate = <TError = ErrorType<void>, TContext = unknown>(
@@ -5306,7 +5578,7 @@ export const getAdminOrdersConfirmCreateUrl = (id: string) => {
 };
 
 /**
- * Odešle zákazníkovi e-mail s finální cenou a platebními instrukcemi (u platby převodem: účet, částka, variabilní symbol). Vyžaduje, aby `total` nebyl `null` (všechny položky oceněné + nastavená doprava), jinak 422 `ORDER_NOT_PRICED`. U stavu QUOTE_REQUESTED navíc přepne objednávku na NEW. Nastaví `confirmedAt` na aktuální čas - to je podmínka pro pozdější přechod NEW → PROCESSING. Nepovinné `message` je osobní text admina, který se vloží do e-mailu (např. poznámka k poptávce). **Je idempotentní** - opakované volání jen znovu pošle e-mail, nic se tím nerozbije. Potvrzovat lze jen editovatelné stavy QUOTE_REQUESTED/NEW; jinak 409 ORDER_LOCKED.
+ * Odešle zákazníkovi e-mail s finální cenou a platebními instrukcemi (u platby převodem: účet, částka, variabilní symbol). Vyžaduje, aby `total` nebyl `null` (všechny položky oceněné + nastavená doprava), jinak 422 `ORDER_NOT_PRICED`. Nastaví `confirmedAt` na aktuální čas - to je podmínka pro pozdější přechod NEW → PROCESSING. Nepovinné `message` je osobní text admina, který se vloží do e-mailu (např. poznámka k objednávce). **Je idempotentní** - opakované volání jen znovu pošle e-mail, nic se tím nerozbije. Potvrzovat lze jen editovatelný stav NEW; jinak 409 ORDER_LOCKED.
  * @summary Potvrdit objednávku zákazníkovi
  */
 export const adminOrdersConfirmCreate = async (
@@ -5368,7 +5640,7 @@ export type AdminOrdersConfirmCreateMutationError = ErrorType<void>;
 export type AdminOrdersConfirmCreateMutationVariables = { id: string; data?: AdminConfirmOrder };
 
 /**
- * Odešle zákazníkovi e-mail s finální cenou a platebními instrukcemi (u platby převodem: účet, částka, variabilní symbol). Vyžaduje, aby `total` nebyl `null` (všechny položky oceněné + nastavená doprava), jinak 422 `ORDER_NOT_PRICED`. U stavu QUOTE_REQUESTED navíc přepne objednávku na NEW. Nastaví `confirmedAt` na aktuální čas - to je podmínka pro pozdější přechod NEW → PROCESSING. Nepovinné `message` je osobní text admina, který se vloží do e-mailu (např. poznámka k poptávce). **Je idempotentní** - opakované volání jen znovu pošle e-mail, nic se tím nerozbije. Potvrzovat lze jen editovatelné stavy QUOTE_REQUESTED/NEW; jinak 409 ORDER_LOCKED.
+ * Odešle zákazníkovi e-mail s finální cenou a platebními instrukcemi (u platby převodem: účet, částka, variabilní symbol). Vyžaduje, aby `total` nebyl `null` (všechny položky oceněné + nastavená doprava), jinak 422 `ORDER_NOT_PRICED`. Nastaví `confirmedAt` na aktuální čas - to je podmínka pro pozdější přechod NEW → PROCESSING. Nepovinné `message` je osobní text admina, který se vloží do e-mailu (např. poznámka k objednávce). **Je idempotentní** - opakované volání jen znovu pošle e-mail, nic se tím nerozbije. Potvrzovat lze jen editovatelný stav NEW; jinak 409 ORDER_LOCKED.
  * @summary Potvrdit objednávku zákazníkovi
  */
 export const useAdminOrdersConfirmCreate = <TError = ErrorType<void>, TContext = unknown>(
@@ -5396,7 +5668,7 @@ export const getAdminOrdersItemsPartialUpdateUrl = (id: string, itemId: string) 
 };
 
 /**
- * **Hlavní nástroj pro ocenění poptávky** (vlastní potisk čeká na cenu od admina). `unitPrice` v haléřích (pošli `null` pro vrácení položky zpět do stavu "čeká na ocenění") a/nebo `quantity` (1-500) - obě pole nepovinná, pošli jen to, co měníš. Po uložení se automaticky přepočítá `subtotal` a `total` celé objednávky a vrátí se **celá objednávka**, ne jen položka. Jen ve stavech QUOTE_REQUESTED/NEW, jinak 409 `ORDER_LOCKED`. Pokud byla objednávka už potvrzená (`confirmedAt` nebylo null), změna ceny potvrzení zruší (`confirmedAt` → null) - admin musí zavolat `/confirm` znovu, aby zákazník dostal e-mail s aktuální cenou.
+ * **Ruční přepsání ceny položky** - katalogová i vlastní položka má cenu spočítanou automaticky už při vytvoření objednávky (katalogová: motiv + typ oblečení; vlastní potisk: jednotná cena z `/admin/custom-print-price` + typ oblečení), tento endpoint slouží jen k ruční opravě. `unitPrice` v haléřích (pošli `null` pro vrácení položky do stavu "bez ceny") a/nebo `quantity` (1-500) - obě pole nepovinná, pošli jen to, co měníš. Po uložení se automaticky přepočítá `subtotal` a `total` celé objednávky a vrátí se **celá objednávka**, ne jen položka. Jen ve stavu NEW, jinak 409 `ORDER_LOCKED`. Pokud byla objednávka už potvrzená (`confirmedAt` nebylo null), změna ceny potvrzení zruší (`confirmedAt` → null) - admin musí zavolat `/confirm` znovu, aby zákazník dostal e-mail s aktuální cenou.
  * @summary Ocenit položku objednávky
  */
 export const adminOrdersItemsPartialUpdate = async (
@@ -5464,7 +5736,7 @@ export type AdminOrdersItemsPartialUpdateMutationVariables = {
 };
 
 /**
- * **Hlavní nástroj pro ocenění poptávky** (vlastní potisk čeká na cenu od admina). `unitPrice` v haléřích (pošli `null` pro vrácení položky zpět do stavu "čeká na ocenění") a/nebo `quantity` (1-500) - obě pole nepovinná, pošli jen to, co měníš. Po uložení se automaticky přepočítá `subtotal` a `total` celé objednávky a vrátí se **celá objednávka**, ne jen položka. Jen ve stavech QUOTE_REQUESTED/NEW, jinak 409 `ORDER_LOCKED`. Pokud byla objednávka už potvrzená (`confirmedAt` nebylo null), změna ceny potvrzení zruší (`confirmedAt` → null) - admin musí zavolat `/confirm` znovu, aby zákazník dostal e-mail s aktuální cenou.
+ * **Ruční přepsání ceny položky** - katalogová i vlastní položka má cenu spočítanou automaticky už při vytvoření objednávky (katalogová: motiv + typ oblečení; vlastní potisk: jednotná cena z `/admin/custom-print-price` + typ oblečení), tento endpoint slouží jen k ruční opravě. `unitPrice` v haléřích (pošli `null` pro vrácení položky do stavu "bez ceny") a/nebo `quantity` (1-500) - obě pole nepovinná, pošli jen to, co měníš. Po uložení se automaticky přepočítá `subtotal` a `total` celé objednávky a vrátí se **celá objednávka**, ne jen položka. Jen ve stavu NEW, jinak 409 `ORDER_LOCKED`. Pokud byla objednávka už potvrzená (`confirmedAt` nebylo null), změna ceny potvrzení zruší (`confirmedAt` → null) - admin musí zavolat `/confirm` znovu, aby zákazník dostal e-mail s aktuální cenou.
  * @summary Ocenit položku objednávky
  */
 export const useAdminOrdersItemsPartialUpdate = <TError = ErrorType<void>, TContext = unknown>(
@@ -5496,7 +5768,7 @@ export const getAdminOrdersItemsPlacementsPartialUpdateUrl = (
 };
 
 /**
- * Oprava rozměrů/pozice/rotace umístění, nebo přesun na jiný tiskový blok (`printAreaId`) - všechna pole nepovinná, pošli jen co měníš. Server znovu zkontroluje, že (případně nový) tiskový blok patří ke stejnému typu oblečení jako položka a že se (případně nové) rozměry vejdou do bloku - při porušení 422, stejně jako při `POST /orders`. Jen ve stavech QUOTE_REQUESTED/NEW, jinak 409 `ORDER_LOCKED`.
+ * Oprava rozměrů/pozice/rotace umístění, nebo přesun na jiný tiskový blok (`printAreaId`) - všechna pole nepovinná, pošli jen co měníš. Server znovu zkontroluje, že (případně nový) tiskový blok patří ke stejnému typu oblečení jako položka a že se (případně nové) rozměry vejdou do bloku - při porušení 422, stejně jako při `POST /orders`. Jen ve stavech NEW, jinak 409 `ORDER_LOCKED`.
  * @summary Upravit umístění vlastního potisku
  */
 export const adminOrdersItemsPlacementsPartialUpdate = async (
@@ -5571,7 +5843,7 @@ export type AdminOrdersItemsPlacementsPartialUpdateMutationVariables = {
 };
 
 /**
- * Oprava rozměrů/pozice/rotace umístění, nebo přesun na jiný tiskový blok (`printAreaId`) - všechna pole nepovinná, pošli jen co měníš. Server znovu zkontroluje, že (případně nový) tiskový blok patří ke stejnému typu oblečení jako položka a že se (případně nové) rozměry vejdou do bloku - při porušení 422, stejně jako při `POST /orders`. Jen ve stavech QUOTE_REQUESTED/NEW, jinak 409 `ORDER_LOCKED`.
+ * Oprava rozměrů/pozice/rotace umístění, nebo přesun na jiný tiskový blok (`printAreaId`) - všechna pole nepovinná, pošli jen co měníš. Server znovu zkontroluje, že (případně nový) tiskový blok patří ke stejnému typu oblečení jako položka a že se (případně nové) rozměry vejdou do bloku - při porušení 422, stejně jako při `POST /orders`. Jen ve stavech NEW, jinak 409 `ORDER_LOCKED`.
  * @summary Upravit umístění vlastního potisku
  */
 export const useAdminOrdersItemsPlacementsPartialUpdate = <
@@ -5701,6 +5973,363 @@ export const useAdminOrdersPaymentStatusPartialUpdate = <
   TContext
 > => {
   return useMutation(getAdminOrdersPaymentStatusPartialUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminOrdersPohodaInvoiceExportCreateUrl = (id: string) => {
+  return `/api/v1/admin/orders/${id}/pohoda-invoice/export`;
+};
+
+/**
+ * Synchronně vystaví vydanou fakturu v POHODĚ (mServer) a hned stáhne její PDF - nezávisí na `/confirm`, admin ji spouští, kdy uzná za vhodné. Je bezpečné volat opakovaně na stejnou objednávku: podle toho, kde se předchozí pokus zastavil, buď znovu zkusí vystavení se stejným `request_id` (POHODA odmítne duplicitu, takže nikdy nevznikne druhá faktura), nebo jen doplní stažení PDF, pokud už je faktura vystavená. Při selhání (POHODA nedostupná, nebo fakturu odmítla) vrátí chybu - admin to zopakuje tímto stejným tlačítkem, až se podaří.
+ * @summary Vystavit/exportovat fakturu v POHODĚ
+ */
+export const adminOrdersPohodaInvoiceExportCreate = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminOrderDetail> => {
+  return apiFetch<AdminOrderDetail>(getAdminOrdersPohodaInvoiceExportCreateUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminOrdersPohodaInvoiceExportCreateMutationKey = () =>
+  ["adminOrdersPohodaInvoiceExportCreate"] as const;
+
+export const getAdminOrdersPohodaInvoiceExportCreateMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminOrdersPohodaInvoiceExportCreate>>,
+    TError,
+    AdminOrdersPohodaInvoiceExportCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminOrdersPohodaInvoiceExportCreate>>,
+  TError,
+  AdminOrdersPohodaInvoiceExportCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminOrdersPohodaInvoiceExportCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminOrdersPohodaInvoiceExportCreate>>,
+    AdminOrdersPohodaInvoiceExportCreateMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminOrdersPohodaInvoiceExportCreate(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminOrdersPohodaInvoiceExportCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminOrdersPohodaInvoiceExportCreate>>
+>;
+
+export type AdminOrdersPohodaInvoiceExportCreateMutationError = ErrorType<void>;
+export type AdminOrdersPohodaInvoiceExportCreateMutationVariables = { id: string };
+
+/**
+ * Synchronně vystaví vydanou fakturu v POHODĚ (mServer) a hned stáhne její PDF - nezávisí na `/confirm`, admin ji spouští, kdy uzná za vhodné. Je bezpečné volat opakovaně na stejnou objednávku: podle toho, kde se předchozí pokus zastavil, buď znovu zkusí vystavení se stejným `request_id` (POHODA odmítne duplicitu, takže nikdy nevznikne druhá faktura), nebo jen doplní stažení PDF, pokud už je faktura vystavená. Při selhání (POHODA nedostupná, nebo fakturu odmítla) vrátí chybu - admin to zopakuje tímto stejným tlačítkem, až se podaří.
+ * @summary Vystavit/exportovat fakturu v POHODĚ
+ */
+export const useAdminOrdersPohodaInvoiceExportCreate = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminOrdersPohodaInvoiceExportCreate>>,
+      TError,
+      AdminOrdersPohodaInvoiceExportCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminOrdersPohodaInvoiceExportCreate>>,
+  TError,
+  AdminOrdersPohodaInvoiceExportCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminOrdersPohodaInvoiceExportCreateMutationOptions(options), queryClient);
+};
+
+export const getAdminOrdersPohodaInvoicePdfRetrieveUrl = (id: string) => {
+  return `/api/v1/admin/orders/${id}/pohoda-invoice/pdf`;
+};
+
+/**
+ * Vrátí PDF faktury stažené přes export (viz výše) přímo jako soubor - stejně jako `shipment/label`, ne přes veřejnou URL úložiště, protože faktura nese jméno/adresu/částku zákazníka. Vyžaduje, aby PDF už bylo stažené, jinak 404.
+ * @summary Stáhnout PDF faktury POHODA
+ */
+export const adminOrdersPohodaInvoicePdfRetrieve = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<Blob> => {
+  return apiFetch<Blob>(getAdminOrdersPohodaInvoicePdfRetrieveUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminOrdersPohodaInvoicePdfRetrieveQueryKey = (id: string) => {
+  return [`/api/v1/admin/orders/${id}/pohoda-invoice/pdf`] as const;
+};
+
+export const getAdminOrdersPohodaInvoicePdfRetrieveQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminOrdersPohodaInvoicePdfRetrieveQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>> = ({
+    signal,
+  }) => adminOrdersPohodaInvoicePdfRetrieve(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminOrdersPohodaInvoicePdfRetrieveQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>
+>;
+export type AdminOrdersPohodaInvoicePdfRetrieveQueryError = ErrorType<void>;
+
+/**
+ * Vrátí PDF faktury stažené přes export (viz výše) přímo jako soubor - stejně jako `shipment/label`, ne přes veřejnou URL úložiště, protože faktura nese jméno/adresu/částku zákazníka. Vyžaduje, aby PDF už bylo stažené, jinak 404.
+ * @summary Stáhnout PDF faktury POHODA
+ */
+export function useAdminOrdersPohodaInvoicePdfRetrieve<
+  TData = Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Vrátí PDF faktury stažené přes export (viz výše) přímo jako soubor - stejně jako `shipment/label`, ne přes veřejnou URL úložiště, protože faktura nese jméno/adresu/částku zákazníka. Vyžaduje, aby PDF už bylo stažené, jinak 404.
+ * @summary Stáhnout PDF faktury POHODA
+ */
+export function useAdminOrdersPohodaInvoicePdfRetrieve<
+  TData = Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Vrátí PDF faktury stažené přes export (viz výše) přímo jako soubor - stejně jako `shipment/label`, ne přes veřejnou URL úložiště, protože faktura nese jméno/adresu/částku zákazníka. Vyžaduje, aby PDF už bylo stažené, jinak 404.
+ * @summary Stáhnout PDF faktury POHODA
+ */
+export function useAdminOrdersPohodaInvoicePdfRetrieve<
+  TData = Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Vrátí PDF faktury stažené přes export (viz výše) přímo jako soubor - stejně jako `shipment/label`, ne přes veřejnou URL úložiště, protože faktura nese jméno/adresu/částku zákazníka. Vyžaduje, aby PDF už bylo stažené, jinak 404.
+ * @summary Stáhnout PDF faktury POHODA
+ */
+export function useAdminOrdersPohodaInvoicePdfRetrieve<
+  TData = Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof adminOrdersPohodaInvoicePdfRetrieve>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminOrdersPohodaInvoicePdfRetrieveQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminOrdersPohodaInvoiceSendEmailCreateUrl = (id: string) => {
+  return `/api/v1/admin/orders/${id}/pohoda-invoice/send-email`;
+};
+
+/**
+ * Odešle zákazníkovi PDF faktury už vystavené a stažené přes export (viz výše) - vyžaduje, aby faktura byla ISSUED a PDF staženo, jinak 422 `POHODA_INVOICE_NOT_READY`. Lze volat opakovaně (např. zákazník tvrdí, že e-mail nedošel) - pokaždé znovu odešle, nikdy nic nevystavuje v POHODĚ.
+ * @summary Poslat fakturu POHODA zákazníkovi e-mailem
+ */
+export const adminOrdersPohodaInvoiceSendEmailCreate = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminOrderDetail> => {
+  return apiFetch<AdminOrderDetail>(getAdminOrdersPohodaInvoiceSendEmailCreateUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminOrdersPohodaInvoiceSendEmailCreateMutationKey = () =>
+  ["adminOrdersPohodaInvoiceSendEmailCreate"] as const;
+
+export const getAdminOrdersPohodaInvoiceSendEmailCreateMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminOrdersPohodaInvoiceSendEmailCreate>>,
+    TError,
+    AdminOrdersPohodaInvoiceSendEmailCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminOrdersPohodaInvoiceSendEmailCreate>>,
+  TError,
+  AdminOrdersPohodaInvoiceSendEmailCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminOrdersPohodaInvoiceSendEmailCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminOrdersPohodaInvoiceSendEmailCreate>>,
+    AdminOrdersPohodaInvoiceSendEmailCreateMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminOrdersPohodaInvoiceSendEmailCreate(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminOrdersPohodaInvoiceSendEmailCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminOrdersPohodaInvoiceSendEmailCreate>>
+>;
+
+export type AdminOrdersPohodaInvoiceSendEmailCreateMutationError = ErrorType<void>;
+export type AdminOrdersPohodaInvoiceSendEmailCreateMutationVariables = { id: string };
+
+/**
+ * Odešle zákazníkovi PDF faktury už vystavené a stažené přes export (viz výše) - vyžaduje, aby faktura byla ISSUED a PDF staženo, jinak 422 `POHODA_INVOICE_NOT_READY`. Lze volat opakovaně (např. zákazník tvrdí, že e-mail nedošel) - pokaždé znovu odešle, nikdy nic nevystavuje v POHODĚ.
+ * @summary Poslat fakturu POHODA zákazníkovi e-mailem
+ */
+export const useAdminOrdersPohodaInvoiceSendEmailCreate = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminOrdersPohodaInvoiceSendEmailCreate>>,
+      TError,
+      AdminOrdersPohodaInvoiceSendEmailCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminOrdersPohodaInvoiceSendEmailCreate>>,
+  TError,
+  AdminOrdersPohodaInvoiceSendEmailCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAdminOrdersPohodaInvoiceSendEmailCreateMutationOptions(options),
+    queryClient,
+  );
 };
 
 export const getAdminOrdersPrintSheetRetrieveUrl = (id: string) => {
@@ -6449,7 +7078,7 @@ export const getAdminOrdersShippingCostUpdateUrl = (id: string) => {
 };
 
 /**
- * `shippingCost` v haléřích (`0` znamená dopravu zdarma, ne "nenastaveno" - rozdíl od `null`, které znamená "ještě nerozhodnuto"). Nastaví `shippingCostManual: true` - od té chvíle se cena dopravy při změně počtu kusů nepřepočítává automaticky (vrať se k automatice přes `DELETE` na stejné URL). Po uložení se přepočítá `total` celé objednávky. Jen ve stavech QUOTE_REQUESTED/NEW, jinak 409 `ORDER_LOCKED`. Stejně jako u ocenění položky, pokud byla objednávka už potvrzená, tímto se potvrzení zruší a je nutné zavolat `/confirm` znovu.
+ * `shippingCost` v haléřích (`0` znamená dopravu zdarma, ne "nenastaveno" - rozdíl od `null`, které znamená "ještě nerozhodnuto"). Nastaví `shippingCostManual: true` - od té chvíle se cena dopravy při změně počtu kusů nepřepočítává automaticky (vrať se k automatice přes `DELETE` na stejné URL). Po uložení se přepočítá `total` celé objednávky. Jen ve stavu NEW, jinak 409 `ORDER_LOCKED`. Stejně jako u ocenění položky, pokud byla objednávka už potvrzená, tímto se potvrzení zruší a je nutné zavolat `/confirm` znovu.
  * @summary Nastavit cenu dopravy
  */
 export const adminOrdersShippingCostUpdate = async (
@@ -6515,7 +7144,7 @@ export type AdminOrdersShippingCostUpdateMutationVariables = {
 };
 
 /**
- * `shippingCost` v haléřích (`0` znamená dopravu zdarma, ne "nenastaveno" - rozdíl od `null`, které znamená "ještě nerozhodnuto"). Nastaví `shippingCostManual: true` - od té chvíle se cena dopravy při změně počtu kusů nepřepočítává automaticky (vrať se k automatice přes `DELETE` na stejné URL). Po uložení se přepočítá `total` celé objednávky. Jen ve stavech QUOTE_REQUESTED/NEW, jinak 409 `ORDER_LOCKED`. Stejně jako u ocenění položky, pokud byla objednávka už potvrzená, tímto se potvrzení zruší a je nutné zavolat `/confirm` znovu.
+ * `shippingCost` v haléřích (`0` znamená dopravu zdarma, ne "nenastaveno" - rozdíl od `null`, které znamená "ještě nerozhodnuto"). Nastaví `shippingCostManual: true` - od té chvíle se cena dopravy při změně počtu kusů nepřepočítává automaticky (vrať se k automatice přes `DELETE` na stejné URL). Po uložení se přepočítá `total` celé objednávky. Jen ve stavu NEW, jinak 409 `ORDER_LOCKED`. Stejně jako u ocenění položky, pokud byla objednávka už potvrzená, tímto se potvrzení zruší a je nutné zavolat `/confirm` znovu.
  * @summary Nastavit cenu dopravy
  */
 export const useAdminOrdersShippingCostUpdate = <TError = ErrorType<void>, TContext = unknown>(
@@ -6543,7 +7172,7 @@ export const getAdminOrdersShippingCostDestroyUrl = (id: string) => {
 };
 
 /**
- * Zruší `shippingCostManual` a dopočítá cenu dopravy znovu podle aktuálního dopravce, typu doručení a počtu kusů (stejně jako při vzniku objednávky) - `null`, pokud pro tuto kombinaci není nastavená cena. Jen ve stavech QUOTE_REQUESTED/NEW, jinak 409 `ORDER_LOCKED`.
+ * Zruší `shippingCostManual` a dopočítá cenu dopravy znovu podle aktuálního dopravce, typu doručení a počtu kusů (stejně jako při vzniku objednávky) - `null`, pokud pro tuto kombinaci není nastavená cena. Jen ve stavu NEW, jinak 409 `ORDER_LOCKED`.
  * @summary Vrátit cenu dopravy na automatiku
  */
 export const adminOrdersShippingCostDestroy = async (
@@ -6603,7 +7232,7 @@ export type AdminOrdersShippingCostDestroyMutationError = ErrorType<void>;
 export type AdminOrdersShippingCostDestroyMutationVariables = { id: string };
 
 /**
- * Zruší `shippingCostManual` a dopočítá cenu dopravy znovu podle aktuálního dopravce, typu doručení a počtu kusů (stejně jako při vzniku objednávky) - `null`, pokud pro tuto kombinaci není nastavená cena. Jen ve stavech QUOTE_REQUESTED/NEW, jinak 409 `ORDER_LOCKED`.
+ * Zruší `shippingCostManual` a dopočítá cenu dopravy znovu podle aktuálního dopravce, typu doručení a počtu kusů (stejně jako při vzniku objednávky) - `null`, pokud pro tuto kombinaci není nastavená cena. Jen ve stavu NEW, jinak 409 `ORDER_LOCKED`.
  * @summary Vrátit cenu dopravy na automatiku
  */
 export const useAdminOrdersShippingCostDestroy = <TError = ErrorType<void>, TContext = unknown>(
@@ -7133,6 +7762,165 @@ export const useAdminPacketaConfigUpdate = <TError = ErrorType<unknown>, TContex
   return useMutation(getAdminPacketaConfigUpdateMutationOptions(options), queryClient);
 };
 
+export const getAdminPohodaInvoicesListUrl = (params?: AdminPohodaInvoicesListParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/pohoda-invoices?${stringifiedParams}`
+    : `/api/v1/admin/pohoda-invoices`;
+};
+
+/**
+ * Všechny aktivní (nenahrazené) `PohodaInvoice` záznamy přes všechny objednávky, nejnovější první. Akce (vystavit/stáhnout PDF/poslat e-mailem) zůstávají pod `/admin/orders/{orderId}/pohoda-invoice/...` - `orderId` je součástí každého řádku. Fulltext `q` hledá podle čísla objednávky, čísla faktury a zákazníka (e-mail/jméno).
+ * @summary Evidence vystavených POHODA faktur
+ */
+export const adminPohodaInvoicesList = async (
+  params?: AdminPohodaInvoicesListParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PaginatedAdminPohodaInvoiceListList> => {
+  return apiFetch<PaginatedAdminPohodaInvoiceListList>(getAdminPohodaInvoicesListUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminPohodaInvoicesListQueryKey = (params?: AdminPohodaInvoicesListParams) => {
+  return [`/api/v1/admin/pohoda-invoices`, ...(params ? [params] : [])] as const;
+};
+
+export const getAdminPohodaInvoicesListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminPohodaInvoicesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminPohodaInvoicesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminPohodaInvoicesList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminPohodaInvoicesListQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminPohodaInvoicesList>>> = ({
+    signal,
+  }) => adminPohodaInvoicesList(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminPohodaInvoicesList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminPohodaInvoicesListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminPohodaInvoicesList>>
+>;
+export type AdminPohodaInvoicesListQueryError = ErrorType<unknown>;
+
+/**
+ * Všechny aktivní (nenahrazené) `PohodaInvoice` záznamy přes všechny objednávky, nejnovější první. Akce (vystavit/stáhnout PDF/poslat e-mailem) zůstávají pod `/admin/orders/{orderId}/pohoda-invoice/...` - `orderId` je součástí každého řádku. Fulltext `q` hledá podle čísla objednávky, čísla faktury a zákazníka (e-mail/jméno).
+ * @summary Evidence vystavených POHODA faktur
+ */
+export function useAdminPohodaInvoicesList<
+  TData = Awaited<ReturnType<typeof adminPohodaInvoicesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params: undefined | AdminPohodaInvoicesListParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminPohodaInvoicesList>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminPohodaInvoicesList>>,
+          TError,
+          Awaited<ReturnType<typeof adminPohodaInvoicesList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Všechny aktivní (nenahrazené) `PohodaInvoice` záznamy přes všechny objednávky, nejnovější první. Akce (vystavit/stáhnout PDF/poslat e-mailem) zůstávají pod `/admin/orders/{orderId}/pohoda-invoice/...` - `orderId` je součástí každého řádku. Fulltext `q` hledá podle čísla objednávky, čísla faktury a zákazníka (e-mail/jméno).
+ * @summary Evidence vystavených POHODA faktur
+ */
+export function useAdminPohodaInvoicesList<
+  TData = Awaited<ReturnType<typeof adminPohodaInvoicesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminPohodaInvoicesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminPohodaInvoicesList>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminPohodaInvoicesList>>,
+          TError,
+          Awaited<ReturnType<typeof adminPohodaInvoicesList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Všechny aktivní (nenahrazené) `PohodaInvoice` záznamy přes všechny objednávky, nejnovější první. Akce (vystavit/stáhnout PDF/poslat e-mailem) zůstávají pod `/admin/orders/{orderId}/pohoda-invoice/...` - `orderId` je součástí každého řádku. Fulltext `q` hledá podle čísla objednávky, čísla faktury a zákazníka (e-mail/jméno).
+ * @summary Evidence vystavených POHODA faktur
+ */
+export function useAdminPohodaInvoicesList<
+  TData = Awaited<ReturnType<typeof adminPohodaInvoicesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminPohodaInvoicesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminPohodaInvoicesList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Všechny aktivní (nenahrazené) `PohodaInvoice` záznamy přes všechny objednávky, nejnovější první. Akce (vystavit/stáhnout PDF/poslat e-mailem) zůstávají pod `/admin/orders/{orderId}/pohoda-invoice/...` - `orderId` je součástí každého řádku. Fulltext `q` hledá podle čísla objednávky, čísla faktury a zákazníka (e-mail/jméno).
+ * @summary Evidence vystavených POHODA faktur
+ */
+export function useAdminPohodaInvoicesList<
+  TData = Awaited<ReturnType<typeof adminPohodaInvoicesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminPohodaInvoicesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminPohodaInvoicesList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminPohodaInvoicesListQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getAdminPrintAreasListUrl = (params?: AdminPrintAreasListParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -7561,6 +8349,96 @@ export const useAdminPrintAreasDestroy = <TError = ErrorType<unknown>, TContext 
   TContext
 > => {
   return useMutation(getAdminPrintAreasDestroyMutationOptions(options), queryClient);
+};
+
+export const getAdminPrintAreasBulkActiveCreateUrl = () => {
+  return `/api/v1/admin/print-areas/bulk-active`;
+};
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným tiskových bloků. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat tiskových bloků
+ */
+export const adminPrintAreasBulkActiveCreate = async (
+  bulkActive: BulkActive,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminPrintAreasBulkActiveCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(bulkActive),
+  });
+};
+
+export const getAdminPrintAreasBulkActiveCreateMutationKey = () =>
+  ["adminPrintAreasBulkActiveCreate"] as const;
+
+export const getAdminPrintAreasBulkActiveCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminPrintAreasBulkActiveCreate>>,
+    TError,
+    AdminPrintAreasBulkActiveCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminPrintAreasBulkActiveCreate>>,
+  TError,
+  AdminPrintAreasBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminPrintAreasBulkActiveCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminPrintAreasBulkActiveCreate>>,
+    AdminPrintAreasBulkActiveCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminPrintAreasBulkActiveCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminPrintAreasBulkActiveCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminPrintAreasBulkActiveCreate>>
+>;
+export type AdminPrintAreasBulkActiveCreateMutationBody = BulkActive;
+export type AdminPrintAreasBulkActiveCreateMutationError = ErrorType<unknown>;
+export type AdminPrintAreasBulkActiveCreateMutationVariables = { data: BulkActive };
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným tiskových bloků. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat tiskových bloků
+ */
+export const useAdminPrintAreasBulkActiveCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminPrintAreasBulkActiveCreate>>,
+      TError,
+      AdminPrintAreasBulkActiveCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminPrintAreasBulkActiveCreate>>,
+  TError,
+  AdminPrintAreasBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminPrintAreasBulkActiveCreateMutationOptions(options), queryClient);
 };
 
 export const getAdminPrintAreasReorderCreateUrl = () => {
@@ -8081,6 +8959,99 @@ export const useAdminProductTypesDestroy = <TError = ErrorType<unknown>, TContex
   TContext
 > => {
   return useMutation(getAdminProductTypesDestroyMutationOptions(options), queryClient);
+};
+
+export const getAdminProductTypesBulkActiveCreateUrl = () => {
+  return `/api/v1/admin/product-types/bulk-active`;
+};
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným typů oblečení. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat typů oblečení
+ */
+export const adminProductTypesBulkActiveCreate = async (
+  bulkActive: BulkActive,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminProductTypesBulkActiveCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(bulkActive),
+  });
+};
+
+export const getAdminProductTypesBulkActiveCreateMutationKey = () =>
+  ["adminProductTypesBulkActiveCreate"] as const;
+
+export const getAdminProductTypesBulkActiveCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductTypesBulkActiveCreate>>,
+    TError,
+    AdminProductTypesBulkActiveCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductTypesBulkActiveCreate>>,
+  TError,
+  AdminProductTypesBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductTypesBulkActiveCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductTypesBulkActiveCreate>>,
+    AdminProductTypesBulkActiveCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminProductTypesBulkActiveCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductTypesBulkActiveCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductTypesBulkActiveCreate>>
+>;
+export type AdminProductTypesBulkActiveCreateMutationBody = BulkActive;
+export type AdminProductTypesBulkActiveCreateMutationError = ErrorType<unknown>;
+export type AdminProductTypesBulkActiveCreateMutationVariables = { data: BulkActive };
+
+/**
+ * Tělo `{"ids": ["uuid1", "uuid2", ...], "isActive": true}` - nastaví `isActive` najednou všem vyjmenovaným typů oblečení. Všechna id musí existovat, jinak 400.
+ * @summary Hromadně (de)aktivovat typů oblečení
+ */
+export const useAdminProductTypesBulkActiveCreate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductTypesBulkActiveCreate>>,
+      TError,
+      AdminProductTypesBulkActiveCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductTypesBulkActiveCreate>>,
+  TError,
+  AdminProductTypesBulkActiveCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductTypesBulkActiveCreateMutationOptions(options), queryClient);
 };
 
 export const getAdminProductTypesReorderCreateUrl = () => {
@@ -9394,7 +10365,7 @@ export const getCartValidateCreateUrl = () => {
 /**
  * Pro krok "Shrnutí" v košíku a jako poslední kontrola před `POST /orders`. Tělo má **stejný tvar jako `items` v `POST /orders`** - žádné údaje o zákazníkovi, adrese ani dopravě, jen položky. **Nic se neukládá** - server jen spočítá, co by se stalo, kdyby se objednávka odeslala s těmito položkami teď.
  *
- * Odpověď má pro každou položku (ve stejném pořadí jako v požadavku) `valid`, `errors` (lidsky čitelné české hlášky, prázdné když je vše v pořádku), `itemLabel` (snapshot popisku, null při chybě), `unitPrice` (null u vlastního potisku nebo chybné položky), `lineTotal` (`unitPrice × quantity`, null když cena chybí). Souhrn: `subtotal` je null, pokud je kterákoli položka neplatná NEBO nedocenitelná (vlastní potisk) - tedy "null" neznamená chybu, může to jen znamenat čekání na ocenění adminem. `requiresQuote` je true, pokud košík obsahuje aspoň jednu položku s vlastním potiskem - frontend podle toho může zobrazit "cenu potvrdíme e-mailem" ještě před odeslením objednávky.
+ * Odpověď má pro každou položku (ve stejném pořadí jako v požadavku) `valid`, `errors` (lidsky čitelné české hlášky, prázdné když je vše v pořádku), `itemLabel` (snapshot popisku, null při chybě), `unitPrice` (null jen u neplatné položky - vlastní potisk má cenu vždy, stejně jako katalogová položka), `lineTotal` (`unitPrice × quantity`, null když cena chybí). Souhrn: `subtotal` je null, pokud je kterákoli položka neplatná - tedy "null" vždy znamená chybu v některé položce.
  *
  * Volej při každém otevření košíku (ceny/aktivita motivů se mohly mezitím změnit) a znovu těsně před `POST /orders`.
  *
@@ -9461,7 +10432,7 @@ export type CartValidateCreateMutationVariables = { data: CartValidate };
 /**
  * Pro krok "Shrnutí" v košíku a jako poslední kontrola před `POST /orders`. Tělo má **stejný tvar jako `items` v `POST /orders`** - žádné údaje o zákazníkovi, adrese ani dopravě, jen položky. **Nic se neukládá** - server jen spočítá, co by se stalo, kdyby se objednávka odeslala s těmito položkami teď.
  *
- * Odpověď má pro každou položku (ve stejném pořadí jako v požadavku) `valid`, `errors` (lidsky čitelné české hlášky, prázdné když je vše v pořádku), `itemLabel` (snapshot popisku, null při chybě), `unitPrice` (null u vlastního potisku nebo chybné položky), `lineTotal` (`unitPrice × quantity`, null když cena chybí). Souhrn: `subtotal` je null, pokud je kterákoli položka neplatná NEBO nedocenitelná (vlastní potisk) - tedy "null" neznamená chybu, může to jen znamenat čekání na ocenění adminem. `requiresQuote` je true, pokud košík obsahuje aspoň jednu položku s vlastním potiskem - frontend podle toho může zobrazit "cenu potvrdíme e-mailem" ještě před odeslením objednávky.
+ * Odpověď má pro každou položku (ve stejném pořadí jako v požadavku) `valid`, `errors` (lidsky čitelné české hlášky, prázdné když je vše v pořádku), `itemLabel` (snapshot popisku, null při chybě), `unitPrice` (null jen u neplatné položky - vlastní potisk má cenu vždy, stejně jako katalogová položka), `lineTotal` (`unitPrice × quantity`, null když cena chybí). Souhrn: `subtotal` je null, pokud je kterákoli položka neplatná - tedy "null" vždy znamená chybu v některé položce.
  *
  * Volej při každém otevření košíku (ceny/aktivita motivů se mohly mezitím změnit) a znovu těsně před `POST /orders`.
  *
@@ -10420,7 +11391,7 @@ export const getOrdersCreateUrl = () => {
  * - Umístění musí patřit k tiskovému bloku stejného typu oblečení jako položka a vejít se do jeho rozměrů, jinak 422.
  * - Prázdné `items` → 400.
  *
- * **Stav při vzniku:** obsahuje-li objednávka aspoň jednu vlastní položku → `QUOTE_REQUESTED` (čeká na ocenění adminem). Jinak `NEW` a rovnou **potvrzená** (`confirmedAt` se nastaví automaticky) - zákazník viděl finální cenu přímo v této odpovědi, nemá smysl čekat na ruční potvrzení adminem.
+ * **Stav při vzniku:** vždy `NEW`. Vlastní potisk má cenu spočítanou automaticky (typ oblečení + jednotná cena potisku z `/admin/custom-print-price`), stejně jako katalogová položka - pokud je tím pádem známa i doprava, objednávka se rovnou **potvrdí** (`confirmedAt` se nastaví automaticky), protože zákazník viděl finální cenu přímo v této odpovědi a nemá smysl čekat na ruční potvrzení adminem. Bez vyřešené dopravy (nebo u ruční objednávky od admina) zůstává nepotvrzená, dokud admin nezavolá `/confirm`.
  *
  * **Dvojité odeslání:** nepovinné `orderId` (UUID vygenerované na frontendu, např. při otevření checkoutu) - request se stejným `orderId` podruhé (dvojklik, retry sítě) vrátí tu samou, už vytvořenou objednávku místo založení duplicitní.
  *
@@ -10493,7 +11464,7 @@ export type OrdersCreateMutationVariables = { data: OrderCreate };
  * - Umístění musí patřit k tiskovému bloku stejného typu oblečení jako položka a vejít se do jeho rozměrů, jinak 422.
  * - Prázdné `items` → 400.
  *
- * **Stav při vzniku:** obsahuje-li objednávka aspoň jednu vlastní položku → `QUOTE_REQUESTED` (čeká na ocenění adminem). Jinak `NEW` a rovnou **potvrzená** (`confirmedAt` se nastaví automaticky) - zákazník viděl finální cenu přímo v této odpovědi, nemá smysl čekat na ruční potvrzení adminem.
+ * **Stav při vzniku:** vždy `NEW`. Vlastní potisk má cenu spočítanou automaticky (typ oblečení + jednotná cena potisku z `/admin/custom-print-price`), stejně jako katalogová položka - pokud je tím pádem známa i doprava, objednávka se rovnou **potvrdí** (`confirmedAt` se nastaví automaticky), protože zákazník viděl finální cenu přímo v této odpovědi a nemá smysl čekat na ruční potvrzení adminem. Bez vyřešené dopravy (nebo u ruční objednávky od admina) zůstává nepotvrzená, dokud admin nezavolá `/confirm`.
  *
  * **Dvojité odeslání:** nepovinné `orderId` (UUID vygenerované na frontendu, např. při otevření checkoutu) - request se stejným `orderId` podruhé (dvojklik, retry sítě) vrátí tu samou, už vytvořenou objednávku místo založení duplicitní.
  *
