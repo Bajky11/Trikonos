@@ -1,11 +1,13 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .admin_pohoda_views import AdminPohodaInvoiceViewSet
 from .admin_production_views import ProductionItemStatusView, ProductionOrdersView, ProductionPlacementsView, ProductionStartView, ProductionSummaryView
 from .admin_views import AdminCustomPrintPriceView, AdminOrderViewSet
 
 router = DefaultRouter(trailing_slash=False)
 router.register('orders', AdminOrderViewSet, basename='admin-order')
+router.register('pohoda-invoices', AdminPohodaInvoiceViewSet, basename='admin-pohoda-invoice')
 
 urlpatterns = [
     path('production/summary', ProductionSummaryView.as_view(), name='admin-production-summary'),

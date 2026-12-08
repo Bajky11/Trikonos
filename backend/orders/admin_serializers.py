@@ -140,6 +140,31 @@ class AdminPohodaInvoiceSerializer(serializers.ModelSerializer):
         return obj.pdf_file.url if obj.pdf_file else None
 
 
+class AdminPohodaInvoiceListSerializer(serializers.ModelSerializer):
+    """For the cross-order invoice registry (`GET /admin/pohoda-invoices`) -
+    `has_pdf` rather than a direct `pdf_url`, since the admin UI downloads
+    through the authenticated `/admin/orders/{id}/pohoda-invoice/pdf`
+    action (keyed by `order_id` below), not the public media path.
+    """
+    order_id = serializers.UUIDField(source='order.id', read_only=True)
+    customer_first_name = serializers.CharField(source='order.customer.first_name', read_only=True)
+    customer_last_name = serializers.CharField(source='order.customer.last_name', read_only=True)
+    customer_email = serializers.CharField(source='order.customer.email', read_only=True)
+    has_pdf = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PohodaInvoice
+        fields = [
+            'id', 'order_id', 'order_number', 'customer_first_name', 'customer_last_name', 'customer_email',
+            'status', 'pohoda_invoice_number', 'total_amount', 'currency',
+            'last_error', 'pdf_fetch_last_error', 'pdf_delivery_last_error', 'pdf_delivered_at',
+            'has_pdf', 'created_at',
+        ]
+
+    def get_has_pdf(self, obj) -> bool:
+        return bool(obj.pdf_file)
+
+
 class AdminOrderDetailSerializer(serializers.ModelSerializer):
     customer = CustomerRefSerializer(read_only=True)
     carrier = CarrierRefSerializer(read_only=True, allow_null=True)
