@@ -89,8 +89,9 @@ def test_order_list_prefetches_items_without_per_order_queries(admin_client, mot
         _order(motif=motif, product_type=product_type, cut=cut, color=color,
                packeta_carrier=packeta_carrier, email=f'list{index}@example.cz',
                order_number=f'TRK-LIST-{index}', note='Poznámka k výrobě', tracking_number=f'Z{index}')
-    # Pagination count, annotated orders with customer/carrier, and one item query.
-    with django_assert_num_queries(3):
+    # Pagination count, annotated orders with customer/carrier, one item
+    # query, and one pohoda_invoices prefetch query.
+    with django_assert_num_queries(4):
         response = admin_client.get('/api/v1/admin/orders')
     assert response.status_code == 200
     assert response.data['count'] == 4
@@ -596,6 +597,34 @@ def test_pohoda_invoice_export_issues_invoice_and_fetches_pdf(
     assert response.data['pohoda_invoice']['status'] == 'ISSUED'
     assert response.data['pohoda_invoice']['pohoda_invoice_number'] == '2026001'
     assert response.data['pohoda_invoice']['pdf_url']
+
+    list_response = admin_client.get('/api/v1/admin/orders')
+    row = next(row for row in list_response.data['results'] if row['id'] == str(order.id))
+    assert row['pohoda_invoice']['status'] == 'ISSUED'
+    assert row['pohoda_invoice']['pohoda_invoice_number'] == '2026001'
+
+
+def test_order_list_omits_pohoda_invoice_when_none_issued(admin_client, motif, product_type, cut, color, packeta_carrier):
+    order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
+    response = admin_client.get('/api/v1/admin/orders')
+    row = next(row for row in response.data['results'] if row['id'] == str(order.id))
+    assert row['pohoda_invoice'] is None
+    assert 'carrier_shipment_id' in row
+
+
+def test_order_list_flags_recipient_mismatch(admin_client, motif, product_type, cut, color, packeta_carrier):
+    matching = _order(
+        motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier,
+        order_number='TRK-2026-0010', email='match@example.cz',
+    )
+    mismatched = _order(
+        motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier,
+        order_number='TRK-2026-0011', email='mismatch@example.cz', shipping_full_name='Petr Novák',
+    )
+    response = admin_client.get('/api/v1/admin/orders')
+    rows = {row['id']: row for row in response.data['results']}
+    assert rows[str(matching.id)]['recipient_compatible'] is True
+    assert rows[str(mismatched.id)]['recipient_compatible'] is False
 
 
 def test_pohoda_invoice_pdf_without_invoice_is_404(admin_client, motif, product_type, cut, color, packeta_carrier):

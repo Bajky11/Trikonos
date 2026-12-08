@@ -102,28 +102,6 @@ class AdminOrderListItemSerializer(serializers.ModelSerializer):
         ]
 
 
-class AdminOrderListSerializer(serializers.ModelSerializer):
-    customer_email = serializers.CharField(source='customer.email', read_only=True)
-    customer_first_name = serializers.CharField(source='customer.first_name', read_only=True)
-    customer_last_name = serializers.CharField(source='customer.last_name', read_only=True)
-    customer_name = serializers.SerializerMethodField()
-    item_count = serializers.IntegerField(read_only=True)
-    has_custom = serializers.BooleanField(read_only=True)
-    items = AdminOrderListItemSerializer(many=True, read_only=True)
-    carrier = CarrierRefSerializer(read_only=True, allow_null=True)
-
-    class Meta:
-        model = Order
-        fields = [
-            'id', 'order_number', 'customer_email', 'customer_first_name', 'customer_last_name', 'customer_name', 'created_at',
-            'item_count', 'total', 'currency', 'status', 'payment_status', 'shipment_status', 'has_custom',
-            'items', 'carrier', 'delivery_type', 'payment_method', 'note', 'tracking_number',
-        ]
-
-    def get_customer_name(self, obj) -> str:
-        return f'{obj.customer.first_name} {obj.customer.last_name}'.strip()
-
-
 class AdminPohodaInvoiceSerializer(serializers.ModelSerializer):
     pdf_url = serializers.SerializerMethodField()
 
@@ -138,6 +116,54 @@ class AdminPohodaInvoiceSerializer(serializers.ModelSerializer):
 
     def get_pdf_url(self, obj) -> str | None:
         return obj.pdf_file.url if obj.pdf_file else None
+
+
+class AdminOrderListSerializer(serializers.ModelSerializer):
+    customer_email = serializers.CharField(source='customer.email', read_only=True)
+    customer_first_name = serializers.CharField(source='customer.first_name', read_only=True)
+    customer_last_name = serializers.CharField(source='customer.last_name', read_only=True)
+    customer_name = serializers.SerializerMethodField()
+    item_count = serializers.IntegerField(read_only=True)
+    has_custom = serializers.BooleanField(read_only=True)
+    items = AdminOrderListItemSerializer(many=True, read_only=True)
+    carrier = CarrierRefSerializer(read_only=True, allow_null=True)
+    pohoda_invoice = serializers.SerializerMethodField()
+    recipient_compatible = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = [
+            'id', 'order_number', 'customer_email', 'customer_first_name', 'customer_last_name', 'customer_name', 'created_at',
+            'item_count', 'total', 'currency', 'status', 'payment_status', 'shipment_status', 'has_custom',
+            'items', 'carrier', 'delivery_type', 'payment_method', 'note', 'tracking_number',
+            'carrier_shipment_id', 'pohoda_invoice', 'recipient_compatible',
+        ]
+
+    def get_customer_name(self, obj) -> str:
+        return f'{obj.customer.first_name} {obj.customer.last_name}'.strip()
+
+    def get_recipient_compatible(self, obj) -> bool:
+        # Packeta shipment creation sends the *customer's* name/company, not
+        # a distinct shipping recipient - mirrors the same check the admin
+        # order detail page makes client-side, so a one-click "create
+        # shipment" action from the list doesn't need the full shipping
+        # address just to gate itself.
+        normalize = lambda value: ' '.join((value or '').split()).casefold()  # noqa: E731
+        return (
+            normalize(obj.shipping_full_name) == normalize(f'{obj.customer.first_name} {obj.customer.last_name}')
+            and normalize(obj.shipping_company_name) == normalize(obj.customer.company_name)
+        )
+
+    @extend_schema_field(AdminPohodaInvoiceSerializer(allow_null=True))
+    def get_pohoda_invoice(self, obj):
+        # `.all()` reuses the list view's prefetch_related cache; any
+        # filter()/exclude() chained onto the related manager would issue a
+        # fresh query per order instead (defeating the prefetch).
+        active = next(
+            (invoice for invoice in obj.pohoda_invoices.all() if invoice.status != PohodaInvoice.Status.SUPERSEDED),
+            None,
+        )
+        return AdminPohodaInvoiceSerializer(active).data if active is not None else None
 
 
 class AdminPohodaInvoiceListSerializer(serializers.ModelSerializer):

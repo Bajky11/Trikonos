@@ -115,9 +115,10 @@ class AdminOrderViewSet(viewsets.ModelViewSet):
         )
         params = self.request.query_params
         if self.action == 'list':
-            queryset = queryset.prefetch_related(Prefetch(
-                'items', queryset=OrderItem.objects.select_related('motif', 'product_type', 'cut', 'color'),
-            ))
+            queryset = queryset.prefetch_related(
+                Prefetch('items', queryset=OrderItem.objects.select_related('motif', 'product_type', 'cut', 'color')),
+                'pohoda_invoices',
+            )
 
         status_param = params.get('status')
         if status_param:
