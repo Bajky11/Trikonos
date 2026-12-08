@@ -598,6 +598,34 @@ def test_pohoda_invoice_export_issues_invoice_and_fetches_pdf(
     assert response.data['pohoda_invoice']['pdf_url']
 
 
+def test_pohoda_invoice_pdf_without_invoice_is_404(admin_client, motif, product_type, cut, color, packeta_carrier):
+    order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
+
+    response = admin_client.get(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/pdf')
+
+    assert response.status_code == 404
+
+
+def test_pohoda_invoice_pdf_returns_the_stored_file(
+    admin_client, motif, product_type, cut, color, packeta_carrier, settings, tmp_path,
+):
+    from orders.pohoda_client import InvoiceResult
+
+    settings.POHODA_ENABLED = True
+    settings.MEDIA_ROOT = tmp_path
+    order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
+    issued = InvoiceResult('issued', '2026001', '42', '', '')
+    with patch('orders.pohoda_client.submit_invoice', return_value=issued), \
+         patch('orders.pohoda_client.fetch_invoice_pdf', return_value=b'%PDF-fake'):
+        admin_client.post(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/export', {}, format='json')
+
+    response = admin_client.get(f'/api/v1/admin/orders/{order.id}/pohoda-invoice/pdf')
+
+    assert response.status_code == 200
+    assert response['Content-Type'] == 'application/pdf'
+    assert response.content == b'%PDF-fake'
+
+
 def test_pohoda_invoice_export_twice_does_not_create_a_second_invoice(
     admin_client, motif, product_type, cut, color, packeta_carrier, settings,
 ):

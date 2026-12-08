@@ -662,6 +662,37 @@ class AdminOrderViewSet(viewsets.ModelViewSet):
 
     @extend_schema(
         tags=_TAG,
+        summary='Stáhnout PDF faktury POHODA',
+        description=(
+            'Vrátí PDF faktury stažené přes export (viz výše) přímo jako soubor - '
+            'stejně jako `shipment/label`, ne přes veřejnou URL úložiště, protože '
+            'faktura nese jméno/adresu/částku zákazníka. Vyžaduje, aby PDF už bylo '
+            'stažené, jinak 404.'
+        ),
+        request=None,
+        responses={
+            (200, 'application/pdf'): OpenApiResponse(response=OpenApiTypes.BINARY, description='PDF faktury.'),
+            404: OpenApiResponse(description='Faktura ještě nemá stažené PDF.'),
+        },
+    )
+    @action(detail=True, methods=['get'], url_path='pohoda-invoice/pdf')
+    def pohoda_invoice_pdf(self, request, pk=None):
+        from django.http import HttpResponse
+
+        from .models import PohodaInvoice
+
+        order = self.get_object()
+        invoice = order.pohoda_invoices.exclude(status=PohodaInvoice.Status.SUPERSEDED).first()
+        if invoice is None or not invoice.pdf_file:
+            raise NotFound('Faktura ještě nemá stažené PDF.')
+        with invoice.pdf_file.open('rb') as fh:
+            pdf_bytes = fh.read()
+        response = HttpResponse(pdf_bytes, content_type='application/pdf')
+        response['Content-Disposition'] = f'inline; filename="{invoice.order_number}.pdf"'
+        return response
+
+    @extend_schema(
+        tags=_TAG,
         summary='Poslat fakturu POHODA zákazníkovi e-mailem',
         description=(
             'Odešle zákazníkovi PDF faktury už vystavené a stažené přes export '
