@@ -18,6 +18,11 @@ class ReorderSerializer(serializers.Serializer):
     ids = serializers.ListField(child=serializers.UUIDField(), allow_empty=False)
 
 
+class BulkActiveSerializer(serializers.Serializer):
+    ids = serializers.ListField(child=serializers.UUIDField(), allow_empty=False)
+    is_active = serializers.BooleanField()
+
+
 def lookup_schema_view(entity, entity_plural, extra_note='', tag='Admin - číselníky'):
     """Czech @extend_schema_view shared by every LookupAdminViewSet subclass -
     list/retrieve/create/partial_update/destroy/reorder differ only by the
@@ -78,6 +83,17 @@ def lookup_schema_view(entity, entity_plural, extra_note='', tag='Admin - číse
             request=ReorderSerializer,
             responses={204: OpenApiResponse(description='Pořadí uloženo.')},
         ),
+        bulk_active=extend_schema(
+            tags=[tag],
+            summary=f'Hromadně (de)aktivovat {entity_plural}',
+            description=(
+                f'Tělo `{{"ids": ["uuid1", "uuid2", ...], "isActive": true}}` - nastaví '
+                f'`isActive` najednou všem vyjmenovaným {entity_plural}. Všechna id musí '
+                'existovat, jinak 400.'
+            ),
+            request=BulkActiveSerializer,
+            responses={204: OpenApiResponse(description='Stav uložen.')},
+        ),
     )
 
 
@@ -131,4 +147,18 @@ class LookupAdminViewSet(viewsets.ModelViewSet):
             instance.position = (index + 1) * 10
             instance.save(update_fields=['position'])
 
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=False, methods=['post'], url_path='bulk-active')
+    def bulk_active(self, request):
+        serializer = BulkActiveSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ids = [str(value) for value in serializer.validated_data['ids']]
+
+        objects_by_id = {str(obj.pk): obj for obj in self.get_queryset().filter(pk__in=ids)}
+        missing = [value for value in ids if value not in objects_by_id]
+        if missing:
+            raise serializers.ValidationError({'ids': _('Unknown ids: %(ids)s.') % {'ids': ", ".join(missing)}})
+
+        self.get_queryset().filter(pk__in=ids).update(is_active=serializer.validated_data['is_active'])
         return Response(status=status.HTTP_204_NO_CONTENT)

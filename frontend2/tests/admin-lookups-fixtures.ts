@@ -42,6 +42,24 @@ export async function mockAdminLookups(page: Page) {
       const kind = parts[4] as LookupKind;
       const id = parts[5];
       const method = route.request().method();
+      if (method === "POST" && id === "bulk-active") {
+        const { ids, isActive } = route.request().postDataJSON() as {
+          ids: string[];
+          isActive: boolean;
+        };
+        const missing = ids.filter((rowId) => !rows[kind].some((row) => row.id === rowId));
+        if (missing.length)
+          return route.fulfill({
+            status: 400,
+            json: {
+              error: { code: "VALIDATION_ERROR", message: "Unknown ids: " + missing.join(", ") },
+            },
+          });
+        rows[kind].forEach((row) => {
+          if (ids.includes(row.id)) row.isActive = isActive;
+        });
+        return route.fulfill({ status: 204 });
+      }
       if (method === "DELETE") {
         if (kind === "categories" && id === categories[0]!.id)
           return route.fulfill({

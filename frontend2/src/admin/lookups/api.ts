@@ -24,6 +24,11 @@ import {
   adminCutsReorderCreate,
   adminProductTypesReorderCreate,
   adminPrintAreasReorderCreate,
+  adminCategoriesBulkActiveCreate,
+  adminColorsBulkActiveCreate,
+  adminCutsBulkActiveCreate,
+  adminProductTypesBulkActiveCreate,
+  adminPrintAreasBulkActiveCreate,
 } from "../../api/generated/api";
 import type {
   AdminCategory,
@@ -79,6 +84,7 @@ type LookupApi = {
   save: (id: string | undefined, input: LookupInput) => Promise<LookupItem>;
   remove: (id: string) => Promise<void>;
   reorder: (body: { ids: string[] }) => Promise<void>;
+  bulkSetActive: (body: { ids: string[]; isActive: boolean }) => Promise<void>;
 };
 const common = ({ name, position, isActive }: LookupInput) => ({ name, position, isActive });
 
@@ -88,6 +94,7 @@ export const lookupApis: Record<LookupKind, LookupApi> = {
     list: adminCategoriesList,
     remove: adminCategoriesDestroy,
     reorder: adminCategoriesReorderCreate,
+    bulkSetActive: adminCategoriesBulkActiveCreate,
     save: (id, input) => {
       const body = { ...common(input), ...(input.slug ? { slug: input.slug } : {}) };
       return id ? adminCategoriesPartialUpdate(id, body) : adminCategoriesCreate(body);
@@ -97,6 +104,7 @@ export const lookupApis: Record<LookupKind, LookupApi> = {
     list: adminColorsList,
     remove: adminColorsDestroy,
     reorder: adminColorsReorderCreate,
+    bulkSetActive: adminColorsBulkActiveCreate,
     save: (id, input) => {
       const body = { ...common(input), hexValue: input.hexValue };
       return id ? adminColorsPartialUpdate(id, body) : adminColorsCreate(body);
@@ -106,6 +114,7 @@ export const lookupApis: Record<LookupKind, LookupApi> = {
     list: adminCutsList,
     remove: adminCutsDestroy,
     reorder: adminCutsReorderCreate,
+    bulkSetActive: adminCutsBulkActiveCreate,
     save: (id, input) =>
       id ? adminCutsPartialUpdate(id, common(input)) : adminCutsCreate(common(input)),
   },
@@ -113,6 +122,7 @@ export const lookupApis: Record<LookupKind, LookupApi> = {
     list: adminProductTypesList,
     remove: adminProductTypesDestroy,
     reorder: adminProductTypesReorderCreate,
+    bulkSetActive: adminProductTypesBulkActiveCreate,
     save: (id, input) => {
       const body = { ...common(input), price: input.price };
       return id ? adminProductTypesPartialUpdate(id, body) : adminProductTypesCreate(body);
@@ -122,6 +132,7 @@ export const lookupApis: Record<LookupKind, LookupApi> = {
     list: adminPrintAreasList,
     remove: adminPrintAreasDestroy,
     reorder: adminPrintAreasReorderCreate,
+    bulkSetActive: adminPrintAreasBulkActiveCreate,
     save: (id, input) => {
       const body = {
         ...common(input),

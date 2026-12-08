@@ -31,7 +31,7 @@ test("paginates and searches real lookup data, handles duplicates and refreshes 
   };
   await page.goto("/admin/produkty");
   await openClothing();
-  await expect(page.getByRole("checkbox", { name: "Bílá", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bílá", exact: true })).toBeVisible();
   await page
     .getByRole("navigation", { name: "Administrace" })
     .getByRole("link", { name: "Číselníky" })
@@ -62,8 +62,8 @@ test("paginates and searches real lookup data, handles duplicates and refreshes 
   await page.getByRole("searchbox").fill("Sněhová");
   await expect(page.getByRole("row", { name: /Sněhová/ })).toContainText("#AABBCC");
   await openClothing();
-  await expect(page.getByRole("checkbox", { name: "Sněhová", exact: true })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: "Bílá", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sněhová", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bílá", exact: true })).toHaveCount(0);
   await page
     .getByRole("navigation", { name: "Administrace" })
     .getByRole("link", { name: "Číselníky" })
@@ -91,6 +91,28 @@ test("paginates and searches real lookup data, handles duplicates and refreshes 
   expect(
     await page.evaluate(() => localStorage.getItem("trikonos-react-dictionaries-v1")),
   ).toBeNull();
+});
+
+test("bulk-selects colors and (de)activates them together", async ({ page }) => {
+  await page.goto("/admin/ciselniky");
+  const table = page.getByRole("table", { name: "Barvy", exact: true });
+
+  await table.getByRole("checkbox", { name: "Vybrat: Bílá" }).check();
+  await table.getByRole("checkbox", { name: "Vybrat: Černá" }).check();
+  await expect(page.getByText("Vybráno: 2")).toBeVisible();
+
+  await page.getByRole("button", { name: "Deaktivovat vybrané" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "deaktivovány" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /Bílá/ })).toContainText("Neaktivní");
+  await expect(table.getByRole("row", { name: /Černá/ })).toContainText("Neaktivní");
+  // Selection clears after a successful bulk action.
+  await expect(page.getByText(/Vybráno:/)).toHaveCount(0);
+
+  await table.getByRole("checkbox", { name: "Vybrat všechny viditelné položky" }).check();
+  await page.getByRole("button", { name: "Aktivovat vybrané", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "aktivovány" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /Bílá/ })).toContainText("Aktivní");
+  await expect(table.getByRole("row", { name: /Černá/ })).toContainText("Aktivní");
 });
 
 test("keeps the shared table scrollable by keyboard on mobile and displays an inline empty state", async ({
@@ -140,7 +162,7 @@ test("preserves category URLs, explains IN_USE, stores exact type prices and pri
     }),
   );
   await page.goto("/produkt/puvodni-url");
-  await page.getByText("Bílá", { exact: true }).click();
+  await page.getByRole("radio", { name: "Bílá", exact: true }).click();
   await page.getByRole("radio", { name: "L", exact: true }).check();
   await expect(page.locator(".product-price")).toContainText("699 Kč");
   await page.getByRole("button", { name: "Login", exact: true }).click();
@@ -191,7 +213,7 @@ test("preserves category URLs, explains IN_USE, stores exact type prices and pri
     .getByRole("region", { name: "Výběr z kolekce" })
     .getByRole("link", { name: /Používaný motiv/ })
     .click();
-  await page.getByText("Bílá", { exact: true }).click();
+  await page.getByRole("radio", { name: "Bílá", exact: true }).click();
   await page.getByRole("radio", { name: "L", exact: true }).check();
   await expect(page.locator(".product-price")).toContainText("722,45 Kč");
 });

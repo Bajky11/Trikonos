@@ -641,6 +641,34 @@ def test_lookup_reorder_rejects_unknown_id(admin_client, category):
     assert response.status_code == 400
 
 
+def test_lookup_bulk_active_updates_all_given_ids(admin_client, category):
+    other = Category.objects.create(name='Druhá', slug='druha')
+
+    response = admin_client.post(
+        '/api/v1/admin/categories/bulk-active',
+        {'ids': [str(category.id), str(other.id)], 'isActive': False},
+        format='json',
+    )
+
+    assert response.status_code == 204
+    category.refresh_from_db()
+    other.refresh_from_db()
+    assert category.is_active is False
+    assert other.is_active is False
+
+
+def test_lookup_bulk_active_rejects_unknown_id(admin_client, category):
+    response = admin_client.post(
+        '/api/v1/admin/categories/bulk-active',
+        {'ids': ['00000000-0000-0000-0000-000000000000'], 'isActive': True},
+        format='json',
+    )
+
+    assert response.status_code == 400
+    category.refresh_from_db()
+    assert category.is_active is True
+
+
 def test_print_areas_filtered_by_product_type(admin_client, product_type):
     other_type = ProductType.objects.create(name='Mikina')
     matching = PrintArea.objects.create(product_type=product_type, name='Přední', width_mm=100, height_mm=100)

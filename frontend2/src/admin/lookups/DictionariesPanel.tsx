@@ -5,6 +5,7 @@ import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
@@ -43,6 +44,7 @@ function LookupTable({ kind, search }: { kind: LookupKind; search: string }) {
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const filtered = !!(q || search.trim() || active || productType);
   useEffect(() => {
     const next = search.trim();
@@ -67,6 +69,44 @@ function LookupTable({ kind, search }: { kind: LookupKind; search: string }) {
   const busy = useIsMutating({ mutationKey: catalogMutationKey }) > 0;
   const remove = useCatalogMutation(kind, (id: string) => lookupApis[kind].remove(id));
   const reorder = useCatalogMutation(kind, (ids: string[]) => lookupApis[kind].reorder({ ids }));
+  const bulkSetActive = useCatalogMutation(kind, (body: { ids: string[]; isActive: boolean }) =>
+    lookupApis[kind].bulkSetActive(body),
+  );
+  useEffect(() => {
+    setSelected(new Set());
+  }, [page, q, active, productType]);
+  const visibleIds = list.data?.results.map((item) => item.id) ?? [];
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+  const someVisibleSelected = visibleIds.some((id) => selected.has(id));
+  const toggleAllVisible = () => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (allVisibleSelected) visibleIds.forEach((id) => next.delete(id));
+      else visibleIds.forEach((id) => next.add(id));
+      return next;
+    });
+  };
+  const toggleOne = (id: string) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const setSelectedActive = async (isActive: boolean) => {
+    setMessage("");
+    setError("");
+    try {
+      await bulkSetActive.mutateAsync({ ids: Array.from(selected), isActive });
+      setMessage(
+        isActive ? "Vybrané položky byly aktivovány." : "Vybrané položky byly deaktivovány.",
+      );
+      setSelected(new Set());
+    } catch (error) {
+      setError(catalogError(error));
+    }
+  };
   const move = async (id: string, target: string | number) => {
     if (busy || moving || filtered) return;
     setMoving(true);
@@ -142,6 +182,25 @@ function LookupTable({ kind, search }: { kind: LookupKind; search: string }) {
             </TextField>
           )}
         </div>
+        {someVisibleSelected && (
+          <div className="admin-catalog-toolbar dictionary-bulk-toolbar">
+            <span>Vybráno: {selected.size}</span>
+            <Button size="small" disabled={busy} onClick={() => void setSelectedActive(true)}>
+              Aktivovat vybrané
+            </Button>
+            <Button
+              size="small"
+              color="error"
+              disabled={busy}
+              onClick={() => void setSelectedActive(false)}
+            >
+              Deaktivovat vybrané
+            </Button>
+            <Button size="small" disabled={busy} onClick={() => setSelected(new Set())}>
+              Zrušit výběr
+            </Button>
+          </div>
+        )}
         <CatalogFeedback query={list} label="Položky číselníku" />
         {kind === "print-areas" && <CatalogFeedback query={types} label="Typy oblečení" />}
         {filtered && <p className="dictionary-notice">Pro změnu pořadí zrušte hledání a filtry.</p>}
@@ -161,6 +220,18 @@ function LookupTable({ kind, search }: { kind: LookupKind; search: string }) {
             <DataTable
               label={lookupTitles[kind]}
               columns={[
+                {
+                  label: (
+                    <Checkbox
+                      size="small"
+                      checked={allVisibleSelected}
+                      indeterminate={someVisibleSelected && !allVisibleSelected}
+                      onChange={toggleAllVisible}
+                      slotProps={{ input: { "aria-label": "Vybrat všechny viditelné položky" } }}
+                    />
+                  ),
+                  compact: true,
+                },
                 {
                   label: "#",
                   ariaLabel: "Číslo řádku",
@@ -207,6 +278,14 @@ function LookupTable({ kind, search }: { kind: LookupKind; search: string }) {
                     if (dragged) void move(dragged, item.id);
                   }}
                 >
+                  <TableCell className="data-table-nowrap">
+                    <Checkbox
+                      size="small"
+                      checked={selected.has(item.id)}
+                      onChange={() => toggleOne(item.id)}
+                      slotProps={{ input: { "aria-label": `Vybrat: ${item.name}` } }}
+                    />
+                  </TableCell>
                   <TableCell align="center" className="data-table-nowrap">
                     {filtered ? "—" : (page - 1) * 20 + index + 1}
                   </TableCell>
