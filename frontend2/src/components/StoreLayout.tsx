@@ -183,6 +183,7 @@ function Footer() {
               {config.isSuccess && !config.data.contactEmail && !config.data.contactPhone && (
                 <p>Kontaktní údaje zatím nejsou vyplněné.</p>
               )}
+              <Link to="/obchodni-podminky">Obchodní podmínky</Link>
               <a
                 href="#"
                 onClick={(event) => {

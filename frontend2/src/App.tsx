@@ -33,6 +33,9 @@ const OrderLookupPage = lazy(() =>
 const ContactPage = lazy(() =>
   import("./pages/ContactPage").then((module) => ({ default: module.ContactPage })),
 );
+const TermsPage = lazy(() =>
+  import("./pages/TermsPage").then((module) => ({ default: module.TermsPage })),
+);
 const OrderDetailPage = lazy(() =>
   import("./admin/orders/OrderDetailPage").then((module) => ({ default: module.OrderDetailPage })),
 );
@@ -99,6 +102,7 @@ export function App() {
               <Route path="objednavka" element={<OrderReceiptPage />} />
               <Route path="stav-objednavky" element={<OrderLookupPage />} />
               <Route path="kontakt" element={<ContactPage />} />
+              <Route path="obchodni-podminky" element={<TermsPage />} />
               <Route path="orders/:accessToken" element={<OrderAccessLinkPage />} />
               <Route path="prihlaseni" element={<LoginPage />} />
               <Route
