@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { TableCell, TableRow } from "@mui/material";
 import type { AdminOrderList } from "../../api/generated/models";
 import { money } from "../../data/catalog";
-import { deliveryTypes, orderStatuses, paymentMethods, paymentStatuses } from "./labels";
+import { deliveryTypes, orderStatuses, paymentMethods, paymentStatusLabels } from "./labels";
 import { StatusBadge } from "./OrderStatusBadge";
 import { OrderRowActions } from "./OrderRowActions";
 
@@ -81,7 +81,9 @@ export function OrdersLedger({
           </TableCell>
           <TableCell>
             <span className="orders-payment" data-status={order.paymentStatus}>
-              {paymentStatuses[order.paymentStatus ?? ""] ?? order.paymentStatus ?? "—"}
+              {paymentStatusLabels(order.paymentMethod)[order.paymentStatus ?? ""] ??
+                order.paymentStatus ??
+                "—"}
             </span>
             {order.paymentMethod && (
               <span className="data-table-secondary">

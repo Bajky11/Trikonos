@@ -12,7 +12,13 @@ import { adminOrdersExportRetrieve, useAdminOrdersList } from "../../api/generat
 import { catalogError } from "../catalog/forms";
 import { CatalogFeedback } from "../../components/Products";
 import { money } from "../../data/catalog";
-import { orderStatuses, paymentStatuses, paymentMethods, shipmentStatuses } from "./labels";
+import {
+  orderStatuses,
+  paymentStatuses,
+  paymentStatusLabels,
+  paymentMethods,
+  shipmentStatuses,
+} from "./labels";
 import { StatusBadge } from "./OrderStatusBadge";
 import { OrdersLedger, ledgerColumns } from "./OrdersLedger";
 import { OrderPeriodFilter } from "./OrderPeriodFilter";
@@ -404,7 +410,10 @@ export function OrdersPanel({ overview = false }: { overview?: boolean }) {
                     <StatusBadge value={order.status} labels={orderStatuses} />
                   </TableCell>
                   <TableCell>
-                    <StatusBadge value={order.paymentStatus} labels={paymentStatuses} />
+                    <StatusBadge
+                      value={order.paymentStatus}
+                      labels={paymentStatusLabels(order.paymentMethod)}
+                    />
                   </TableCell>
                   <TableCell>
                     <StatusBadge value={order.shipmentStatus} labels={shipmentStatuses} />

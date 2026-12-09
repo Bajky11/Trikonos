@@ -4,7 +4,7 @@ import { adminOrdersPaymentStatusPartialUpdate } from "../../api/generated/api";
 import type { AdminOrderDetail } from "../../api/generated/models";
 import { amount } from "./OrderPricing";
 import type { SaveOrder } from "./OrderEditor";
-import { paymentMethods, paymentStatuses } from "./labels";
+import { paymentMethods, paymentStatuses, paymentStatusLabels } from "./labels";
 import { StatusBadge } from "./OrderStatusBadge";
 
 const paymentTargets: Record<string, string[]> = {
@@ -36,7 +36,10 @@ export function OrderPaymentCard({
     >
       <header className="order-side-card-header">
         <h3>Platba</h3>
-        <StatusBadge value={order.paymentStatus} labels={paymentStatuses} />
+        <StatusBadge
+          value={order.paymentStatus}
+          labels={paymentStatusLabels(order.paymentMethod)}
+        />
       </header>
       <p>
         {paymentMethods[order.paymentMethod ?? ""] ?? "Neurčena"} · {amount(order.total)}

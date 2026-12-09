@@ -27,7 +27,7 @@ import {
   deliveryTypes,
   orderStatuses,
   paymentMethods,
-  paymentStatuses,
+  paymentStatusLabels,
   shipmentStatuses,
 } from "./labels";
 
@@ -154,7 +154,10 @@ function OrderDetail({ orderId }: { orderId: string }) {
             <span className="orders-status" data-tone={statusTone[order.status ?? ""]}>
               {(orderStatuses[order.status ?? ""] ?? order.status) + confirmedLabel}
             </span>
-            <StatusBadge value={order.paymentStatus ?? ""} labels={paymentStatuses} />
+            <StatusBadge
+              value={order.paymentStatus ?? ""}
+              labels={paymentStatusLabels(order.paymentMethod)}
+            />
             <span className="orders-status">
               Zásilka {shipmentStatuses[order.shipmentStatus ?? ""] ?? order.shipmentStatus}
             </span>

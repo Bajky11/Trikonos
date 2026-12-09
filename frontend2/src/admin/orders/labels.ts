@@ -13,6 +13,12 @@ export const paymentStatuses: Record<string, string> = {
   FAILED: "Neúspěšná",
   REFUNDED: "Vráceno",
 };
+// Cash on delivery is never "waiting for payment" before shipping; the money arrives with the parcel.
+export function paymentStatusLabels(paymentMethod?: string | null): Record<string, string> {
+  return paymentMethod === "CASH_ON_DELIVERY"
+    ? { ...paymentStatuses, PENDING: "Dobírka" }
+    : paymentStatuses;
+}
 export const paymentMethods: Record<string, string> = {
   BANK_TRANSFER: "Převodem",
   CARD_ONLINE: "Kartou online (test)",
