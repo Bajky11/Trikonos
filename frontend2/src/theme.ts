@@ -202,17 +202,69 @@ export const theme = createTheme({
   },
 });
 
+// Admin design tokens (Trikonoš admin design systém v1, 8. 12. 2026).
+// Mirrors the CSS custom properties scoped under .admin-app in styles.css;
+// kept here too because MUI's palette feeds internal color math (alpha/darken)
+// that can't resolve a var() reference.
+const adminColors = {
+  primary: "#235347",
+  primaryHover: "#163A31",
+  ink: "#1C2320",
+  inkMuted: "#6B736F",
+  line: "#E4E0D7",
+  surfaceCard: "#FFFFFF",
+  surfacePage: "#F3F1EC",
+  danger: "#A63A2B",
+};
+
 export const adminTheme = createTheme(theme, {
+  palette: {
+    primary: { main: adminColors.primary, dark: adminColors.primaryHover },
+    background: { default: adminColors.surfacePage, paper: adminColors.surfaceCard },
+    text: { primary: adminColors.ink, secondary: adminColors.inkMuted },
+    divider: adminColors.line,
+    error: { main: adminColors.danger },
+  },
+  shape: { borderRadius: 8 },
   components: {
+    MuiButton: {
+      styleOverrides: {
+        root: { borderRadius: "var(--radius-md)" },
+        outlined: { borderColor: "var(--line-strong)" },
+        contained: {
+          backgroundColor: "var(--primary)",
+          "&:hover": { backgroundColor: "var(--primary-hover)" },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: { root: { borderRadius: "var(--radius-md)", color: "var(--primary)" } },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        root: { borderRadius: "var(--radius-lg)", backgroundColor: "var(--surface-card)" },
+      },
+    },
+    MuiChip: {
+      styleOverrides: { root: { borderRadius: "var(--radius-sm)" } },
+    },
     MuiOutlinedInput: {
-      styleOverrides: { root: { minHeight: 44, minWidth: 0 } },
+      styleOverrides: {
+        root: {
+          minHeight: 44,
+          minWidth: 0,
+          borderRadius: "var(--radius-md)",
+          backgroundColor: "var(--surface-input)",
+        },
+        notchedOutline: { borderColor: "var(--line-strong)" },
+      },
     },
     MuiFormControl: {
       styleOverrides: { root: { maxWidth: "100%" } },
     },
     MuiDialog: {
       styleOverrides: {
-        paper: { margin: "clamp(12px, 4vw, 32px)" },
+        paper: { margin: "clamp(12px, 4vw, 32px)", borderRadius: "var(--radius-lg)" },
         paperFullWidth: { width: "calc(100% - 2 * clamp(12px, 4vw, 32px))" },
       },
     },
@@ -232,7 +284,11 @@ export const adminTheme = createTheme(theme, {
     },
     MuiTableCell: {
       styleOverrides: {
-        root: { paddingInline: "clamp(12px, 1.5vw, 20px)" },
+        root: {
+          paddingInline: "clamp(12px, 1.5vw, 20px)",
+          borderBottomColor: "var(--line-soft)",
+        },
+        head: { background: "var(--surface-subtle)", color: "var(--ink-secondary)" },
       },
     },
   },

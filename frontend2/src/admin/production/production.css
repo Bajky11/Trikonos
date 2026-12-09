@@ -149,19 +149,19 @@
 .production-badge {
   display: inline-block;
   padding: 4px 9px;
-  border-radius: 20px;
-  background: #e9ece9;
-  color: #424d46;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+  color: var(--neutral);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .production-badge[data-state="IN_PROGRESS"] {
-  background: #f8ebd4;
-  color: #70491a;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 .production-badge[data-state="DONE"] {
-  background: #dceee4;
-  color: var(--fir);
+  background: var(--success-soft);
+  color: var(--success);
 }
 .production-progress {
   display: grid;

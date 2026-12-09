@@ -4,11 +4,14 @@ import {
   adminOrdersItemsPartialUpdate,
   adminOrdersShippingCostUpdate,
   adminOrdersShippingCostDestroy,
+  useCatalogOptionsRetrieve,
 } from "../../api/generated/api";
-import type { AdminOrderDetail, AdminOrderItem } from "../../api/generated/models";
+import type { AdminOrderDetail, AdminOrderItem, AdminPlacement } from "../../api/generated/models";
 import { apiBaseUrl } from "../../api/http";
 import { money } from "../../data/catalog";
 import { formText, parsePrice } from "../catalog/forms";
+import { GarmentLayer, garmentViewBox } from "../../components/GarmentPreview";
+import { previewArea, previewScale } from "../../components/designGeometry";
 import type { SaveOrder } from "./OrderEditor";
 import { PlacementEditor } from "./PlacementEditor";
 
@@ -21,6 +24,38 @@ function assetUrl(value: string) {
   } catch {
     return "";
   }
+}
+function PlacementPreview({
+  item,
+  placement,
+  background,
+}: {
+  item: AdminOrderItem;
+  placement: AdminPlacement;
+  background?: string;
+}) {
+  const { widthMm, heightMm } = placement.printArea;
+  const scale = previewScale([{ widthMm, heightMm }]);
+  const area = previewArea(widthMm, heightMm, scale);
+  const design = {
+    x: area.x + ((placement.x ?? 0) / widthMm) * area.width,
+    y: area.y + ((placement.y ?? 0) / heightMm) * area.height,
+    width: (placement.width / widthMm) * area.width,
+    height: (placement.height / heightMm) * area.height,
+  };
+  return (
+    <svg
+      className="order-placement-canvas"
+      viewBox={garmentViewBox}
+      role="img"
+      aria-label={`${item.itemLabel} – náhled`}
+    >
+      <GarmentLayer color={item.color?.hexValue} background={background} />
+      {assetUrl(placement.url) && (
+        <image href={assetUrl(placement.url)} {...design} preserveAspectRatio="xMidYMid meet" />
+      )}
+    </svg>
+  );
 }
 function Item({
   item,
@@ -37,13 +72,21 @@ function Item({
   const lineTotal = amount(
     item.unitPrice == null || item.quantity == null ? null : item.unitPrice * item.quantity,
   );
+  const options = useCatalogOptionsRetrieve();
+  const background = options.data?.garmentMockups?.find(
+    (mockup) => mockup.productTypeId === item.productType.id && mockup.cutId === item.cut.id,
+  )?.url;
   return (
     <section className="order-item" aria-label={item.itemLabel}>
       <div className="order-item-heading">
         <div>
           <h3>{item.itemLabel}</h3>
-          <p className="data-table-secondary">
-            {[item.cut?.name, item.color?.name, item.size].filter(Boolean).join(" · ")}
+          <p className="order-chip-row">
+            {[item.cut?.name, item.color?.name, item.size].filter(Boolean).map((label) => (
+              <span key={label} className="order-chip">
+                {label}
+              </span>
+            ))}
           </p>
           {item.customText && <p>{item.customText}</p>}
         </div>
@@ -54,15 +97,11 @@ function Item({
           </span>
         </div>
       </div>
-      {item.placements.map((placement) => (
-        <div key={placement.id} className="order-placement">
-          <div className="order-placement-media">
-            <span
-              className="order-item-swatch"
-              style={{ background: item.color?.hexValue || undefined }}
-              aria-hidden="true"
-            />
-            <div>
+      <div className="order-item-body">
+        <div className="order-item-media">
+          {item.placements.map((placement) => (
+            <div key={placement.id} className="order-placement-thumb">
+              <PlacementPreview item={item} placement={placement} background={background} />
               <p className="data-table-secondary">
                 {placement.printArea.name} · {placement.width} × {placement.height} mm
               </p>
@@ -72,73 +111,83 @@ function Item({
                 </a>
               )}
             </div>
-          </div>
-          <PlacementEditor
-            key={`${placement.id}-${order.updatedAt}`}
-            order={order}
-            item={item}
-            placement={placement}
-            disabled={disabled}
-            save={save}
-          />
+          ))}
         </div>
-      ))}
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (disabled || order.isLocked) return;
-          const data = new FormData(event.currentTarget),
-            value = formText(data, "unitPrice").trim();
-          const unitPrice = value ? parsePrice(value) : null,
-            quantity = Number(formText(data, "quantity"));
-          if (
-            (value && unitPrice === null) ||
-            !Number.isInteger(quantity) ||
-            quantity < 1 ||
-            quantity > 500
-          ) {
-            setError("Zadejte nezápornou cenu s nejvýše dvěma desetinnými místy a počet 1–500.");
-            return;
-          }
-          setError("");
-          if (
-            unitPrice === null &&
-            !window.confirm(
-              "Vrátit položku do stavu bez ceny? Celková cena přestane být stanovená.",
-            )
-          )
-            return;
-          save(
-            () => adminOrdersItemsPartialUpdate(order.id, item.id, { unitPrice, quantity }),
-            "Cena a množství byly uložené; případné předchozí potvrzení bylo zrušené.",
-          );
-        }}
-      >
-        <fieldset className="order-sub-card" disabled={disabled || order.isLocked}>
-          <legend>Nacenění</legend>
-          <TextField
-            label="Cena za kus (Kč)"
-            name="unitPrice"
-            size="small"
-            defaultValue={item.unitPrice == null ? "" : (item.unitPrice / 100).toFixed(2)}
-            slotProps={{ htmlInput: { inputMode: "decimal" } }}
-          />
-          <TextField
-            label="Počet kusů"
-            name="quantity"
-            size="small"
-            type="number"
-            defaultValue={item.quantity}
-            required
-            slotProps={{ htmlInput: { min: 1, max: 500, step: 1 } }}
-          />
-          <Button type="submit" size="small">
-            Uložit cenu
-          </Button>
-          <p className="data-table-secondary">Prázdné = neoceněno, 0 = zdarma.</p>
-          {error && <p role="alert">{error}</p>}
-        </fieldset>
-      </form>
+        <div className="order-item-fields">
+          {item.placements.map((placement) => (
+            <PlacementEditor
+              key={`${placement.id}-${order.updatedAt}`}
+              order={order}
+              item={item}
+              placement={placement}
+              disabled={disabled}
+              save={save}
+            />
+          ))}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (disabled || order.isLocked) return;
+              const data = new FormData(event.currentTarget),
+                value = formText(data, "unitPrice").trim();
+              const unitPrice = value ? parsePrice(value) : null,
+                quantity = Number(formText(data, "quantity"));
+              if (
+                (value && unitPrice === null) ||
+                !Number.isInteger(quantity) ||
+                quantity < 1 ||
+                quantity > 500
+              ) {
+                setError(
+                  "Zadejte nezápornou cenu s nejvýše dvěma desetinnými místy a počet 1–500.",
+                );
+                return;
+              }
+              setError("");
+              if (
+                unitPrice === null &&
+                !window.confirm(
+                  "Vrátit položku do stavu bez ceny? Celková cena přestane být stanovená.",
+                )
+              )
+                return;
+              save(
+                () =>
+                  adminOrdersItemsPartialUpdate(order.id, item.id, {
+                    unitPrice,
+                    quantity,
+                  }),
+                "Cena a množství byly uložené; případné předchozí potvrzení bylo zrušené.",
+              );
+            }}
+          >
+            <fieldset className="order-sub-card" disabled={disabled || order.isLocked}>
+              <legend>Nacenění</legend>
+              <TextField
+                label="Cena za kus (Kč)"
+                name="unitPrice"
+                size="small"
+                defaultValue={item.unitPrice == null ? "" : (item.unitPrice / 100).toFixed(2)}
+                slotProps={{ htmlInput: { inputMode: "decimal" } }}
+              />
+              <TextField
+                label="Počet kusů"
+                name="quantity"
+                size="small"
+                type="number"
+                defaultValue={item.quantity}
+                required
+                slotProps={{ htmlInput: { min: 1, max: 500, step: 1 } }}
+              />
+              <Button type="submit" size="small">
+                Uložit cenu
+              </Button>
+              <p className="data-table-secondary">Prázdné = neoceněno, 0 = zdarma.</p>
+              {error && <p role="alert">{error}</p>}
+            </fieldset>
+          </form>
+        </div>
+      </div>
     </section>
   );
 }
