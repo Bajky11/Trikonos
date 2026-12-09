@@ -109,7 +109,7 @@ export function CartPage() {
           <Button component={Link} to="/tricka" variant="contained">
             Prohlédnout motivy
           </Button>
-          <Button component={Link} to="/#vlastni-potisk">
+          <Button component={Link} to="/vlastni-potisk">
             Vytvořit vlastní potisk
           </Button>
         </Paper>
@@ -288,7 +288,7 @@ export function CartPage() {
                           {(validation.isError ||
                             (result && !result.valid) ||
                             lines[index]?.localError) && (
-                            <Button component={Link} to="/#vlastni-potisk">
+                            <Button component={Link} to="/vlastni-potisk">
                               Nahrát podklad znovu v editoru
                             </Button>
                           )}
@@ -302,7 +302,7 @@ export function CartPage() {
                             Cena není potvrzená. Pro objednání vytvořte návrh znovu v editoru a tuto
                             položku odeberte.
                           </p>
-                          <Button component={Link} to="/#vlastni-potisk">
+                          <Button component={Link} to="/vlastni-potisk">
                             Otevřít editor
                           </Button>
                         </>

@@ -111,6 +111,49 @@ export function CatalogFeedback({
     </div>
   );
 }
+export function VariantChoice({
+  label,
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  value: string;
+  options: { value: string; label: string; color?: string }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset className={`choice-field ${name === "color" ? "color-field" : ""}`}>
+      <legend>{label}</legend>
+      <div>
+        {options.map((option) => (
+          <label key={option.value}>
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+              required
+            />
+            <span>
+              {option.color ? (
+                <>
+                  <i style={{ background: option.color }} />
+                  <span className="sr-only">{option.label}</span>
+                </>
+              ) : (
+                option.label
+              )}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 export function CatalogLink() {
   return (
     <Button variant="contained" component={Link} to="/tricka" endIcon={<span>→</span>}>

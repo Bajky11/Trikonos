@@ -7,7 +7,7 @@ import { faqs, reviews } from "../data/content";
 import { HomeCatalog } from "../components/HomeCatalog";
 import { PhotoGallery } from "../components/PhotoGallery";
 import { Seasonal } from "../components/Seasonal";
-import { CustomPrint } from "../components/CustomPrint";
+import { CustomPrintGallery } from "../components/CustomPrintGallery";
 import { useTitle } from "../useTitle";
 
 function Hero() {
@@ -52,7 +52,7 @@ function Hero() {
             <Button component={Link} to="/#potisky" variant="contained">
               Prohlédnout kolekci
             </Button>
-            <Button component={Link} to="/#vlastni-potisk" variant="outlined">
+            <Button component={Link} to="/vlastni-potisk" variant="outlined">
               Vlastní potisk <span>↗</span>
             </Button>
           </div>
@@ -98,7 +98,24 @@ export function HomePage() {
       </section>
       <Seasonal />
       <HomeCatalog />
-      <CustomPrint />
+      <section id="vlastni-potisk" className="custom-section custom-teaser">
+        <div className="shell custom-teaser-inner">
+          <div>
+            <span className="section-label">02 / Na zakázku</span>
+            <h2>Vlastní potisk</h2>
+            <p>
+              Nahrajte vlastní návrh, vyberte tričko a umístění potisku — cenu i zbytek vyřešíme za
+              vás.
+            </p>
+          </div>
+          <Button component={Link} to="/vlastni-potisk" variant="contained">
+            Vytvořit vlastní potisk <span>↗</span>
+          </Button>
+        </div>
+        <div className="shell">
+          <CustomPrintGallery limit={4} />
+        </div>
+      </section>
       <section className="faq-section" id="faq">
         <div className="shell faq-grid">
           <div>

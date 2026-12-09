@@ -162,7 +162,7 @@ test("catalog failure can be retried and an empty catalog does not fall back to 
 });
 
 test("custom print does not invent options when no active print area exists", async ({ page }) => {
-  await page.goto("/#vlastni-potisk");
+  await page.goto("/vlastni-potisk");
   const section = page.locator("#vlastni-potisk");
   await expect(
     section.getByText("Vlastní potisk zatím není dostupný.", { exact: false }),

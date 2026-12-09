@@ -15,14 +15,14 @@ import {
   Typography,
 } from "@mui/material";
 import Close from "@mui/icons-material/Close";
-import { uploadsDesignsCreate, useCatalogOptionsRetrieve } from "../api/generated/api";
+import { uploadsDesignsCreate } from "../api/generated/api";
 import type { CatalogOptionsResponse } from "../api/generated/models";
 import { ApiError, apiBaseUrl } from "../api/http";
 import { withCsrf } from "../auth/csrf";
 import { designs } from "../data/catalog";
 import type { CustomCartItem } from "../cart/storage";
 import { useShop } from "./ShopContext";
-import { CatalogFeedback } from "./Products";
+import { VariantChoice } from "./Products";
 import { GarmentLayer, garmentViewBox } from "./GarmentPreview";
 import {
   fitDesign,
@@ -38,7 +38,7 @@ const initialHint =
   "PNG nebo JPG do 20 MB. Podklad se nahraje na server, odkaz platí 7 dní. Cenu uvidíte v košíku.";
 type Asset = CustomCartItem["upload"];
 
-function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
+export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
   const { add } = useShop();
   const types = options.productTypes
     .map((type) => ({
@@ -373,38 +373,32 @@ function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
               </MenuItem>
             ))}
           </TextField>
-          <Box className="custom-fields-pair">
-            <TextField
-              select
-              fullWidth
-              id={`${filterId}-cut`}
-              label="Střih"
-              value={cut?.id ?? ""}
-              onChange={(event) => setCutId(event.target.value)}
-              disabled={!cuts.length}
-            >
-              {cuts.map((cut) => (
-                <MenuItem key={cut.id} value={cut.id}>
-                  {cut.name}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              select
-              fullWidth
-              id={`${filterId}-color`}
-              label="Barva"
-              value={color?.id ?? ""}
-              onChange={(event) => setColorId(event.target.value)}
-              disabled={!colors.length}
-            >
-              {colors.map((color) => (
-                <MenuItem key={color.id} value={color.id}>
-                  {color.name}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
+          <TextField
+            select
+            fullWidth
+            id={`${filterId}-cut`}
+            label="Střih"
+            value={cut?.id ?? ""}
+            onChange={(event) => setCutId(event.target.value)}
+            disabled={!cuts.length}
+          >
+            {cuts.map((cut) => (
+              <MenuItem key={cut.id} value={cut.id}>
+                {cut.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <VariantChoice
+            label="Barva"
+            name="color"
+            value={color?.id ?? ""}
+            options={colors.map((item) => ({
+              value: item.id,
+              label: item.name,
+              color: item.hexValue,
+            }))}
+            onChange={setColorId}
+          />
           <TextField
             select
             fullWidth
@@ -585,21 +579,5 @@ function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-export function CustomPrint() {
-  const options = useCatalogOptionsRetrieve();
-  return (
-    <section id="vlastni-potisk" className="custom-section">
-      <div className="shell">
-        <div className="custom-heading">
-          <span className="section-label">02 / Na zakázku</span>
-          <h2>Vlastní potisk</h2>
-        </div>
-        <CatalogFeedback query={options} label="Možnosti vlastního potisku" />
-        {options.data && <CustomEditor options={options.data} />}
-      </div>
-    </section>
   );
 }

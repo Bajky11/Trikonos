@@ -10,54 +10,16 @@ import {
   useMotifsRelatedList,
 } from "../api/generated/api";
 import { ApiError } from "../api/http";
-import { CatalogFeedback, CatalogLink, ProductArt, ProductCard } from "../components/Products";
+import {
+  CatalogFeedback,
+  CatalogLink,
+  ProductArt,
+  ProductCard,
+  VariantChoice,
+} from "../components/Products";
 import { useShop } from "../components/ShopContext";
 import { useTitle } from "../useTitle";
 import { GarmentPreview } from "../components/GarmentPreview";
-
-function VariantChoice({
-  label,
-  name,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  name: string;
-  value: string;
-  options: { value: string; label: string; color?: string }[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <fieldset className={`choice-field ${name === "color" ? "color-field" : ""}`}>
-      <legend>{label}</legend>
-      <div>
-        {options.map((option) => (
-          <label key={option.value}>
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-              required
-            />
-            <span>
-              {option.color ? (
-                <>
-                  <i style={{ background: option.color }} />
-                  <span className="sr-only">{option.label}</span>
-                </>
-              ) : (
-                option.label
-              )}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 function ProductDetail({
   product,
@@ -313,7 +275,7 @@ function ProductDetail({
             <AccordionSummary expandIcon={<ExpandMore />}>Chcete vlastní potisk?</AccordionSummary>
             <AccordionDetails>
               Pro vlastní motiv, týmová trička nebo větší množství se podívejte na{" "}
-              <Link to="/#vlastni-potisk">možnosti vlastního potisku →</Link>.
+              <Link to="/vlastni-potisk">možnosti vlastního potisku →</Link>.
             </AccordionDetails>
           </Accordion>
         </div>

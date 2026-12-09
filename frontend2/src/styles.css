@@ -176,6 +176,56 @@
   height: 2px;
   background: var(--ochre);
 }
+.nav-dropdown {
+  position: relative;
+}
+.nav-dropdown-menu {
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: repeat(3, minmax(150px, 1fr));
+  grid-auto-rows: min-content;
+  gap: 2px 12px;
+  position: absolute;
+  z-index: 25;
+  top: 100%;
+  left: 0;
+  margin: 0;
+  padding: 18px 20px;
+  width: max-content;
+  max-width: min(90vw, 560px);
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.15s,
+    visibility 0.15s;
+}
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown:focus-within .nav-dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+}
+.nav-dropdown-menu a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.nav-dropdown-menu a:hover,
+.nav-dropdown-menu a:focus-visible {
+  background: var(--sage);
+  color: var(--fir);
+}
 .cart-button.MuiIconButton-root {
   width: 44px;
   height: 44px;
@@ -719,6 +769,20 @@
 .product-strip-group > .product-card {
   width: clamp(210px, 22vw, 280px);
   flex: none;
+}
+.example-card {
+  width: clamp(160px, 16vw, 200px);
+  flex: none;
+  margin: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+.example-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
 }
 .product-card {
   display: flex;
@@ -1637,12 +1701,25 @@
 .custom-heading {
   margin-bottom: 26px;
 }
+.custom-heading h1,
 .custom-heading h2 {
   margin: 10px 0 0;
   font:
     700 clamp(32px, 3.5vw, 48px)/1.1 Manrope,
     sans-serif;
   letter-spacing: -0.05em;
+}
+.custom-teaser-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.custom-teaser-inner p {
+  max-width: 560px;
+  margin: 10px 0 0;
 }
 .custom-body {
   display: grid;

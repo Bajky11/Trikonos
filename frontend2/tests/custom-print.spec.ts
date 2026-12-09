@@ -102,7 +102,7 @@ test("uploads a selected design, edits backend-sized placement and validates a p
       },
     });
   });
-  await page.goto("/#vlastni-potisk");
+  await page.goto("/vlastni-potisk");
   const section = page.locator("#vlastni-potisk");
   const printArea = section.locator(".print-area");
   const fullWidth = Number(await printArea.getAttribute("width"));
@@ -137,8 +137,7 @@ test("uploads a selected design, edits backend-sized placement and validates a p
   expect(Number(await printArea.getAttribute("width"))).toBeCloseTo(fullWidth / 3);
   expect(await printArea.getAttribute("width")).toBe(await printArea.getAttribute("height"));
   await expect(section.getByRole("button", { name: "Obnovit umístění" })).toBeDisabled();
-  await section.getByRole("combobox", { name: "Barva" }).click();
-  await page.getByRole("option", { name: options.colors[1]!.name, exact: true }).click();
+  await section.getByRole("radio", { name: options.colors[1]!.name, exact: true }).click();
   await section.getByRole("combobox", { name: "Velikost" }).click();
   await page.getByRole("option", { name: "L", exact: true }).click();
   const quantity = section.getByRole("spinbutton", { name: "Počet kusů" });
@@ -172,7 +171,7 @@ test("stacks the editor on mobile and switches print areas with the garment type
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await mockCustomOptions(page);
-  await page.goto("/#vlastni-potisk");
+  await page.goto("/vlastni-potisk");
   const section = page.locator("#vlastni-potisk");
   const preview = await section.locator(".shirt-preview").boundingBox();
   const panel = await section.locator(".custom-panel").boundingBox();
@@ -211,7 +210,7 @@ test("handles upload rejection and expired file tokens without losing the saved 
       json: { error: { code: "INVALID_FILE_TOKEN", message: "Expired" } },
     }),
   );
-  await page.goto("/#vlastni-potisk");
+  await page.goto("/vlastni-potisk");
   const section = page.locator("#vlastni-potisk");
   const file = section.getByLabel("Nahrát vlastní potisk", { exact: true });
   await file.setInputFiles({ name: "unsupported.webp", mimeType: "image/webp", buffer: png });

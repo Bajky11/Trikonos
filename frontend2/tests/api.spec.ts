@@ -75,7 +75,7 @@ test("failed options can be recovered without refetching successful config", asy
     optionsCalls++;
     return failing ? route.fulfill({ status: 400, json: {} }) : route.fulfill({ json: options });
   });
-  await page.goto("/");
+  await page.goto("/vlastni-potisk");
   await expect(
     page.getByRole("alert").filter({ hasText: "Katalogové číselníky se nepodařilo načíst." }),
   ).toBeVisible();

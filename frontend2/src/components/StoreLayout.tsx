@@ -7,7 +7,7 @@ import Undo from "@mui/icons-material/Undo";
 import VerifiedUserOutlined from "@mui/icons-material/VerifiedUserOutlined";
 import Checkroom from "@mui/icons-material/Checkroom";
 import { useShop } from "./ShopContext";
-import { useConfigRetrieve } from "../api/generated/api";
+import { useCategoriesList, useConfigRetrieve } from "../api/generated/api";
 import { useStoreData } from "../api/useStoreData";
 import { LoginForm } from "../auth/LoginForm";
 
@@ -20,23 +20,28 @@ const navigation = [
   ["kontakt", "Kontakty"],
   ["obchodni-podminky", "Obchodní podmínky"],
 ];
-const navHref = (id: string, home: boolean) =>
-  id === "obchodni-podminky"
-    ? "/obchodni-podminky"
-    : id === "potisky" && !home
-      ? "/tricka"
-      : `/#${id}`;
+// Nav items that leave the homepage entirely instead of anchor-scrolling to a section.
+const navPageRoutes: Record<string, string> = {
+  potisky: "/tricka",
+  "vlastni-potisk": "/vlastni-potisk",
+  "obchodni-podminky": "/obchodni-podminky",
+};
+const navHref = (id: string) => navPageRoutes[id] ?? `/#${id}`;
+// Standalone routes reachable other than through the nav above (e.g. the footer's
+// "Kontakty" link goes to /kontakt directly) still highlight their nav item.
+const routePages: Record<string, string> = {
+  "/kontakt": "kontakt",
+  "/obchodni-podminky": "obchodni-podminky",
+  "/vlastni-potisk": "vlastni-potisk",
+};
 const routeActive = (pathname: string) =>
   pathname === "/tricka" || pathname.startsWith("/produkt/")
     ? "potisky"
-    : pathname === "/kontakt"
-      ? "kontakt"
-      : pathname === "/obchodni-podminky"
-        ? "obchodni-podminky"
-        : "";
+    : (routePages[pathname] ?? "");
 function Header() {
   const { data: config } = useConfigRetrieve();
   const shopName = config?.shopName || "Trikonoš";
+  const categories = useCategoriesList();
   const location = useLocation();
   const home = location.pathname === "/";
   const [position, setPosition] = useState({ solid: !home, ribbon: !home, active: "" });
@@ -91,15 +96,29 @@ function Header() {
           {shopName}
         </Link>
         <div className="nav-links">
-          {navigation.map(([id, label]) => (
-            <Link
-              key={id}
-              className={position.active === id ? "active" : ""}
-              to={navHref(id, home)}
-            >
-              {label}
-            </Link>
-          ))}
+          {navigation.map(([id, label]) =>
+            id === "potisky" ? (
+              <div className="nav-dropdown" key={id}>
+                <Link className={position.active === id ? "active" : ""} to={navHref(id)}>
+                  {label}
+                </Link>
+                <ul className="nav-dropdown-menu">
+                  <li>
+                    <Link to="/tricka">Všechna trička</Link>
+                  </li>
+                  {(categories.data ?? []).map((category) => (
+                    <li key={category.id}>
+                      <Link to={`/tricka?kategorie=${category.slug}`}>{category.name}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <Link key={id} className={position.active === id ? "active" : ""} to={navHref(id)}>
+                {label}
+              </Link>
+            ),
+          )}
         </div>
         <Button className="mobile-nav-button" onClick={() => setMenu(true)}>
           Menu
@@ -129,12 +148,7 @@ function Header() {
         <DialogContent>
           <nav className="mobile-nav-links" aria-label="Mobilní navigace">
             {navigation.map(([id, label]) => (
-              <Button
-                key={id}
-                component={Link}
-                onClick={() => setMenu(false)}
-                to={navHref(id, home)}
-              >
+              <Button key={id} component={Link} onClick={() => setMenu(false)} to={navHref(id)}>
                 {label}
               </Button>
             ))}
@@ -176,7 +190,7 @@ function Footer() {
             <div>
               <h3>Najdi svou cestu</h3>
               <Link to="/tricka">Kolekce triček</Link>
-              <Link to="/#vlastni-potisk">Vlastní motiv</Link>
+              <Link to="/vlastni-potisk">Vlastní motiv</Link>
               <Link to="/#faq">Časté dotazy</Link>
               <Link to="/stav-objednavky">Stav objednávky</Link>
             </div>

@@ -7,6 +7,7 @@ import { HomePage } from "./pages/HomePage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { ProductPage } from "./pages/ProductPage";
 import { CartPage } from "./pages/CartPage";
+import { CustomPrintPage } from "./pages/CustomPrintPage";
 import { useTitle } from "./useTitle";
 import { RequireAuth } from "./auth/RequireAuth";
 import { LoginPage } from "./pages/LoginPage";
@@ -96,6 +97,7 @@ export function App() {
             <Route element={<StoreLayout />}>
               <Route index element={<HomePage />} />
               <Route path="tricka" element={<CatalogPage />} />
+              <Route path="vlastni-potisk" element={<CustomPrintPage />} />
               <Route path="produkt/:slug" element={<ProductPage />} />
               <Route path="kosik" element={<CartPage />} />
               <Route path="pokladna" element={<CheckoutPage />} />

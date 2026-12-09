@@ -118,6 +118,49 @@ export function ContactPage() {
           </fieldset>
         </form>
       )}
+
+      <Typography variant="h3" component="h2">
+        Adresa pro osobní odběr a reklamace
+      </Typography>
+      <p>
+        TRIKONOŠ
+        <br />
+        Královédvorská 249, 541 01
+        <br />
+        Trutnov
+      </p>
+
+      <Typography variant="h3" component="h2">
+        Fakturační údaje
+      </Typography>
+      <p>
+        SMILE DESIGN s.r.o.
+        <br />
+        Královédvorská 249
+        <br />
+        541 01 Trutnov
+        <br />
+        IČO: 02025345
+        <br />
+        DIČ: CZ02025345
+        <br />
+        Zapsaná u Krajského soudu v Hradci Králové, oddíl C, vložka 32592
+      </p>
+      <p>
+        Bankovní účet (CZK): 2400463660 / 2010 (FIO banka)
+        <br />
+        Platby v EUR — IBAN: CZ4520100000002600574517, SWIFT: FIOBCZPPXXX
+      </p>
+
+      <Typography variant="h3" component="h2">
+        Komunikujeme
+      </Typography>
+      <p>
+        BcA. Jan Fišera
+        <br />
+        +420 777 563 613
+      </p>
+      <p>Po–Ne 6:00–21:00.</p>
     </main>
   );
 }
