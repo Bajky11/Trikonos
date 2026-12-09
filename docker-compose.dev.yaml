@@ -41,7 +41,7 @@ services:
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
       FRONTEND_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
-      SHOP_TERMS_URL: ${SHOP_TERMS_URL:-}
+      SHOP_TERMS_URL: ${SHOP_TERMS_URL:-/obchodni-podminky}
       COMGATE_TEST_ENABLED: ${COMGATE_TEST_ENABLED:-false}
       COMGATE_MERCHANT: ${COMGATE_MERCHANT:-}
       COMGATE_SECRET: ${COMGATE_SECRET:-}
@@ -55,7 +55,12 @@ services:
       DB_PASSWORD: trikonos
       DB_HOST: db
       DB_PORT: "5432"
-      EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
+      # Mailhog catches every outgoing message locally - view them at
+      # http://localhost:8025 instead of just the container's text logs.
+      EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+      EMAIL_HOST: mailhog
+      EMAIL_PORT: "1025"
+      EMAIL_USE_TLS: "False"
       ADMIN_EMAIL: admin@trikonos.cz
       ADMIN_PASSWORD: change-me
       ADMIN_NAME: Admin
@@ -67,6 +72,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailhog:
+        condition: service_started
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports:
+      - "127.0.0.1:8025:8025" # web UI - http://localhost:8025
 
 volumes:
   dev_frontend_node_modules:
