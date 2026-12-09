@@ -245,22 +245,16 @@ test("creates an order from the cart on mobile only after required details and c
   });
 });
 
-test("blocks missing terms, reviews changed prices and recovers one order after a lost result and reload", async ({
+test("reviews changed prices and recovers one order after a lost result and reload", async ({
   page,
 }) => {
   await mockStoreApi(page);
   const state = await mockCheckout(page);
-  state.termsReady = false;
   await page.addInitScript((item) => {
     if (!localStorage.getItem("trikonos-cart-v2"))
       localStorage.setItem("trikonos-cart-v2", JSON.stringify([item]));
   }, checkoutCatalog);
   await page.goto("/pokladna");
-  await expect(page.getByRole("alert")).toContainText("chybí URL schválených obchodních podmínek");
-  await expect(page.getByRole("button", { name: "Objednat s povinností platby" })).toBeDisabled();
-  expect(state.posts).toHaveLength(0);
-  state.termsReady = true;
-  await page.reload();
   await fillCustomer(page);
   await choose(page, "Způsob doručení", "Doručení na adresu");
   await choose(page, "Způsob platby", "Dobírkou");

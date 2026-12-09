@@ -33,13 +33,7 @@ import { PacketaAddressPicker } from "../checkout/PacketaAddressPicker";
 import type { DeliveryLocation } from "../checkout/PacketaAddressPicker";
 import { PacketaPickupPicker } from "../checkout/PacketaPickupPicker";
 import type { PickupPoint } from "../checkout/PacketaPickupPicker";
-import {
-  clearCheckout,
-  readCheckout,
-  rememberReceipt,
-  safeTermsUrl,
-  saveAttempt,
-} from "../checkout/session";
+import { clearCheckout, readCheckout, rememberReceipt, saveAttempt } from "../checkout/session";
 import type { Attempt } from "../checkout/session";
 import { money } from "../data/catalog";
 import { useTitle } from "../useTitle";
@@ -91,7 +85,7 @@ export function CheckoutPage() {
   const lines = validationLines(shop.items);
   const items = lines.flatMap((line) => (line.input ? [line.input] : []));
   const eligible = shop.items.length > 0 && items.length === shop.items.length;
-  const termsUrl = safeTermsUrl(config.data?.termsUrl);
+  const termsUrl = "/obchodni-podminky";
   const carriers = options.data?.carriers ?? [];
   const packetaCarrier = carriers.find((option) => option.code === "PACKETA");
   const widgetConfig = config.data?.packetaHomeDelivery;
@@ -161,7 +155,7 @@ export function CheckoutPage() {
     preview.data.total !== null;
 
   const send = async (current: Attempt) => {
-    if (activeSend.current || !termsUrl) return;
+    if (activeSend.current) return;
     activeSend.current = true;
     setError("");
     shop.lockCheckout(true);
@@ -228,14 +222,7 @@ export function CheckoutPage() {
           <p>Nezavírejte tuto kartu, dokud výsledek neověříte.</p>
           <p>Kontakt z původního pokusu: {attempt.body.customer.email}</p>
           {error && <p role="alert">{error}</p>}
-          {!termsUrl && (
-            <p role="alert">Chybí URL schválených obchodních podmínek. Odeslání není povolené.</p>
-          )}
-          <Button
-            variant="contained"
-            disabled={busy || !termsUrl}
-            onClick={() => void send(attempt)}
-          >
+          <Button variant="contained" disabled={busy} onClick={() => void send(attempt)}>
             {busy ? "Dokončování…" : "Dokončit stejné odeslání"}
           </Button>
           <p>
@@ -302,11 +289,6 @@ export function CheckoutPage() {
         </>
       ) : (
         <>
-          {config.isSuccess && !termsUrl && (
-            <Alert severity="warning" className="checkout-notice">
-              Objednání zatím není dostupné: chybí URL schválených obchodních podmínek.
-            </Alert>
-          )}
           <form
             className="purchase-layout"
             onSubmit={(event) => {
@@ -315,7 +297,6 @@ export function CheckoutPage() {
                 preparing.current ||
                 busy ||
                 !priced ||
-                !termsUrl ||
                 !delivery ||
                 !payment ||
                 !carrierValid ||
@@ -704,25 +685,23 @@ export function CheckoutPage() {
                     Kartou lze v testu platit od 1 Kč do 1 000 000 Kč.
                   </Alert>
                 )}
-              {termsUrl && (
-                <FormControlLabel
-                  className="checkout-terms"
-                  control={<Checkbox name="termsAccepted" required disabled={busy} />}
-                  label={
-                    <span>
-                      Souhlasím s{" "}
-                      <a href={termsUrl} target="_blank" rel="noopener noreferrer">
-                        obchodními podmínkami
-                      </a>
-                    </span>
-                  }
-                />
-              )}
+              <FormControlLabel
+                className="checkout-terms"
+                control={<Checkbox name="termsAccepted" required disabled={busy} />}
+                label={
+                  <span>
+                    Souhlasím s{" "}
+                    <a href={termsUrl} target="_blank" rel="noopener noreferrer">
+                      obchodními podmínkami
+                    </a>
+                  </span>
+                }
+              />
               <Button
                 type="submit"
                 variant="contained"
                 startIcon={<LockOutlined />}
-                disabled={busy || !termsUrl || !priced || !pickupReady}
+                disabled={busy || !priced || !pickupReady}
               >
                 {busy ? "Odesílání…" : "Objednat s povinností platby"}
               </Button>

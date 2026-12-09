@@ -86,12 +86,3 @@ export function clearCheckout() {
   sessionStorage.removeItem(checkoutSessionKey);
   fallback = null;
 }
-export function safeTermsUrl(value: string | undefined) {
-  if (!value?.trim()) return "";
-  try {
-    const url = new URL(value, window.location.origin);
-    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
-  } catch {
-    return "";
-  }
-}

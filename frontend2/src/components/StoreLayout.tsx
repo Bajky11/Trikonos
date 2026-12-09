@@ -18,7 +18,22 @@ const navigation = [
   ["vlastni-potisk", "Vlastní potisk"],
   ["faq", "FAQ"],
   ["kontakt", "Kontakty"],
+  ["obchodni-podminky", "Obchodní podmínky"],
 ];
+const navHref = (id: string, home: boolean) =>
+  id === "obchodni-podminky"
+    ? "/obchodni-podminky"
+    : id === "potisky" && !home
+      ? "/tricka"
+      : `/#${id}`;
+const routeActive = (pathname: string) =>
+  pathname === "/tricka" || pathname.startsWith("/produkt/")
+    ? "potisky"
+    : pathname === "/kontakt"
+      ? "kontakt"
+      : pathname === "/obchodni-podminky"
+        ? "obchodni-podminky"
+        : "";
 function Header() {
   const { data: config } = useConfigRetrieve();
   const shopName = config?.shopName || "Trikonoš";
@@ -36,7 +51,7 @@ function Header() {
         const bounds = document.getElementById(id)?.getBoundingClientRect();
         return bounds && bounds.top <= 145 && bounds.bottom > 145;
       });
-      let active = home ? "" : "potisky";
+      let active = home ? "" : routeActive(location.pathname);
       if (home)
         for (const [id] of navigation) {
           if ((document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 192)
@@ -60,7 +75,7 @@ function Header() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [home]);
+  }, [home, location.pathname]);
   const notices = [
     [LocalShippingOutlined, "Cenu dopravy uvidíte v objednávce"],
     [Undo, "Možnost vrácení do 14 dní"],
@@ -80,7 +95,7 @@ function Header() {
             <Link
               key={id}
               className={position.active === id ? "active" : ""}
-              to={id === "potisky" && !home ? "/tricka" : `/#${id}`}
+              to={navHref(id, home)}
             >
               {label}
             </Link>
@@ -118,7 +133,7 @@ function Header() {
                 key={id}
                 component={Link}
                 onClick={() => setMenu(false)}
-                to={id === "potisky" && !home ? "/tricka" : `/#${id}`}
+                to={navHref(id, home)}
               >
                 {label}
               </Button>

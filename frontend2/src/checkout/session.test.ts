@@ -7,14 +7,13 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it("keeps the exact pending request through reload, replaces personal data with a receipt and refuses unsafe terms URLs", async () => {
+it("keeps the exact pending request through reload and replaces personal data with a receipt", async () => {
   const store = new Map<string, string>();
   vi.stubGlobal("sessionStorage", {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => store.set(key, value),
     removeItem: (key: string) => store.delete(key),
   });
-  vi.stubGlobal("window", { location: { origin: "https://shop.example" } });
   const session = await import("./session");
   const body: OrderCreate = {
     orderId: "50000000-0000-0000-0000-000000000001",
@@ -60,9 +59,6 @@ it("keeps the exact pending request through reload, replaces personal data with 
   expect(store.get(session.checkoutSessionKey)).not.toContain("private@example.cz");
   expect(store.get(session.checkoutSessionKey)).not.toContain("Soukromá");
   expect(reloaded.readAccessToken()).toBe("");
-  expect(reloaded.safeTermsUrl("javascript:alert(1)")).toBe("");
-  expect(reloaded.safeTermsUrl("")).toBe("");
-  expect(reloaded.safeTermsUrl("/terms.pdf")).toBe("https://shop.example/terms.pdf");
   reloaded.clearCheckout();
   expect(reloaded.readCheckout()).toBeNull();
   vi.stubGlobal("sessionStorage", {
