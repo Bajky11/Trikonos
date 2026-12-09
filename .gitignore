@@ -46,3 +46,7 @@ yarn-error.log*
 /backend/media/
 
 # frontend/dist contains versioned site files; keep it tracked.
+*.png
+*.md
+.last-run.json
+*.pdf
