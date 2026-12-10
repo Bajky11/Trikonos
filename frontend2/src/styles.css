@@ -1528,6 +1528,15 @@
 .catalog-layout .product-filters {
   flex-direction: column;
 }
+.catalog-categories-toggle.MuiButton-root {
+  display: none;
+}
+.catalog-summary {
+  display: none;
+}
+.catalog-load-more.MuiButton-root {
+  display: none;
+}
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1547,6 +1556,54 @@
   margin: 0;
   font-size: 13px;
   color: var(--muted);
+}
+@media (max-width: 760px) {
+  .catalog-layout {
+    display: block;
+  }
+  .catalog-categories-toggle.MuiButton-root {
+    display: inline-flex;
+    width: 100%;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .catalog-layout aside .product-filters {
+    display: none;
+    margin-bottom: 20px;
+  }
+  .catalog-layout.categories-open aside .product-filters {
+    display: flex;
+  }
+  .catalog-summary {
+    display: block;
+    margin: 0 0 16px;
+    font-size: 14px;
+  }
+  .catalog-summary span {
+    color: var(--muted);
+    margin-left: 6px;
+  }
+  .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+  }
+  .catalog-tools > .MuiFormControl-root:first-child {
+    flex: 1 1 auto;
+  }
+  .catalog-tools > .MuiFormControl-root:last-child {
+    flex: 1 1 100%;
+  }
+  .pagination-bar {
+    justify-content: center;
+  }
+  .pagination-bar p,
+  .pagination-bar .MuiPagination-root {
+    display: none;
+  }
+  .catalog-load-more.MuiButton-root {
+    display: inline-flex;
+    width: 100%;
+  }
 }
 .product-layout {
   display: grid;

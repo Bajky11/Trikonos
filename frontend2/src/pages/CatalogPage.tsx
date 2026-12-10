@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Button, MenuItem, Pagination, TextField } from "@mui/material";
+import FilterListRounded from "@mui/icons-material/FilterListRounded";
 import { ProductCard, ProductFilters, CatalogFeedback } from "../components/Products";
-import { useMotifsList } from "../api/generated/api";
+import { useCategoriesList, useMotifsList } from "../api/generated/api";
 import { MotifsListOrdering } from "../api/generated/models";
 import { ApiError } from "../api/http";
 import { useTitle } from "../useTitle";
@@ -9,7 +11,12 @@ import { useTitle } from "../useTitle";
 export function CatalogPage() {
   useTitle("Všechna trička");
   const [params, setParams] = useSearchParams();
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const filter = params.get("kategorie") || "";
+  const categories = useCategoriesList();
+  const filterLabel =
+    (filter && categories.data?.find((category) => category.slug === filter)?.name) ||
+    "Všechna trička";
   const requestedPage = Number(params.get("strana") ?? 1);
   const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
   const orderings = [
@@ -49,8 +56,16 @@ export function CatalogPage() {
           <span className="section-label">Naše potisky</span>
           <h1 id="catalog-title">Všechna trička</h1>
         </div>
-        <div className="catalog-layout">
+        <div className={`catalog-layout ${categoriesOpen ? "categories-open" : ""}`}>
           <aside>
+            <Button
+              className="catalog-categories-toggle"
+              startIcon={<FilterListRounded />}
+              aria-expanded={categoriesOpen}
+              onClick={() => setCategoriesOpen((value) => !value)}
+            >
+              Kategorie
+            </Button>
             <ProductFilters value={filter} onChange={(value) => update("kategorie", value)} />
           </aside>
           <div>
@@ -82,6 +97,9 @@ export function CatalogPage() {
                 ))}
               </TextField>
             </form>
+            <p className="catalog-summary">
+              Kategorie: <strong>{filterLabel}</strong> <span>{count} motivů</span>
+            </p>
             {products.isError &&
             products.error instanceof ApiError &&
             products.error.status === 404 &&
@@ -122,6 +140,18 @@ export function CatalogPage() {
                           : "Předchozí stránka"
                     }
                   />
+                  {page < pages && (
+                    <Button
+                      className="catalog-load-more"
+                      variant="outlined"
+                      onClick={() => {
+                        update("strana", String(page + 1));
+                        window.scrollTo({ top: 0, behavior: "instant" });
+                      }}
+                    >
+                      Načíst další motivy
+                    </Button>
+                  )}
                 </div>
               </>
             )}
