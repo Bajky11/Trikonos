@@ -15,6 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 import Close from "@mui/icons-material/Close";
+import UploadOutlined from "@mui/icons-material/UploadOutlined";
 import { uploadsDesignsCreate } from "../api/generated/api";
 import type { CatalogOptionsResponse } from "../api/generated/models";
 import { ApiError, apiBaseUrl } from "../api/http";
@@ -442,6 +443,14 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
               if (file) void selectFile(file);
             }}
           />
+          <button
+            type="button"
+            className="custom-dropzone"
+            onClick={() => fileInput.current?.click()}
+            disabled={!ready || busy}
+          >
+            <UploadOutlined aria-hidden="true" /> Nahrát obrázek
+          </button>
           {asset && mm && (
             <>
               <div className="design-dimensions">
