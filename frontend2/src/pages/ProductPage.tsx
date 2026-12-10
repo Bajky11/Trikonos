@@ -253,7 +253,7 @@ function ProductDetail({
                 />
               </label>
               <Button variant="contained" type="submit" disabled={!selectedVariant}>
-                Přidat do košíku <span>↗</span>
+                Přidat do košíku <span>↗︎</span>
               </Button>
             </div>
           </form>

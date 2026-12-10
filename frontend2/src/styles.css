@@ -881,7 +881,7 @@
   min-width: 0;
 }
 .product-card-link::after {
-  content: "↗";
+  content: "↗︎";
   position: absolute;
   top: 12px;
   right: 12px;
