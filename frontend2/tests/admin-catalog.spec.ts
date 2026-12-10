@@ -95,7 +95,7 @@ test("creates a draft, preserves its URL on edit, enables a variant and refreshe
   await expect(editor.getByText("Společná nabídka byla uložena.")).toBeVisible();
   await page.getByRole("link", { name: "← Zpět na web" }).click();
   await page
-    .getByRole("region", { name: "Výběr z kolekce" })
+    .getByRole("region", { name: "Vyber si svůj motiv" })
     .getByRole("link", { name: /Jarní motiv/ })
     .click();
   await expect(page).toHaveURL(/\/produkt\/jarni-kolekce$/);

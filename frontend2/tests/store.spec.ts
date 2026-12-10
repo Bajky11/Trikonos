@@ -89,7 +89,7 @@ test("opens on the default color and keeps the dynamic preview before the photos
   await expect(page.getByRole("img", { name: "Hotové černé tričko" })).toHaveCount(0);
 });
 
-test("home, default artwork, gallery, seasonal panels and FAQ", async ({ page }) => {
+test("home, default artwork, gallery, seasonal banner and FAQ", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
@@ -100,9 +100,10 @@ test("home, default artwork, gallery, seasonal panels and FAQ", async ({ page })
   await page.getByRole("button", { name: "Další fotografie" }).click();
   await expect(page.locator(".gallery-caption")).toContainText("2 / 9");
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Vánoce Prohlédnout motivy" }).click();
-  await expect(page.getByRole("button", { name: "Zpět na sezony" })).toBeVisible();
-  await page.getByRole("button", { name: "Zpět na sezony" }).click();
+  await expect(page.getByRole("heading", { name: "Vánoce" })).toBeVisible();
+  await page.getByRole("link", { name: "Vánoční motivy →" }).click();
+  await expect(page).toHaveURL(/\/tricka$/);
+  await page.goBack();
   await page.getByRole("button", { name: "Odkud jsou motivy?" }).click();
   await expect(page.getByText("Vznikají s inspirací v horách")).toBeVisible();
   expect(errors).toEqual([]);

@@ -210,7 +210,7 @@ test("preserves category URLs, explains IN_USE, stores exact type prices and pri
   await expect(page.getByRole("button", { name: "+ Přidat" })).toHaveCount(0);
   await page.getByRole("link", { name: "← Zpět na web" }).click();
   await page
-    .getByRole("region", { name: "Výběr z kolekce" })
+    .getByRole("region", { name: "Vyber si svůj motiv" })
     .getByRole("link", { name: /Používaný motiv/ })
     .click();
   await page.getByRole("radio", { name: "Bílá", exact: true }).click();

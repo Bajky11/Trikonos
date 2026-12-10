@@ -82,10 +82,10 @@ function Header() {
     };
   }, [home, location.pathname]);
   const notices = [
+    [Checkroom, "Kvalitní bavlněná trička"],
     [LocalShippingOutlined, "Cenu dopravy uvidíte v objednávce"],
     [Undo, "Možnost vrácení do 14 dní"],
     [VerifiedUserOutlined, "Odolný potisk"],
-    [Checkroom, "Kvalitní bavlněná trička"],
   ] as const;
   return (
     <header

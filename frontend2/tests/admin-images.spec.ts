@@ -164,7 +164,7 @@ test("uploads photos with CSRF, handles rejection, edits metadata, changes the m
   await dialog.getByRole("button", { name: "Zavřít", exact: true }).click();
   await page.getByRole("link", { name: "← Zpět na web" }).click();
   await page
-    .getByRole("region", { name: "Výběr z kolekce" })
+    .getByRole("region", { name: "Vyber si svůj motiv" })
     .getByRole("link", { name: /Používaný motiv/ })
     .click();
   await page.getByRole("button", { name: "Nová hlavní fotografie, obrázek 2" }).click();
