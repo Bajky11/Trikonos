@@ -69,7 +69,7 @@ test("keeps the storefront cart within the viewport and wraps the admin navigati
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     await expect(page.getByRole("button", { name: /Košík, počet/ })).toBeInViewport({ ratio: 1 });
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("button", { name: "Otevřít navigaci", exact: true }).click();
     await expect(page.getByRole("navigation", { name: "Mobilní navigace" })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.goto("/admin/sezony");

@@ -93,7 +93,7 @@ function Header() {
     >
       <nav className="nav shell" aria-label="Hlavní navigace">
         <Link className="brand" to="/#domu" aria-label={`${shopName}, úvodní stránka`}>
-          {shopName}
+          <img src="/assets/logo-main.png" alt={shopName} />
         </Link>
         <div className="nav-links">
           {navigation.map(([id, label]) =>
@@ -120,9 +120,6 @@ function Header() {
             ),
           )}
         </div>
-        <Button className="mobile-nav-button" onClick={() => setMenu(true)}>
-          Menu
-        </Button>
         <IconButton
           className="cart-button"
           aria-label={`Košík, počet položek: ${count}`}
@@ -142,18 +139,77 @@ function Header() {
           </svg>
           {!!count && <span className="cart-count">{count}</span>}
         </IconButton>
+        <IconButton
+          className="mobile-nav-button"
+          aria-label="Otevřít navigaci"
+          onClick={() => setMenu(true)}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </IconButton>
       </nav>
-      <Dialog open={menu} onClose={() => setMenu(false)} fullWidth maxWidth="xs">
-        <DialogTitle>Navigace obchodu</DialogTitle>
-        <DialogContent>
-          <nav className="mobile-nav-links" aria-label="Mobilní navigace">
-            {navigation.map(([id, label]) => (
-              <Button key={id} component={Link} onClick={() => setMenu(false)} to={navHref(id)}>
-                {label}
-              </Button>
-            ))}
-          </nav>
-        </DialogContent>
+      <Dialog open={menu} onClose={() => setMenu(false)} fullScreen className="mobile-nav-dialog">
+        <div className="mobile-nav-header">
+          <Link
+            className="brand"
+            to="/#domu"
+            onClick={() => setMenu(false)}
+            aria-label={`${shopName}, úvodní stránka`}
+          >
+            <img src="/assets/logo-main.png" alt={shopName} />
+          </Link>
+          <IconButton aria-label="Zavřít navigaci" onClick={() => setMenu(false)}>
+            <Close />
+          </IconButton>
+        </div>
+        <nav className="mobile-nav-links" aria-label="Mobilní navigace">
+          {navigation.map(([id, label]) => (
+            <Link
+              key={id}
+              className={`mobile-nav-link ${id === "obchodni-podminky" ? "secondary" : ""} ${position.active === id ? "active" : ""}`}
+              onClick={() => setMenu(false)}
+              to={navHref(id)}
+            >
+              {label}
+              {id !== "obchodni-podminky" && <span aria-hidden="true">→</span>}
+            </Link>
+          ))}
+        </nav>
+        <div className="mobile-nav-actions">
+          <Button
+            component={Link}
+            to="/kosik"
+            onClick={() => setMenu(false)}
+            variant="contained"
+            className="mobile-nav-cart"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 8h14l1 13H4L5 8Z" />
+              <path d="M8 9V6a4 4 0 0 1 8 0v3" />
+            </svg>
+            Košík
+          </Button>
+          <Button component="a" href="tel:+420777563613" variant="outlined">
+            Zavolat +420 777 563 613
+          </Button>
+          <p className="mobile-nav-hours">Voláme Po–Ne, 6:00–21:00</p>
+        </div>
       </Dialog>
       <div className="ribbon" aria-label={notices.map(([, text]) => text).join(". ")}>
         <div className="ribbon-track" aria-hidden="true">
@@ -183,7 +239,7 @@ function Footer() {
           <div className="footer-grid">
             <div>
               <Link to="/#domu" className="footer-logo">
-                {shopName}
+                <img src="/assets/logo-main.png" alt={shopName} />
               </Link>
               <p>Triko z hor, které má duši.</p>
             </div>
