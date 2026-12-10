@@ -160,4 +160,5 @@ export * from "./sizeEnum.ts";
 export * from "./stateEnum.ts";
 export * from "./status3eaEnum.ts";
 export * from "./status7d5Enum.ts";
+export * from "./topicEnum.ts";
 export * from "./typeEnum.ts";

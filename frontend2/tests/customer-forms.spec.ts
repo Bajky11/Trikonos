@@ -133,6 +133,7 @@ test("contact retains inputs on failure, sends a honeypot and blocks duplicate s
     email: "jana@example.cz",
     phone: "",
     company: "Horský tým",
+    topic: "INQUIRY",
     message: "Prosíme o nabídku triček pro tým.",
     website: "",
   });

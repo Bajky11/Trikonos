@@ -8,7 +8,7 @@ pytestmark = pytest.mark.django_db
 
 BODY = {
     'name': 'Jana Nováková', 'email': 'jana@example.cz', 'phone': '777123456',
-    'company': 'Horský tým', 'message': 'Poptáváme týmová trička.', 'website': '',
+    'company': 'Horský tým', 'topic': 'TEAM_REQUEST', 'message': 'Poptáváme týmová trička.', 'website': '',
 }
 
 
@@ -21,8 +21,19 @@ def test_contact_sends_message_and_honeypot_sends_nothing(settings):
     assert mail.outbox[0].to == ['shop@example.cz']
     assert BODY['message'] in mail.outbox[0].body
     assert BODY['email'] in mail.outbox[0].body
+    assert 'Poptávka pro tým' in mail.outbox[0].subject
+    assert 'Poptávka pro tým' in mail.outbox[0].body
     assert client.post('/api/v1/contact', {**BODY, 'website': 'https://bot.example'}, format='json').status_code == 204
     assert len(mail.outbox) == 1
+
+
+def test_contact_defaults_topic_to_inquiry(settings):
+    settings.SHOP_CONFIG = {**settings.SHOP_CONFIG, 'NOTIFY_EMAIL': 'shop@example.cz'}
+    settings.EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+    client = APIClient()
+    body = {key: value for key, value in BODY.items() if key != 'topic'}
+    assert client.post('/api/v1/contact', body, format='json').status_code == 204
+    assert 'Dotaz' in mail.outbox[0].subject
 
 
 def test_contact_reports_missing_recipient_and_email_failure_without_false_success(settings):

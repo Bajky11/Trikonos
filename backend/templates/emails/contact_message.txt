@@ -1,5 +1,6 @@
 Nová zpráva z kontaktního formuláře.
 
+Téma: {{ topic_label }}
 Jméno: {{ name }}
 E-mail: {{ email }}
 {% if phone %}Telefon: {{ phone }}{% endif %}

@@ -24,11 +24,11 @@ const navigation = [
 const navPageRoutes: Record<string, string> = {
   potisky: "/tricka",
   "vlastni-potisk": "/vlastni-potisk",
+  kontakt: "/kontakt",
   "obchodni-podminky": "/obchodni-podminky",
 };
 const navHref = (id: string) => navPageRoutes[id] ?? `/#${id}`;
-// Standalone routes reachable other than through the nav above (e.g. the footer's
-// "Kontakty" link goes to /kontakt directly) still highlight their nav item.
+// Standalone routes reachable other than through the nav above still highlight their nav item.
 const routePages: Record<string, string> = {
   "/kontakt": "kontakt",
   "/obchodni-podminky": "obchodni-podminky",

@@ -86,11 +86,19 @@ class ConfigView(APIView):
         return Response(config)
 
 
+CONTACT_TOPICS = {
+    'INQUIRY': 'Dotaz',
+    'TEAM_REQUEST': 'Poptávka pro tým',
+    'COMPLAINT': 'Reklamace',
+}
+
+
 class ContactSerializer(serializers.Serializer):
     name = serializers.CharField()
     email = serializers.EmailField()
     phone = serializers.CharField(required=False, allow_blank=True, default='')
     company = serializers.CharField(required=False, allow_blank=True, default='')
+    topic = serializers.ChoiceField(choices=list(CONTACT_TOPICS), required=False, default='INQUIRY')
     message = serializers.CharField()
     # Honeypot - hidden on the real form, bots tend to fill every field.
     website = serializers.CharField(required=False, allow_blank=True, default='')
@@ -130,6 +138,7 @@ class ContactView(APIView):
         notify_email = settings.SHOP_CONFIG['NOTIFY_EMAIL']
         if not notify_email:
             raise ContactUnavailableError()
+        topic_label = CONTACT_TOPICS[data.get('topic', 'INQUIRY')]
         try:
             send_templated_email(
                 'contact_message',
@@ -138,9 +147,10 @@ class ContactView(APIView):
                     'email': data['email'],
                     'phone': data.get('phone', ''),
                     'company': data.get('company', ''),
+                    'topic_label': topic_label,
                     'message': data['message'],
                 },
-                subject=f'Zpráva z kontaktního formuláře - {data["name"]}',
+                subject=f'{topic_label} z kontaktního formuláře - {data["name"]}',
                 recipient_list=[notify_email],
                 raise_on_failure=True,
             )
