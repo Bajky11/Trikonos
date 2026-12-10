@@ -66,7 +66,11 @@
   order: 1;
   margin-top: 10px;
 }
-.cart-list-panel { display: flex; flex-direction: column; min-width: 0; }
+.cart-list-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 .cart-verification p {
   margin: 0;
 }
@@ -234,5 +238,21 @@
   .purchase-item {
     grid-template-columns: 48px minmax(0, 1fr);
     gap: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .checkout-page .MuiRadioGroup-root {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .checkout-page .MuiRadioGroup-root .MuiFormControlLabel-root {
+    margin: 0;
+    padding: 4px 14px;
+    border: 1px solid var(--border);
+  }
+  .checkout-page .MuiRadioGroup-root .MuiFormControlLabel-root:has(.Mui-checked) {
+    border-color: var(--fir);
+    background: color-mix(in srgb, var(--fir) 4%, transparent);
   }
 }
