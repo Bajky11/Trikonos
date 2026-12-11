@@ -13,7 +13,7 @@ import {
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import { useAdminProductionSummaryList } from "../../api/generated/api";
+import { useAdminProductionSummaryList, useCatalogOptionsRetrieve } from "../../api/generated/api";
 import { DataTable } from "../../components/DataTable";
 import { AdminSectionHeader } from "../AdminSectionHeader";
 import { CatalogFeedback } from "../../components/Products";
@@ -55,6 +55,9 @@ export function ProductionPanel() {
     request: { cache: "no-store" },
   });
   const orders = useProductionOrders(filter, valid);
+  const options = useCatalogOptionsRetrieve();
+  const colorHex = (name: string) =>
+    options.data?.colors.find((color) => color.name === name)?.hexValue;
   const update = (key: string, value: string) =>
     setParams((current) => {
       const next = new URLSearchParams(current);
@@ -208,7 +211,13 @@ export function ProductionPanel() {
                     <TableRow key={index}>
                       <TableCell>{row.productType}</TableCell>
                       <TableCell>{row.cut}</TableCell>
-                      <TableCell>{row.color}</TableCell>
+                      <TableCell>
+                        <i
+                          className="dictionary-swatch"
+                          style={{ background: colorHex(row.color) }}
+                        />
+                        {row.color}
+                      </TableCell>
                       <TableCell align="center" className="data-table-nowrap">
                         {row.size}
                       </TableCell>

@@ -14,6 +14,7 @@ import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import PlayArrowOutlinedIcon from "@mui/icons-material/PlayArrowOutlined";
+import { useCatalogOptionsRetrieve } from "../../api/generated/api";
 import { apiFetch } from "../../api/http";
 import { withCsrf } from "../../auth/csrf";
 import { DataTable } from "../../components/DataTable";
@@ -90,6 +91,9 @@ export function useProductionOrders(
 }
 
 export function ProductionOrders({ query }: { query: ReturnType<typeof useProductionOrders> }) {
+  const options = useCatalogOptionsRetrieve();
+  const colorHex = (name: string) =>
+    options.data?.colors.find((color) => color.name === name)?.hexValue;
   const [stage, setStage] = useState<ProductionStatus | "ALL">("ALL");
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -303,7 +307,15 @@ export function ProductionOrders({ query }: { query: ReturnType<typeof useProduc
                           <strong>{item.productType || "—"}</strong>
                         </TableCell>
                         <TableCell data-label="Střih">{item.cut || "—"}</TableCell>
-                        <TableCell data-label="Barva">{item.color || "—"}</TableCell>
+                        <TableCell data-label="Barva">
+                          {item.color && (
+                            <i
+                              className="dictionary-swatch"
+                              style={{ background: colorHex(item.color) }}
+                            />
+                          )}
+                          {item.color || "—"}
+                        </TableCell>
                         <TableCell
                           data-label="Velikost"
                           align="center"
