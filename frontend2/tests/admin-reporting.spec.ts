@@ -73,7 +73,18 @@ test("keeps the storefront cart within the viewport and wraps the admin navigati
     await expect(page.getByRole("navigation", { name: "Mobilní navigace" })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.goto("/admin/sezony");
-    await expect(page.getByRole("link", { name: "Svoz Packety" })).toBeInViewport({ ratio: 1 });
+    if (width < 760) {
+      // Below the phone breakpoint, the sidebar is replaced by a bottom tab
+      // bar; everything not in that bar (like Svoz Packety) lives behind "Více".
+      await expect(page.getByRole("button", { name: "Více", exact: true })).toBeInViewport({
+        ratio: 1,
+      });
+      await page.getByRole("button", { name: "Více", exact: true }).click();
+      await expect(page.getByRole("link", { name: "Svoz Packety" })).toBeVisible();
+      await page.keyboard.press("Escape");
+    } else {
+      await expect(page.getByRole("link", { name: "Svoz Packety" })).toBeInViewport({ ratio: 1 });
+    }
     expect(
       await page.locator(".admin-header").evaluate((node) => node.scrollWidth),
     ).toBeLessThanOrEqual(width);

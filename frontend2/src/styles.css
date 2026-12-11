@@ -2218,6 +2218,137 @@
     max-width: 100%;
   }
 }
+.admin-tab-bar {
+  display: none;
+}
+@media screen and (max-width: 760px) {
+  .admin-sidebar {
+    display: none;
+  }
+  .admin-tab-bar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    display: flex;
+    background: var(--surface-card);
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .admin-tab-bar a,
+  .admin-tab-bar button {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 8px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .admin-tab-bar a.active,
+  .admin-tab-bar button.active {
+    color: var(--primary);
+  }
+  .admin-workspace {
+    padding-bottom: 72px;
+  }
+}
+.admin-more-dialog .MuiDialog-paper {
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  height: 100%;
+  background: var(--surface-page);
+}
+.admin-more-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px var(--admin-outer);
+  background: var(--brand-sidebar);
+}
+.admin-more-header .admin-brand {
+  margin: 0;
+}
+.admin-more-header .MuiIconButton-root {
+  color: var(--on-sidebar);
+}
+.admin-more-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: var(--admin-outer);
+  padding: 16px;
+  background: var(--brand-sidebar);
+  color: var(--on-sidebar);
+}
+.admin-more-account > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.admin-more-account strong {
+  color: var(--on-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-more-account span {
+  font-size: 12px;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-more-account > a {
+  flex: none;
+  text-decoration: underline;
+  font-weight: 600;
+}
+.admin-more-links {
+  display: grid;
+  margin: 0 var(--admin-outer);
+  background: var(--surface-card);
+  border-radius: var(--radius-md);
+}
+.admin-more-links a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.admin-more-links a:last-child {
+  border-bottom: 0;
+}
+.admin-more-links a > svg:last-child {
+  margin-left: auto;
+  color: var(--ink-disabled);
+}
+.admin-more-link-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: var(--surface-muted);
+  color: var(--primary);
+}
+.admin-more-actions {
+  display: flex;
+  gap: 12px;
+  margin: var(--admin-outer);
+}
+.admin-more-actions .MuiButton-root {
+  flex: 1;
+}
 .stat-card {
   padding: var(--admin-inset);
 }
