@@ -3115,3 +3115,242 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Terms page */
+.terms-lead {
+  max-width: 760px;
+  margin: 10px 0 32px;
+  color: var(--muted);
+}
+.terms-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+.terms-summary-card {
+  padding: 18px 20px;
+  border-top: 3px solid var(--fir);
+  background: var(--surface);
+}
+.terms-summary-card.warning {
+  border-top-color: var(--ochre);
+  background: color-mix(in srgb, var(--ochre) 8%, var(--paper));
+}
+.terms-summary-card strong {
+  display: block;
+  margin: 10px 0 8px;
+  font:
+    800 28px/1.1 Manrope,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.terms-summary-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.terms-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  column-gap: 40px;
+}
+.terms-toc-toggle.MuiButton-root {
+  display: none;
+}
+.terms-toc {
+  position: sticky;
+  top: calc(var(--appbar-height) + 16px);
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+}
+.terms-toc .section-label {
+  padding: 0 0 12px 16px;
+}
+.terms-toc a {
+  padding: 10px 0 10px 16px;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+}
+.terms-toc a:hover {
+  color: var(--fir);
+}
+.terms-toc a > span {
+  color: var(--ochre);
+  font-weight: 700;
+  margin-right: 6px;
+}
+.terms-sections {
+  min-width: 0;
+  display: grid;
+  gap: 32px;
+}
+.terms-section {
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+.terms-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.terms-section h2 {
+  margin: 0 0 20px;
+  font:
+    800 clamp(24px, 2.4vw, 34px)/1.2 Manrope,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.terms-section h2 > span {
+  margin-right: 10px;
+  color: var(--ochre);
+  font-size: 15px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.terms-section p {
+  margin: 0 0 16px;
+  line-height: 1.6;
+}
+.terms-table {
+  width: 100%;
+  margin-bottom: 20px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.terms-table th,
+.terms-table td {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  border-bottom: 1px solid var(--border);
+}
+.terms-table th {
+  color: var(--muted);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--fir) 4%, transparent);
+}
+.terms-table td:first-child {
+  font-weight: 700;
+}
+.terms-callout {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.terms-callout svg {
+  flex: none;
+  color: var(--fir);
+}
+.terms-callout p {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.terms-callout strong {
+  display: block;
+  font-weight: 700;
+}
+.terms-callout-warning {
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  border-left: 3px solid var(--ochre);
+  background: color-mix(in srgb, var(--ochre) 10%, var(--paper));
+}
+.terms-callout-warning p {
+  margin: 0;
+}
+.terms-care-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.terms-care-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+}
+.terms-care-item > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: var(--sage);
+  color: var(--fir);
+  font-size: 13px;
+  font-weight: 700;
+}
+.terms-care-item p {
+  margin: 0;
+}
+.terms-operator-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.terms-operator-side {
+  display: grid;
+  gap: 16px;
+}
+.terms-operator-card {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.terms-operator-card strong {
+  display: block;
+  margin-bottom: 10px;
+}
+.terms-operator-card p {
+  margin: 0 0 10px;
+}
+.terms-operator-card p:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 900px) {
+  .terms-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .terms-layout {
+    display: block;
+  }
+  .terms-toc-toggle.MuiButton-root {
+    display: inline-flex;
+    width: 100%;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+  }
+  .terms-toc {
+    display: none;
+    position: static;
+    margin-bottom: 24px;
+    border-left: 0;
+    border: 1px solid var(--border);
+    padding: 16px;
+  }
+  .terms-toc a {
+    margin-left: 0;
+  }
+  .terms-layout.toc-open .terms-toc {
+    display: flex;
+  }
+  .terms-operator-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .terms-summary,
+  .terms-care-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
