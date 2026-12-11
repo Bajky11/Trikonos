@@ -279,6 +279,7 @@ class OrderCreateSerializer(serializers.Serializer):
                 note=validated_data.get('note', ''),
                 items_data=items_data,
                 order_id=order_id,
+                is_admin=is_admin,
             )
         except IntegrityError:
             # Lost a race against another request with the same order_id -

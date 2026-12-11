@@ -313,7 +313,8 @@ def _apply_automatic_shipping_cost(order, *, total_quantity):
 
 @transaction.atomic
 def create_order(
-    *, customer_data, billing_data, shipping_data, delivery_data, payment_method, note, items_data, order_id=None,
+    *, customer_data, billing_data, shipping_data, delivery_data, payment_method, note, items_data,
+    order_id=None, is_admin=False,
 ):
     """`order_id`, if given, becomes the order's primary key instead of a
     random UUID - lets a caller make creation idempotent (see
@@ -321,6 +322,10 @@ def create_order(
     not create a second order). Raises IntegrityError if that id is
     already taken (handled by the caller, which re-fetches instead of
     treating it as a real error).
+
+    `is_admin=True` (an admin-drafted phone order) never auto-confirms,
+    even if it happens to already be fully priced - an admin building an
+    order by hand still reviews and confirms it explicitly.
     """
     customer = get_or_create_customer(customer_data)
 
@@ -344,8 +349,15 @@ def create_order(
     recalculate_totals(order)
     _apply_automatic_shipping_cost(order, total_quantity=sum(item['quantity'] for item in items_data))
 
-    from .emails import send_order_received_email, send_shop_notification_email
-    transaction.on_commit(lambda: send_order_received_email(order))
+    from .emails import send_order_confirmed_email, send_order_received_email, send_shop_notification_email
+    if not is_admin and order.total is not None:
+        # Price is already known at creation time for a normal checkout -
+        # confirm immediately so the customer gets the priced email without
+        # an admin having to press "Potvrdit objednávku" first.
+        confirm_order(order)
+        transaction.on_commit(lambda: send_order_confirmed_email(order))
+    else:
+        transaction.on_commit(lambda: send_order_received_email(order))
     transaction.on_commit(lambda: send_shop_notification_email(order))
 
     return order
