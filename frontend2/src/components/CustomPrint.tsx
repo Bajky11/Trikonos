@@ -21,7 +21,7 @@ import type { CatalogOptionsResponse } from "../api/generated/models";
 import { ApiError, apiBaseUrl } from "../api/http";
 import { withCsrf } from "../auth/csrf";
 import { findGarmentMockup } from "../data/catalog";
-import type { CustomCartItem } from "../cart/storage";
+import type { CustomPlacement } from "../cart/storage";
 import { useShop } from "./ShopContext";
 import { CatalogFeedback, VariantChoice } from "./Products";
 import { GarmentLayer, garmentViewBox } from "./GarmentPreview";
@@ -29,6 +29,7 @@ import {
   fitDesign,
   moveDesign,
   placementInMm,
+  placementToBox,
   previewArea,
   previewScale,
   resizeDesign,
@@ -37,7 +38,7 @@ import type { DesignBox } from "./designGeometry";
 
 const initialHint =
   "PNG nebo JPG do 20 MB. Podklad se nahraje na server, odkaz platí 7 dní. Cenu uvidíte v košíku.";
-type Asset = CustomCartItem["upload"];
+type Asset = CustomPlacement["upload"];
 
 export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
   const { add } = useShop();
@@ -67,6 +68,10 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
   const [quantity, setQuantity] = useState("1");
   const [asset, setAsset] = useState<Asset | null>(null);
   const [position, setPosition] = useState<{ areaKey: string; box: DesignBox } | null>(null);
+  // Placements already set aside for this garment (e.g. front done, now adding back).
+  // The design currently being positioned (asset/position above) joins this list
+  // either when the user adds another one or when the whole item is added to cart.
+  const [placements, setPlacements] = useState<CustomPlacement[]>([]);
   const [controls, setControls] = useState(true);
   const [snap, setSnap] = useState(true);
   const [gallery, setGallery] = useState(false);
@@ -113,6 +118,20 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
         : fitDesign(asset.widthPx, asset.heightPx, bounds)
       : null;
   const mm = box && area ? placementInMm(box, bounds, area.widthMm, area.heightMm) : null;
+  const draftPlacement: CustomPlacement | null =
+    asset && mm && area
+      ? {
+          printAreaId: area.id,
+          areaWidthMm: area.widthMm,
+          areaHeightMm: area.heightMm,
+          upload: asset,
+          ...mm,
+        }
+      : null;
+  const allPlacements = draftPlacement ? [...placements, draftPlacement] : placements;
+  // Several motifs can share one print area (e.g. two logos on the front); a
+  // different area is a different side of the garment and gets its own view.
+  const placementsOnArea = area ? placements.filter((item) => item.printAreaId === area.id) : [];
   const ready = !!(type && cut && color && size && area);
   const count = Number(quantity);
   const validQuantity = Number.isInteger(count) && count >= 1 && count <= 99;
@@ -242,97 +261,108 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
           role="group"
           aria-label={`Schematický náhled tiskové plochy – ${color?.name ?? "bez barvy"}`}
         >
-          <div className="preview-toolbar">
-            <Button
-              variant={controls ? "contained" : "outlined"}
-              aria-pressed={controls}
-              onClick={() => setControls((value) => !value)}
-            >
-              {controls ? "Skrýt" : "Zobrazit"} ovládací prvky
-            </Button>
-            {controls && (
+          <div className="shirt-preview-sticky">
+            <div className="preview-toolbar">
               <Button
-                variant={snap ? "contained" : "outlined"}
-                aria-pressed={snap}
-                onClick={() => setSnap((value) => !value)}
+                variant={controls ? "contained" : "outlined"}
+                aria-pressed={controls}
+                onClick={() => setControls((value) => !value)}
               >
-                {snap ? "Vypnout" : "Zapnout"} centrování
+                {controls ? "Skrýt" : "Zobrazit"} ovládací prvky
               </Button>
-            )}
-          </div>
-          <svg
-            ref={svg}
-            className="shirt-art"
-            viewBox={garmentViewBox}
-            aria-label="Editor umístění potisku"
-          >
-            <GarmentLayer color={color?.hexValue} background={background} />
-            {controls && area && (
-              <>
-                <rect className="print-area" {...bounds} />
-                {snap && (
-                  <line
-                    className="print-center"
-                    x1={bounds.x + bounds.width / 2}
-                    x2={bounds.x + bounds.width / 2}
-                    y1={bounds.y}
-                    y2={bounds.y + bounds.height}
+              {controls && (
+                <Button
+                  variant={snap ? "contained" : "outlined"}
+                  aria-pressed={snap}
+                  onClick={() => setSnap((value) => !value)}
+                >
+                  {snap ? "Vypnout" : "Zapnout"} centrování
+                </Button>
+              )}
+            </div>
+            <svg
+              ref={svg}
+              className="shirt-art"
+              viewBox={garmentViewBox}
+              aria-label="Editor umístění potisku"
+            >
+              <GarmentLayer color={color?.hexValue} background={background} />
+              {controls && area && (
+                <>
+                  <rect className="print-area" {...bounds} />
+                  {snap && (
+                    <line
+                      className="print-center"
+                      x1={bounds.x + bounds.width / 2}
+                      x2={bounds.x + bounds.width / 2}
+                      y1={bounds.y}
+                      y2={bounds.y + bounds.height}
+                    />
+                  )}
+                </>
+              )}
+              {area &&
+                placementsOnArea.map((item, index) => (
+                  <image
+                    key={index}
+                    href={new URL(item.upload.url, `${apiBaseUrl}/`).href}
+                    {...placementToBox(item, bounds, item.areaWidthMm, item.areaHeightMm)}
+                    preserveAspectRatio="xMidYMid meet"
                   />
-                )}
-              </>
-            )}
-            {asset && box && (
-              <g>
-                <image
-                  href={new URL(asset.url, `${apiBaseUrl}/`).href}
-                  {...box}
-                  preserveAspectRatio="xMidYMid meet"
-                />
-                {controls && (
-                  <>
-                    <rect
-                      className="design-move"
-                      {...box}
-                      tabIndex={0}
-                      role="button"
-                      aria-label="Posunout potisk. Táhněte nebo použijte šipky."
-                      onPointerDown={(event) => startDrag(event, "move")}
-                      onPointerMove={moveDrag}
-                      onPointerUp={() => {
-                        drag.current = null;
-                      }}
-                      onLostPointerCapture={() => {
-                        drag.current = null;
-                      }}
-                      onKeyDown={(event) => keyMove(event, "move")}
-                    />
-                    <rect
-                      className="design-resize"
-                      x={box.x + box.width - Math.min(22, box.width / 4)}
-                      y={box.y + box.height - Math.min(22, box.height / 4)}
-                      width="44"
-                      height="44"
-                      tabIndex={0}
-                      role="button"
-                      aria-label="Změnit velikost potisku. Táhněte nebo použijte šipky."
-                      onPointerDown={(event) => startDrag(event, "resize")}
-                      onPointerMove={moveDrag}
-                      onPointerUp={() => {
-                        drag.current = null;
-                      }}
-                      onLostPointerCapture={() => {
-                        drag.current = null;
-                      }}
-                      onKeyDown={(event) => keyMove(event, "resize")}
-                    />
-                  </>
-                )}
-              </g>
-            )}
-          </svg>
-          <Typography className="preview-note" variant="caption" color="text.secondary">
-            Oděv je ilustrační. Rozměry a pozice motivu se měří od zvolené tiskové plochy.
-          </Typography>
+                ))}
+              {asset && box && (
+                <g>
+                  <image
+                    href={new URL(asset.url, `${apiBaseUrl}/`).href}
+                    {...box}
+                    preserveAspectRatio="xMidYMid meet"
+                  />
+                  {controls && (
+                    <>
+                      <rect
+                        className="design-move"
+                        {...box}
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Posunout potisk. Táhněte nebo použijte šipky."
+                        onPointerDown={(event) => startDrag(event, "move")}
+                        onPointerMove={moveDrag}
+                        onPointerUp={() => {
+                          drag.current = null;
+                        }}
+                        onLostPointerCapture={() => {
+                          drag.current = null;
+                        }}
+                        onKeyDown={(event) => keyMove(event, "move")}
+                      />
+                      <rect
+                        className="design-resize"
+                        x={box.x + box.width - Math.min(22, box.width / 4)}
+                        y={box.y + box.height - Math.min(22, box.height / 4)}
+                        width="44"
+                        height="44"
+                        tabIndex={0}
+                        role="button"
+                        aria-label="Změnit velikost potisku. Táhněte nebo použijte šipky."
+                        onPointerDown={(event) => startDrag(event, "resize")}
+                        onPointerMove={moveDrag}
+                        onPointerUp={() => {
+                          drag.current = null;
+                        }}
+                        onLostPointerCapture={() => {
+                          drag.current = null;
+                        }}
+                        onKeyDown={(event) => keyMove(event, "resize")}
+                      />
+                    </>
+                  )}
+                </g>
+              )}
+            </svg>
+            <Typography className="preview-note" variant="caption" color="text.secondary">
+              Oděv je ilustrační. Rozměry a pozice motivu se měří od zvolené tiskové plochy.
+            </Typography>
+          </div>
         </div>
         <Stack
           component="form"
@@ -341,27 +371,32 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
           onSubmit={(event) => {
             event.preventDefault();
             if (!validQuantity) return;
-            if (!ready || !asset || !mm || busy) {
+            if (!ready || !allPlacements.length || busy) {
               setError("Nejprve vyberte variantu, tiskovou plochu a nahrajte podklad.");
               return;
             }
-            if (Date.now() - asset.uploadedAt >= 7 * 86400000) {
+            if (allPlacements.some((item) => Date.now() - item.upload.uploadedAt >= 7 * 86400000)) {
               setError("Platnost podkladu vypršela. Nahrajte jej znovu.");
               return;
             }
-            add({
+            const added = add({
               kind: "custom",
-              name: `Vlastní potisk – ${asset.fileName}`,
+              name:
+                allPlacements.length === 1
+                  ? `Vlastní potisk – ${allPlacements[0]!.upload.fileName}`
+                  : `Vlastní potisk – ${allPlacements.length} motivy`,
               productTypeId: type.id,
               cutId: cut.id,
               colorId: color.id,
               size,
               quantity: count,
-              upload: asset,
-              placement: { printAreaId: area.id, ...mm },
-              areaWidthMm: area.widthMm,
-              areaHeightMm: area.heightMm,
+              placements: allPlacements,
             });
+            if (added) {
+              setPlacements([]);
+              setAsset(null);
+              resetPosition();
+            }
           }}
         >
           <Typography component="h3" variant="h6">
@@ -376,6 +411,8 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
             onChange={(event) => {
               setTypeId(event.target.value);
               setAreaId("");
+              setAsset(null);
+              setPlacements([]);
               resetPosition();
             }}
             disabled={!types.length}
@@ -499,7 +536,48 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
                   Odebrat potisk
                 </Button>
               </Box>
+              <Button
+                variant="outlined"
+                disabled={!draftPlacement}
+                onClick={() => {
+                  if (!draftPlacement) return;
+                  setPlacements((current) => [...current, draftPlacement]);
+                  setAsset(null);
+                  resetPosition();
+                  setStatus(
+                    "Potisk byl přidán na oblečení. Vyberte další tiskovou plochu nebo nahrajte další motiv.",
+                  );
+                }}
+              >
+                Přidat další potisk na oblečení
+              </Button>
             </>
+          )}
+          {placements.length > 0 && (
+            <Stack className="custom-placement-list" spacing={1}>
+              <Typography variant="body2">Přidané potisky na tomto oblečení:</Typography>
+              {placements.map((item, index) => {
+                const placementArea = areas.find((candidate) => candidate.id === item.printAreaId);
+                return (
+                  <Box key={`${item.printAreaId}-${index}`} className="custom-placement-row">
+                    <span>
+                      {placementArea?.name ?? "Tisková plocha"} – {item.upload.fileName} (
+                      {item.width} × {item.height} mm)
+                    </span>
+                    <Button
+                      color="error"
+                      size="small"
+                      aria-label={`Odebrat potisk ${item.upload.fileName} z plochy ${placementArea?.name ?? ""}`}
+                      onClick={() =>
+                        setPlacements((current) => current.filter((_, i) => i !== index))
+                      }
+                    >
+                      Odebrat
+                    </Button>
+                  </Box>
+                );
+              })}
+            </Stack>
           )}
           <Typography variant="body2" color="text.secondary" role="status">
             {status}
@@ -540,7 +618,7 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
           <Button
             type="submit"
             variant="contained"
-            disabled={!ready || !asset || !mm || busy || !validQuantity}
+            disabled={!ready || !allPlacements.length || busy || !validQuantity}
           >
             Přidat návrh do košíku
           </Button>

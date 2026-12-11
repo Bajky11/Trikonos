@@ -80,6 +80,7 @@
   gap: 16px;
 }
 .purchase-item-art {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
@@ -87,6 +88,17 @@
   overflow: hidden;
   background: color-mix(in srgb, var(--fir) 9%, var(--paper));
   color: var(--fir);
+}
+.cart-design-count {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--fir);
+  color: var(--paper);
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 .purchase-item-art > svg {
   font-size: 2rem;

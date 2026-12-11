@@ -240,7 +240,7 @@ test("handles upload rejection and expired file tokens without losing the saved 
   await expect(page.getByRole("region", { name: "Vlastní potisk – moje.png" })).toBeVisible();
   await page.evaluate(() => {
     const items = JSON.parse(localStorage.getItem("trikonos-cart-v2")!);
-    items[0].upload.uploadedAt = Date.now() - 8 * 86400000;
+    items[0].placements[0].upload.uploadedAt = Date.now() - 8 * 86400000;
     localStorage.setItem("trikonos-cart-v2", JSON.stringify(items));
   });
   await page.reload();

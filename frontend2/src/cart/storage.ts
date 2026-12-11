@@ -35,6 +35,32 @@ interface LegacyCustomCartItem {
   design?: Design;
 }
 
+export interface CustomUpload {
+  fileToken: string;
+  url: string;
+  fileName: string;
+  mimeType: string;
+  widthPx: number;
+  heightPx: number;
+  uploadedAt: number;
+}
+
+// One design, in one spot, on one print area. A single garment can carry
+// several of these - different areas (front/back/sleeve) and/or several on
+// the same area - the backend already accepted an array of placements per
+// order item; only the cart/editor used to limit it to exactly one.
+export interface CustomPlacement {
+  printAreaId: string;
+  areaWidthMm: number;
+  areaHeightMm: number;
+  upload: CustomUpload;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotationDeg: number;
+}
+
 export interface CustomCartItem {
   kind: "custom";
   name: string;
@@ -43,25 +69,7 @@ export interface CustomCartItem {
   colorId: string;
   size: string;
   quantity: number;
-  upload: {
-    fileToken: string;
-    url: string;
-    fileName: string;
-    mimeType: string;
-    widthPx: number;
-    heightPx: number;
-    uploadedAt: number;
-  };
-  placement: {
-    printAreaId: string;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    rotationDeg: number;
-  };
-  areaWidthMm: number;
-  areaHeightMm: number;
+  placements: CustomPlacement[];
 }
 
 export type CartItem = CatalogCartItem | CustomCartItem | LegacyCustomCartItem;
@@ -94,34 +102,43 @@ export function validCartItem(value: unknown): value is CartItem {
     );
   }
   if (item.kind === "custom") {
-    const upload = item.upload as CustomCartItem["upload"] | undefined;
-    const placement = item.placement as CustomCartItem["placement"] | undefined;
     const integer = (value: unknown, min: number): value is number =>
       typeof value === "number" && Number.isSafeInteger(value) && value >= min;
+    const placements = item.placements as CustomCartItem["placements"] | undefined;
     return (
-      [item.productTypeId, item.cutId, item.colorId, placement?.printAreaId].every(
+      [item.productTypeId, item.cutId, item.colorId].every(
         (id) => typeof id === "string" && uuid.test(id),
       ) &&
-      !!upload &&
-      typeof upload.fileToken === "string" &&
-      !!upload.fileToken &&
-      typeof upload.url === "string" &&
-      !/^(data|blob):/i.test(upload.url) &&
-      typeof upload.fileName === "string" &&
-      ["image/png", "image/jpeg"].includes(upload.mimeType) &&
-      integer(upload.widthPx, 1) &&
-      integer(upload.heightPx, 1) &&
-      integer(upload.uploadedAt, 1) &&
-      !!placement &&
-      integer(placement.x, 0) &&
-      integer(placement.y, 0) &&
-      integer(placement.width, 1) &&
-      integer(placement.height, 1) &&
-      placement.rotationDeg === 0 &&
-      integer(item.areaWidthMm, 1) &&
-      integer(item.areaHeightMm, 1) &&
-      placement.x + placement.width <= item.areaWidthMm &&
-      placement.y + placement.height <= item.areaHeightMm
+      Array.isArray(placements) &&
+      placements.length >= 1 &&
+      placements.length <= 20 &&
+      placements.every((placement) => {
+        const upload = placement?.upload;
+        return (
+          !!placement &&
+          typeof placement.printAreaId === "string" &&
+          uuid.test(placement.printAreaId) &&
+          !!upload &&
+          typeof upload.fileToken === "string" &&
+          !!upload.fileToken &&
+          typeof upload.url === "string" &&
+          !/^(data|blob):/i.test(upload.url) &&
+          typeof upload.fileName === "string" &&
+          ["image/png", "image/jpeg"].includes(upload.mimeType) &&
+          integer(upload.widthPx, 1) &&
+          integer(upload.heightPx, 1) &&
+          integer(upload.uploadedAt, 1) &&
+          integer(placement.x, 0) &&
+          integer(placement.y, 0) &&
+          integer(placement.width, 1) &&
+          integer(placement.height, 1) &&
+          placement.rotationDeg === 0 &&
+          integer(placement.areaWidthMm, 1) &&
+          integer(placement.areaHeightMm, 1) &&
+          placement.x + placement.width <= placement.areaWidthMm &&
+          placement.y + placement.height <= placement.areaHeightMm
+        );
+      })
     );
   }
   if (item.kind !== undefined) return false;

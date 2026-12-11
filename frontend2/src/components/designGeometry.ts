@@ -90,3 +90,19 @@ export function placementInMm(box: DesignBox, area: DesignBox, widthMm: number, 
     rotationDeg: 0,
   };
 }
+
+// Inverse of placementInMm: redraws an already-saved placement (stored in mm,
+// relative to its own print area) back onto the current preview canvas.
+export function placementToBox(
+  mm: { x: number; y: number; width: number; height: number },
+  area: DesignBox,
+  widthMm: number,
+  heightMm: number,
+): DesignBox {
+  return {
+    x: area.x + (mm.x / widthMm) * area.width,
+    y: area.y + (mm.y / heightMm) * area.height,
+    width: (mm.width / widthMm) * area.width,
+    height: (mm.height / heightMm) * area.height,
+  };
+}

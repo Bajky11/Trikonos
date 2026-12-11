@@ -11,14 +11,26 @@ export function validationLines(items: CartItem[]) {
   return items.flatMap((item, index) => {
     if (item.kind !== "catalog" && item.kind !== "custom") return [];
     const size = Object.values(SizeEnum).find((value) => value === item.size);
-    const expired = item.kind === "custom" && Date.now() - item.upload.uploadedAt >= 7 * 86400000;
+    const expired =
+      item.kind === "custom" &&
+      item.placements.some((placement) => Date.now() - placement.upload.uploadedAt >= 7 * 86400000);
     const input: OrderItemInput | null =
       size && !expired
         ? {
             isCustom: item.kind === "custom",
             ...(item.kind === "catalog"
               ? { motifId: item.motifId }
-              : { placements: [{ ...item.placement, fileToken: item.upload.fileToken }] }),
+              : {
+                  placements: item.placements.map((placement) => ({
+                    printAreaId: placement.printAreaId,
+                    x: placement.x,
+                    y: placement.y,
+                    width: placement.width,
+                    height: placement.height,
+                    rotationDeg: placement.rotationDeg,
+                    fileToken: placement.upload.fileToken,
+                  })),
+                }),
             productTypeId: item.productTypeId,
             cutId: item.cutId,
             colorId: item.colorId,

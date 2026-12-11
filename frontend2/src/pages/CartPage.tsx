@@ -165,11 +165,16 @@ export function CartPage() {
                   >
                     <div className="purchase-item-art">
                       {item.kind === "custom" ? (
-                        <ProductArt
-                          src={item.upload.url}
-                          name={item.upload.fileName}
-                          className="cart-design"
-                        />
+                        <>
+                          <ProductArt
+                            src={item.placements[0]!.upload.url}
+                            name={item.placements[0]!.upload.fileName}
+                            className="cart-design"
+                          />
+                          {item.placements.length > 1 && (
+                            <span className="cart-design-count">+{item.placements.length - 1}</span>
+                          )}
+                        </>
                       ) : catalog &&
                         typeof item.previewUrl === "string" &&
                         /^(https?:\/\/|\/(?!\/))/i.test(item.previewUrl) ? (
@@ -258,11 +263,22 @@ export function CartPage() {
                             {color ?? "Barva není v aktuální nabídce"} · {item.size}
                           </p>
                           <details className="print-details">
-                            <summary>Parametry potisku</summary>
-                            <p>
-                              Umístění: {item.placement.width} × {item.placement.height} mm, pozice{" "}
-                              {item.placement.x} × {item.placement.y} mm.
-                            </p>
+                            <summary>
+                              Parametry potisku
+                              {item.placements.length > 1 && ` (${item.placements.length})`}
+                            </summary>
+                            {item.placements.map((placement, i) => {
+                              const areaName = options.data?.productTypes
+                                .find((pt) => pt.id === item.productTypeId)
+                                ?.printAreas.find((pa) => pa.id === placement.printAreaId)?.name;
+                              return (
+                                <p key={i}>
+                                  {areaName ?? "Tisková plocha"} – {placement.upload.fileName}:{" "}
+                                  {placement.width} × {placement.height} mm, pozice {placement.x} ×{" "}
+                                  {placement.y} mm.
+                                </p>
+                              );
+                            })}
                           </details>
                           {lines.find((line) => line.index === index)?.localError && (
                             <p role="alert">
