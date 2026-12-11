@@ -21,5 +21,5 @@ router.register('print-areas', AdminPrintAreaViewSet, basename='admin-print-area
 
 urlpatterns = [
     path('garment-offer', AdminGarmentOfferView.as_view(), name='admin-garment-offer'),
-    path('garment-mockups/<uuid:product_type_id>/<uuid:cut_id>', AdminGarmentMockupView.as_view()),
+    path('garment-mockups/<uuid:product_type_id>', AdminGarmentMockupView.as_view()),
 ] + router.urls

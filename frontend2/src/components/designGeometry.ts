@@ -5,6 +5,13 @@ export interface DesignBox {
   height: number;
 }
 export const printArea = { x: 330, y: 330, width: 470, height: 650 };
+// The garment mockup image (garmentViewBox, 1131x1390px) is treated as a
+// fixed-size canvas depicting a garment roughly this wide in real life -
+// gives every product type the same px-per-mm ratio for explicitly
+// positioned print areas (GarmentMockupPositioner), independent of each
+// area's own width/height.
+const CANVAS_WIDTH_MM = 600;
+const canvasScale = 1131 / CANVAS_WIDTH_MM;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 export function fitDesign(width: number, height: number, area = printArea): DesignBox {
   const scale = Math.min((area.width * 340) / 470 / width, (area.height * 470) / 650 / height);
@@ -47,7 +54,21 @@ export function previewScale(areas: { widthMm: number; heightMm: number }[]): nu
   );
 }
 
-export function previewArea(widthMm: number, heightMm: number, scale: number): DesignBox {
+export function previewArea(
+  widthMm: number,
+  heightMm: number,
+  scale: number,
+  xMm?: number | null,
+  yMm?: number | null,
+): DesignBox {
+  if (xMm != null && yMm != null) {
+    return {
+      x: xMm * canvasScale,
+      y: yMm * canvasScale,
+      width: widthMm * canvasScale,
+      height: heightMm * canvasScale,
+    };
+  }
   const width = widthMm * scale,
     height = heightMm * scale;
   return {

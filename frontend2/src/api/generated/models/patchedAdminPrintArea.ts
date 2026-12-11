@@ -19,6 +19,18 @@ export interface PatchedAdminPrintArea {
    */
   heightMm?: number;
   /**
+   * @minimum -2147483648
+   * @maximum 2147483647
+   * @nullable
+   */
+  xMm?: number | null;
+  /**
+   * @minimum -2147483648
+   * @maximum 2147483647
+   * @nullable
+   */
+  yMm?: number | null;
+  /**
    * @minimum 0
    * @maximum 2147483647
    */

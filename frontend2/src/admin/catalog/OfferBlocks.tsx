@@ -4,7 +4,6 @@ import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import { SizeEnum } from "../../api/generated/models";
 import type { MotifVariantRef, SizeEnum as Size } from "../../api/generated/models";
-import { GarmentMockupField } from "./GarmentMockupField";
 import type { useVariantLookups } from "./api";
 
 export type Lookups = NonNullable<ReturnType<typeof useVariantLookups>["data"]>;
@@ -359,13 +358,6 @@ export function OfferBlocks({
                     </Button>
                   </div>
                 )}
-                <GarmentMockupField
-                  key={garmentKey(block)}
-                  productTypeId={block.productTypeId}
-                  cutId={block.cutId}
-                  disabled={disabled}
-                  url={lookups.mockups.find((item) => garmentKey(item) === garmentKey(block))?.url}
-                />
                 <footer className="garment-card-summary">
                   <p>
                     {block.colors.length}{" "}

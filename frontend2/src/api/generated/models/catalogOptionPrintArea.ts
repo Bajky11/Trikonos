@@ -7,4 +7,8 @@ export interface CatalogOptionPrintArea {
   name: string;
   widthMm: number;
   heightMm: number;
+  /** @nullable */
+  xMm?: number | null;
+  /** @nullable */
+  yMm?: number | null;
 }

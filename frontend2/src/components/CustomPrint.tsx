@@ -16,14 +16,14 @@ import {
 } from "@mui/material";
 import Close from "@mui/icons-material/Close";
 import UploadOutlined from "@mui/icons-material/UploadOutlined";
-import { uploadsDesignsCreate } from "../api/generated/api";
+import { uploadsDesignsCreate, useMotifsList } from "../api/generated/api";
 import type { CatalogOptionsResponse } from "../api/generated/models";
 import { ApiError, apiBaseUrl } from "../api/http";
 import { withCsrf } from "../auth/csrf";
-import { designs } from "../data/catalog";
+import { findGarmentMockup } from "../data/catalog";
 import type { CustomCartItem } from "../cart/storage";
 import { useShop } from "./ShopContext";
-import { VariantChoice } from "./Products";
+import { CatalogFeedback, VariantChoice } from "./Products";
 import { GarmentLayer, garmentViewBox } from "./GarmentPreview";
 import {
   fitDesign,
@@ -41,6 +41,14 @@ type Asset = CustomCartItem["upload"];
 
 export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
   const { add } = useShop();
+  const motifs = useMotifsList({ pageSize: 24 });
+  const galleryItems = (motifs.data?.results ?? [])
+    .filter((motif) => motif.mainImage)
+    .map((motif) => ({
+      id: motif.id,
+      name: motif.name,
+      src: new URL(motif.mainImage!, `${apiBaseUrl}/`).href,
+    }));
   const types = options.productTypes
     .map((type) => ({
       ...type,
@@ -82,17 +90,21 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
     forCut.some((variant) => variant.colorId === color.id),
   );
   const color = colors.find((color) => color.id === colorId) ?? colors[0];
-  const background = options.garmentMockups?.find(
-    (item) => item.productTypeId === type?.id && item.cutId === cut?.id,
-  )?.url;
   const sizes = options.sizes.filter((size) =>
     forCut.some((variant) => variant.colorId === color?.id && variant.size === size.value),
   );
   const size = sizes.find((size) => size.value === sizeValue)?.value ?? sizes[0]?.value;
   const areas = type?.printAreas ?? [];
   const area = areas.find((area) => area.id === areaId) ?? areas[0];
+  const background = findGarmentMockup(options.garmentMockups, type?.id, cut?.id, area?.id);
   const scale = previewScale(types.flatMap((type) => type.printAreas));
-  const bounds = previewArea(area?.widthMm ?? 300, area?.heightMm ?? 400, scale);
+  const bounds = previewArea(
+    area?.widthMm ?? 300,
+    area?.heightMm ?? 400,
+    scale,
+    area?.xMm,
+    area?.yMm,
+  );
   const areaKey = `${type?.id}:${area?.id}:${area?.widthMm}:${area?.heightMm}:${scale}`;
   const box =
     asset && area
@@ -546,10 +558,14 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
           </IconButton>
         </DialogTitle>
         <DialogContent>
+          <CatalogFeedback query={motifs} label="Potisky" />
+          {motifs.isSuccess && !galleryItems.length && (
+            <p role="status">Zatím zde nejsou žádné motivy.</p>
+          )}
           <div className="design-grid">
-            {designs.map((item) => (
+            {galleryItems.map((item) => (
               <button
-                key={item.src}
+                key={item.id}
                 disabled={busy}
                 aria-label={item.name}
                 onClick={() => {
@@ -563,9 +579,12 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
                   void fetch(item.src, { signal: abort.signal })
                     .then(async (response) => {
                       if (!response.ok) throw new Error("Image fetch failed");
-                      return new File([await response.blob()], `${item.name}.png`, {
-                        type: "image/png",
-                      });
+                      const blob = await response.blob();
+                      const type = ["image/png", "image/jpeg"].includes(blob.type)
+                        ? blob.type
+                        : "image/png";
+                      const ext = type === "image/jpeg" ? "jpg" : "png";
+                      return new File([blob], `${item.name}.${ext}`, { type });
                     })
                     .then(async (file) => {
                       if (request === sequence.current) {

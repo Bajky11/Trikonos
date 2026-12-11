@@ -4,6 +4,9 @@
 
 export interface GarmentMockup {
   productTypeId: string;
-  cutId: string;
+  /** @nullable */
+  cutId?: string | null;
+  /** @nullable */
+  printAreaId?: string | null;
   url: string;
 }

@@ -223,8 +223,15 @@ class CatalogOptionsView(APIView):
         return Response({
             'garment_variants': list(offered_garments().order_by(*VARIANT_FIELDS).values(*VARIANT_FIELDS)),
             'garment_mockups': [
-                {'product_type_id': item.product_type_id, 'cut_id': item.cut_id, 'url': item.image.url}
-                for item in GarmentMockup.objects.filter(product_type__is_active=True, cut__is_active=True)
+                {
+                    'product_type_id': item.product_type_id,
+                    'cut_id': item.cut_id,
+                    'print_area_id': item.print_area_id,
+                    'url': item.image.url,
+                }
+                for item in GarmentMockup.objects.filter(
+                    Q(cut__isnull=True) | Q(cut__is_active=True), product_type__is_active=True,
+                )
             ],
             'product_types': [
                 {
@@ -237,6 +244,8 @@ class CatalogOptionsView(APIView):
                             'name': area.name,
                             'width_mm': area.width_mm,
                             'height_mm': area.height_mm,
+                            'x_mm': area.x_mm,
+                            'y_mm': area.y_mm,
                         }
                         for area in product_type.print_areas.all()
                     ],

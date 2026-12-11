@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Accordion, AccordionDetails, AccordionSummary, Button } from "@mui/material";
 import ExpandMore from "@mui/icons-material/ExpandMore";
-import { money } from "../data/catalog";
+import { findGarmentMockup, money } from "../data/catalog";
 import type { CatalogOptionsResponse, MotifDetail } from "../api/generated/models";
 import {
   useCatalogOptionsRetrieve,
@@ -98,9 +98,7 @@ function ProductDetail({
     ...preferredPhotos,
     ...product.images.filter((photo) => !preferred.has(photo)),
   ];
-  const background = options.garmentMockups?.find(
-    (item) => item.productTypeId === productType?.id && item.cutId === cutId,
-  )?.url;
+  const background = findGarmentMockup(options.garmentMockups, productType?.id, cutId);
   const previewLabel = `Ilustrační náhled – ${product.name}${selectedColor ? `, ${selectedColor.name}` : ""}`;
   const activeImage = Math.min(image, slides.length - 1);
   return (

@@ -8,7 +8,7 @@ import {
 } from "../../api/generated/api";
 import type { AdminOrderDetail, AdminOrderItem, AdminPlacement } from "../../api/generated/models";
 import { apiBaseUrl } from "../../api/http";
-import { money } from "../../data/catalog";
+import { findGarmentMockup, money } from "../../data/catalog";
 import { formText, parsePrice } from "../catalog/forms";
 import { GarmentLayer, garmentViewBox } from "../../components/GarmentPreview";
 import { previewArea, previewScale } from "../../components/designGeometry";
@@ -34,9 +34,9 @@ function PlacementPreview({
   placement: AdminPlacement;
   background?: string;
 }) {
-  const { widthMm, heightMm } = placement.printArea;
+  const { widthMm, heightMm, xMm, yMm } = placement.printArea;
   const scale = previewScale([{ widthMm, heightMm }]);
-  const area = previewArea(widthMm, heightMm, scale);
+  const area = previewArea(widthMm, heightMm, scale, xMm, yMm);
   const design = {
     x: area.x + ((placement.x ?? 0) / widthMm) * area.width,
     y: area.y + ((placement.y ?? 0) / heightMm) * area.height,
@@ -73,9 +73,8 @@ function Item({
     item.unitPrice == null || item.quantity == null ? null : item.unitPrice * item.quantity,
   );
   const options = useCatalogOptionsRetrieve();
-  const background = options.data?.garmentMockups?.find(
-    (mockup) => mockup.productTypeId === item.productType.id && mockup.cutId === item.cut.id,
-  )?.url;
+  const backgroundFor = (printAreaId: string) =>
+    findGarmentMockup(options.data?.garmentMockups, item.productType.id, item.cut.id, printAreaId);
   return (
     <section className="order-item" aria-label={item.itemLabel}>
       <div className="order-item-heading">
@@ -101,7 +100,11 @@ function Item({
         <div className="order-item-media">
           {item.placements.map((placement) => (
             <div key={placement.id} className="order-placement-thumb">
-              <PlacementPreview item={item} placement={placement} background={background} />
+              <PlacementPreview
+                item={item}
+                placement={placement}
+                background={backgroundFor(placement.printArea.id)}
+              />
               <p className="data-table-secondary">
                 {placement.printArea.name} · {placement.width} × {placement.height} mm
               </p>

@@ -10,20 +10,23 @@ import { catalogError } from "./forms";
 export function GarmentMockupField({
   productTypeId,
   cutId,
+  printAreaId,
   url,
   disabled,
 }: {
   productTypeId: string;
-  cutId: string;
+  cutId?: string;
+  printAreaId?: string;
   url?: string;
   disabled: boolean;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const { enqueueSnackbar } = useSnackbar();
+  const params = { ...(cutId ? { cutId } : {}), ...(printAreaId ? { printAreaId } : {}) };
   const write = useCatalogMutation("garment-mockups", (file: File | null) =>
     file
-      ? adminGarmentMockupUpdate(productTypeId, cutId, { file })
-      : adminGarmentMockupDestroy(productTypeId, cutId),
+      ? adminGarmentMockupUpdate(productTypeId, { file }, params)
+      : adminGarmentMockupDestroy(productTypeId, params),
   );
   const locked = disabled || write.isPending;
   const save = async (file: File | null) => {

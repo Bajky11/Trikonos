@@ -32,6 +32,8 @@ import type {
   AdminCut,
   AdminCutsListParams,
   AdminDashboardResponse,
+  AdminGarmentMockupDestroyParams,
+  AdminGarmentMockupUpdateParams,
   AdminMotifDetail,
   AdminMotifWrite,
   AdminMotifsListParams,
@@ -3595,20 +3597,35 @@ export function useAdminDashboardRetrieve<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getAdminGarmentMockupUpdateUrl = (productTypeId: string, cutId: string) => {
-  return `/api/v1/admin/garment-mockups/${productTypeId}/${cutId}`;
+export const getAdminGarmentMockupUpdateUrl = (
+  productTypeId: string,
+  params?: AdminGarmentMockupUpdateParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/garment-mockups/${productTypeId}?${stringifiedParams}`
+    : `/api/v1/admin/garment-mockups/${productTypeId}`;
 };
 
 export const adminGarmentMockupUpdate = async (
   productTypeId: string,
-  cutId: string,
   mockupUpload: MockupUpload,
+  params?: AdminGarmentMockupUpdateParams,
   options?: Parameters<typeof apiFetch>[1],
 ): Promise<void> => {
   const formData = new FormData();
   formData.append(`file`, mockupUpload.file);
 
-  return apiFetch<void>(getAdminGarmentMockupUpdateUrl(productTypeId, cutId), {
+  return apiFetch<void>(getAdminGarmentMockupUpdateUrl(productTypeId, params), {
     ...options,
     method: "PUT",
     body: formData,
@@ -3645,9 +3662,9 @@ export const getAdminGarmentMockupUpdateMutationOptions = <
     Awaited<ReturnType<typeof adminGarmentMockupUpdate>>,
     AdminGarmentMockupUpdateMutationVariables
   > = (props) => {
-    const { productTypeId, cutId, data } = props ?? {};
+    const { productTypeId, data, params } = props ?? {};
 
-    return adminGarmentMockupUpdate(productTypeId, cutId, data, requestOptions);
+    return adminGarmentMockupUpdate(productTypeId, data, params, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -3660,8 +3677,8 @@ export type AdminGarmentMockupUpdateMutationBody = MockupUpload;
 export type AdminGarmentMockupUpdateMutationError = ErrorType<unknown>;
 export type AdminGarmentMockupUpdateMutationVariables = {
   productTypeId: string;
-  cutId: string;
   data: MockupUpload;
+  params?: AdminGarmentMockupUpdateParams;
 };
 
 export const useAdminGarmentMockupUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
@@ -3684,16 +3701,31 @@ export const useAdminGarmentMockupUpdate = <TError = ErrorType<unknown>, TContex
   return useMutation(getAdminGarmentMockupUpdateMutationOptions(options), queryClient);
 };
 
-export const getAdminGarmentMockupDestroyUrl = (productTypeId: string, cutId: string) => {
-  return `/api/v1/admin/garment-mockups/${productTypeId}/${cutId}`;
+export const getAdminGarmentMockupDestroyUrl = (
+  productTypeId: string,
+  params?: AdminGarmentMockupDestroyParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/garment-mockups/${productTypeId}?${stringifiedParams}`
+    : `/api/v1/admin/garment-mockups/${productTypeId}`;
 };
 
 export const adminGarmentMockupDestroy = async (
   productTypeId: string,
-  cutId: string,
+  params?: AdminGarmentMockupDestroyParams,
   options?: Parameters<typeof apiFetch>[1],
 ): Promise<void> => {
-  return apiFetch<void>(getAdminGarmentMockupDestroyUrl(productTypeId, cutId), {
+  return apiFetch<void>(getAdminGarmentMockupDestroyUrl(productTypeId, params), {
     ...options,
     method: "DELETE",
   });
@@ -3729,9 +3761,9 @@ export const getAdminGarmentMockupDestroyMutationOptions = <
     Awaited<ReturnType<typeof adminGarmentMockupDestroy>>,
     AdminGarmentMockupDestroyMutationVariables
   > = (props) => {
-    const { productTypeId, cutId } = props ?? {};
+    const { productTypeId, params } = props ?? {};
 
-    return adminGarmentMockupDestroy(productTypeId, cutId, requestOptions);
+    return adminGarmentMockupDestroy(productTypeId, params, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -3742,7 +3774,10 @@ export type AdminGarmentMockupDestroyMutationResult = NonNullable<
 >;
 
 export type AdminGarmentMockupDestroyMutationError = ErrorType<unknown>;
-export type AdminGarmentMockupDestroyMutationVariables = { productTypeId: string; cutId: string };
+export type AdminGarmentMockupDestroyMutationVariables = {
+  productTypeId: string;
+  params?: AdminGarmentMockupDestroyParams;
+};
 
 export const useAdminGarmentMockupDestroy = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {

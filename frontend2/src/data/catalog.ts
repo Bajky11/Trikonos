@@ -49,3 +49,30 @@ export const designs = [
 ].map((file, i) => ({ src: `/assets/designs/${file}`, name: `Motiv ${i + 1}` }));
 
 export const money = (amount: number) => `${amount.toLocaleString("cs-CZ")} Kč`;
+
+type Mockup = {
+  productTypeId: string;
+  cutId?: string | null;
+  printAreaId?: string | null;
+  url: string;
+};
+// A mockup with cutId/printAreaId unset applies to every cut/side of that
+// product type until a more specific row exists - prefer the exact match,
+// then relax one axis at a time down to the fully generic mockup.
+export function findGarmentMockup(
+  mockups: readonly Mockup[] | undefined,
+  productTypeId: string | undefined,
+  cutId: string | undefined,
+  printAreaId?: string,
+) {
+  const forType = (mockups ?? []).filter((item) => item.productTypeId === productTypeId);
+  const matches = (item: Mockup, cut: boolean, area: boolean) =>
+    (cut ? item.cutId === cutId : !item.cutId) &&
+    (area ? item.printAreaId === printAreaId : !item.printAreaId);
+  return (
+    forType.find((item) => matches(item, true, true)) ??
+    forType.find((item) => matches(item, true, false)) ??
+    forType.find((item) => matches(item, false, true)) ??
+    forType.find((item) => matches(item, false, false))
+  )?.url;
+}

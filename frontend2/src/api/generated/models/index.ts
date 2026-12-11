@@ -19,6 +19,8 @@ export * from "./adminCut.ts";
 export * from "./adminCutsListParams.ts";
 export * from "./adminDashboardRecentOrder.ts";
 export * from "./adminDashboardResponse.ts";
+export * from "./adminGarmentMockupDestroyParams.ts";
+export * from "./adminGarmentMockupUpdateParams.ts";
 export * from "./adminMotifCategoryRef.ts";
 export * from "./adminMotifDetail.ts";
 export * from "./adminMotifImage.ts";

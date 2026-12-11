@@ -51,7 +51,7 @@ class ColorRefSerializer(serializers.ModelSerializer):
 class PrintAreaRefSerializer(serializers.ModelSerializer):
     class Meta:
         model = PrintArea
-        fields = ['id', 'name', 'width_mm', 'height_mm']
+        fields = ['id', 'name', 'width_mm', 'height_mm', 'x_mm', 'y_mm']
 
 
 class AdminPlacementSerializer(serializers.ModelSerializer):

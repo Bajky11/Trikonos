@@ -16,6 +16,12 @@ class PrintArea(SimpleLookup):
     product_type = models.ForeignKey(ProductType, on_delete=models.CASCADE, related_name='print_areas')
     width_mm = models.PositiveIntegerField(help_text='Print area size, used by both the editor and the printer')
     height_mm = models.PositiveIntegerField()
+    # Top-left corner of this area on the garment mockup image, in the same
+    # mm unit as width/height - null until an admin positions it visually
+    # (GarmentMockupPositioner), so the editor keeps its old auto-centered
+    # placement as a fallback (see previewArea on the frontend).
+    x_mm = models.IntegerField(null=True, blank=True)
+    y_mm = models.IntegerField(null=True, blank=True)
 
     class Meta(SimpleLookup.Meta):
         db_table = 'print_areas'

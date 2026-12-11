@@ -37,7 +37,7 @@ def test_design_upload_and_removal(admin_api, motif, settings, tmp_path, django_
 
 def test_garment_mockup_and_scoped_photo(admin_api, motif, product_type, cut, color, settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
-    path = f'/api/v1/admin/garment-mockups/{product_type.pk}/{cut.pk}'
+    path = f'/api/v1/admin/garment-mockups/{product_type.pk}?cutId={cut.pk}'
     assert APIClient().put(path, {'file': png()}, format='multipart').status_code in (401, 403)
     assert admin_api.put(path, {'file': png()}, format='multipart').status_code == 204
     public = APIClient()
@@ -45,6 +45,7 @@ def test_garment_mockup_and_scoped_photo(admin_api, motif, product_type, cut, co
     mockup, = public.get(options).json()['garmentMockups']
     assert mockup['productTypeId'] == str(product_type.pk)
     assert mockup['cutId'] == str(cut.pk)
+    assert mockup['printAreaId'] is None
     assert '/garment-mockups/' in mockup['url']
     assert admin_api.delete(path).status_code == 204
     assert not public.get(options).json()['garmentMockups']
@@ -57,3 +58,55 @@ def test_garment_mockup_and_scoped_photo(admin_api, motif, product_type, cut, co
     assert response.status_code == 201, response.json()
     photo, = public.get(f'/api/v1/motifs/{motif.slug}').json()['images']
     assert (photo['productTypeId'], photo['cutId'], photo['colorId']) == tuple(map(str, (product_type.pk, cut.pk, color.pk)))
+
+
+def test_garment_mockup_per_print_area_falls_back_to_generic(admin_api, product_type, cut, print_area, settings, tmp_path):
+    """A side-specific mockup coexists with the generic one - the generic
+    stays available for any side that doesn't have its own yet.
+    """
+    settings.MEDIA_ROOT = tmp_path
+    generic = f'/api/v1/admin/garment-mockups/{product_type.pk}?cutId={cut.pk}'
+    scoped = f'{generic}&printAreaId={print_area.pk}'
+    assert admin_api.put(generic, {'file': png()}, format='multipart').status_code == 204
+    assert admin_api.put(scoped, {'file': png()}, format='multipart').status_code == 204
+
+    public = APIClient()
+    mockups = public.get('/api/v1/catalog/options').json()['garmentMockups']
+    assert len(mockups) == 2
+    by_area = {item['printAreaId']: item for item in mockups}
+    assert set(by_area) == {None, str(print_area.pk)}
+
+    assert admin_api.delete(scoped).status_code == 204
+    remaining, = public.get('/api/v1/catalog/options').json()['garmentMockups']
+    assert remaining['printAreaId'] is None
+
+    assert admin_api.delete(generic).status_code == 204
+    assert not public.get('/api/v1/catalog/options').json()['garmentMockups']
+
+
+def test_garment_mockup_shared_across_all_cuts_unless_overridden(admin_api, product_type, cut, settings, tmp_path):
+    """Uploading without `cutId` makes one mockup apply to every cut of this
+    product type; a cut-specific upload overrides just that cut.
+    """
+    settings.MEDIA_ROOT = tmp_path
+    from .models import Cut
+    other_cut = Cut.objects.create(name='Dámské')
+    shared = f'/api/v1/admin/garment-mockups/{product_type.pk}'
+    scoped = f'{shared}?cutId={cut.pk}'
+    assert admin_api.put(shared, {'file': png()}, format='multipart').status_code == 204
+    assert admin_api.put(scoped, {'file': png()}, format='multipart').status_code == 204
+
+    public = APIClient()
+    mockups = public.get('/api/v1/catalog/options').json()['garmentMockups']
+    assert len(mockups) == 2
+    by_cut = {item['cutId']: item for item in mockups}
+    assert set(by_cut) == {None, str(cut.pk)}
+    # The other cut (Dámské) still only has the shared/generic mockup available.
+    assert other_cut.pk not in by_cut
+
+    assert admin_api.delete(scoped).status_code == 204
+    remaining, = public.get('/api/v1/catalog/options').json()['garmentMockups']
+    assert remaining['cutId'] is None
+
+    assert admin_api.delete(shared).status_code == 204
+    assert not public.get('/api/v1/catalog/options').json()['garmentMockups']

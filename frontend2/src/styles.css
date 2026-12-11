@@ -1379,6 +1379,17 @@
 .garment-mockup-footer > p {
   margin: 0;
 }
+.product-type-mockups {
+  display: grid;
+  gap: 16px;
+}
+.product-type-mockup-list {
+  display: grid;
+  gap: 20px;
+}
+.product-type-mockup-list h4 {
+  margin: 0 0 8px;
+}
 .motif-garments:not(:empty) {
   border: 1px solid #ddd;
   border-radius: 10px;
@@ -1929,6 +1940,39 @@
   vector-effect: non-scaling-stroke;
   cursor: nwse-resize;
   touch-action: none;
+}
+.print-area-positioner {
+  display: grid;
+  gap: 12px;
+}
+.print-area-canvas {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  margin: 0 auto;
+  background: white;
+}
+.print-area-box {
+  fill: color-mix(in srgb, var(--fir) 8%, transparent);
+  stroke: var(--fir);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  cursor: grab;
+  touch-action: none;
+}
+.print-area-resize {
+  fill: var(--fir);
+  stroke: white;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.print-area-dimensions {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
 }
 .custom-panel {
   min-width: 0;

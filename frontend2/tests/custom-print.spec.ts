@@ -42,6 +42,19 @@ async function mockCustomOptions(page: Page) {
   await page.route("**/media/designs/*.png", (route) =>
     route.fulfill({ body: png, contentType: "image/png" }),
   );
+  // The "Naše potisky" gallery only lists motifs that already have a main
+  // image; the shared `motifs` fixture leaves that null, so give this test
+  // its own copy with one set.
+  await page.route(/\/api\/v1\/motifs(?:\?.*)?$/, (route) =>
+    route.fulfill({
+      json: {
+        count: motifs.length,
+        next: null,
+        previous: null,
+        results: motifs.map((motif) => ({ ...motif, mainImage: "/media/designs/test.png" })),
+      },
+    }),
+  );
 }
 function uploadResponse(sequence = 1) {
   return {

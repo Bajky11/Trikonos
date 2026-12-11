@@ -86,6 +86,8 @@ class CatalogOptionPrintAreaSerializer(serializers.Serializer):
     name = serializers.CharField()
     width_mm = serializers.IntegerField()
     height_mm = serializers.IntegerField()
+    x_mm = serializers.IntegerField(required=False, allow_null=True)
+    y_mm = serializers.IntegerField(required=False, allow_null=True)
 
 
 class CatalogOptionProductTypeSerializer(serializers.Serializer):
@@ -119,7 +121,8 @@ class CatalogOptionCarrierSerializer(serializers.Serializer):
 
 class GarmentMockupSerializer(serializers.Serializer):
     product_type_id = serializers.UUIDField()
-    cut_id = serializers.UUIDField()
+    cut_id = serializers.UUIDField(required=False, allow_null=True)
+    print_area_id = serializers.UUIDField(required=False, allow_null=True)
     url = serializers.CharField()
 
 

@@ -30,6 +30,9 @@ import { catalogError } from "../catalog/forms";
 import { deleteWarning, lookupApis, lookupTitles, useProductTypes } from "./api";
 import type { LookupItem, LookupKind } from "./api";
 import { LookupForm } from "./LookupForm";
+import { ProductTypeMockups } from "../catalog/ProductTypeMockups";
+import { PrintAreaPositioner } from "../catalog/PrintAreaPositioner";
+import type { AdminPrintArea, AdminProductType } from "../../api/generated/models";
 
 function LookupTable({ kind, search }: { kind: LookupKind; search: string }) {
   const [q, setQ] = useState(search.trim());
@@ -39,6 +42,8 @@ function LookupTable({ kind, search }: { kind: LookupKind; search: string }) {
   const types = useProductTypes(kind === "print-areas");
   const [editing, setEditing] = useState<{ item?: LookupItem } | null>(null);
   const [deleting, setDeleting] = useState<LookupItem | null>(null);
+  const [mockupsFor, setMockupsFor] = useState<AdminProductType | null>(null);
+  const [positionFor, setPositionFor] = useState<AdminPrintArea | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [dragged, setDragged] = useState<string | null>(null);
@@ -371,6 +376,22 @@ function LookupTable({ kind, search }: { kind: LookupKind; search: string }) {
                   </TableCell>
                   <TableCell align="right">
                     <div className="dictionary-actions">
+                      {kind === "product-types" && (
+                        <Button
+                          aria-label={`Podklady náhledu: ${item.name}`}
+                          onClick={() => setMockupsFor(item as AdminProductType)}
+                        >
+                          Podklady
+                        </Button>
+                      )}
+                      {kind === "print-areas" && (
+                        <Button
+                          aria-label={`Poloha: ${item.name}`}
+                          onClick={() => setPositionFor(item as AdminPrintArea)}
+                        >
+                          Poloha
+                        </Button>
+                      )}
                       <Button
                         aria-label={`Upravit: ${item.name}`}
                         onClick={() => {
@@ -459,6 +480,34 @@ function LookupTable({ kind, search }: { kind: LookupKind; search: string }) {
           >
             Smazat
           </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={mockupsFor !== null}
+        onClose={() => setMockupsFor(null)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>Podklady náhledu: {mockupsFor?.name}</DialogTitle>
+        <DialogContent>
+          {mockupsFor && <ProductTypeMockups productType={mockupsFor} />}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setMockupsFor(null)}>Zavřít</Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={positionFor !== null}
+        onClose={() => setPositionFor(null)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>Poloha tiskové plochy: {positionFor?.name}</DialogTitle>
+        <DialogContent>
+          {positionFor && <PrintAreaPositioner printArea={positionFor} />}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPositionFor(null)}>Zavřít</Button>
         </DialogActions>
       </Dialog>
     </>

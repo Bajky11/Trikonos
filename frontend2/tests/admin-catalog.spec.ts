@@ -220,21 +220,10 @@ test("saves only motif exclusions and labels ones missing from the shared offer"
   await expect(size).toBeChecked();
 });
 
-test("shows the mockup immediately and bulk edits colors and sizes independently", async ({
-  page,
-}) => {
+test("bulk edits colors and sizes independently", async ({ page }) => {
   await mockAdminCatalog(page, [], false, [white]);
   await page.goto("/admin/obleceni");
   const card = page.getByRole("article", { name: "Tričko · Pánské" });
-  await expect(card.getByRole("heading", { name: "Podklad náhledu" })).toBeVisible();
-  const preview = card.getByRole("img", { name: "Podklad oblečení" });
-  const dropzone = card.getByRole("button", { name: /Vybrat PNG/ });
-  await expect(preview).toBeVisible();
-  await expect(dropzone).toBeVisible();
-  const previewBox = await preview.boundingBox();
-  const dropzoneBox = await dropzone.boundingBox();
-  expect(Math.abs(previewBox!.y - dropzoneBox!.y)).toBeLessThanOrEqual(1);
-
   const colors = card.getByRole("group", { name: "Barvy", exact: true });
   const sizes = card.getByRole("group", { name: "Velikosti", exact: true });
   const colorOptions = colors.locator(".garment-color-swatch-btn");
@@ -259,7 +248,9 @@ test("shows the mockup immediately and bulk edits colors and sizes independently
   await expect(card).toBeVisible();
 });
 
-test("selects a mockup PNG through the picker or by dropping it", async ({ page }) => {
+test("selects a mockup PNG per print area through the product-types dictionary", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await mockAdminCatalog(page, [], false, [white]);
   let customMockup = false;
@@ -268,35 +259,24 @@ test("selects a mockup PNG through the picker or by dropping it", async ({ page 
       json: {
         ...options,
         garmentMockups: customMockup
-          ? [{ productTypeId: white.productTypeId, cutId: white.cutId, url: "/assets/tshirt.png" }]
+          ? [{ productTypeId: white.productTypeId, cutId: null, url: "/assets/tshirt.png" }]
           : [],
       },
     }),
   );
-  await page.route(
-    `**/api/v1/admin/garment-mockups/${white.productTypeId}/${white.cutId}`,
-    (route) => {
-      customMockup = route.request().method() === "PUT";
-      return route.fulfill({ status: 204 });
-    },
-  );
-  await page.goto("/admin/obleceni");
-  const card = page.getByRole("article", { name: "Tričko · Pánské" });
+  await page.route(`**/api/v1/admin/garment-mockups/${white.productTypeId}`, (route) => {
+    customMockup = route.request().method() === "PUT";
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto("/admin/ciselniky");
+  await page.getByRole("tab", { name: "Typy oblečení", exact: true }).click();
+  await page.getByRole("button", { name: "Podklady náhledu: Tričko", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Podklady náhledu: Tričko" });
+  const card = dialog.locator(".garment-mockup").first();
   const save = card.getByRole("button", { name: "Uložit podklad" });
-  const header = page.locator(".admin-header");
-  await expect(header.getByRole("button", { name: "Přidat oblečení" })).toBeVisible();
-  await page.evaluate(() =>
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
-  );
-  await expect.poll(() => header.evaluate((node) => node.getBoundingClientRect().top)).toBe(0);
-  await expect(header.getByRole("button", { name: "Uložit nabídku" })).toBeInViewport();
   const reset = card.getByRole("button", { name: "Resetovat", exact: true });
   await expect(save).toHaveCount(0);
   await expect(reset).toHaveCount(0);
-  const previewHeader = card.locator(".garment-mockup-header");
-  const headerHeight = () =>
-    previewHeader.evaluate((element) => element.getBoundingClientRect().height);
-  const initialHeaderHeight = await headerHeight();
   const chooser = page.waitForEvent("filechooser");
   await card.getByRole("button", { name: /Vybrat PNG/ }).click();
   await (
@@ -327,10 +307,10 @@ test("selects a mockup PNG through the picker or by dropping it", async ({ page 
   await expect(card.getByText("Vybraný soubor: novy-podklad.png")).toBeVisible();
   await expect(save).toBeEnabled();
   await save.click();
-  await expect(page.getByRole("alert").filter({ hasText: "Podklad byl uložen." })).toBeVisible();
-  await expect(card.getByText("Podklad byl uložen.")).toHaveCount(0);
+  // The success snackbar lives in a separate portal that MUI's open Dialog
+  // marks aria-hidden while it's open - the reliable in-dialog confirmation
+  // is the field switching from "Vybrat soubor" back to a saved state.
   await expect(reset).toBeVisible();
-  expect(await headerHeight()).toBe(initialHeaderHeight);
   await reset.click();
   await expect(card.getByText("Výchozí tričko", { exact: true })).toBeVisible();
   await expect(reset).toHaveCount(0);

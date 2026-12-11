@@ -46,7 +46,7 @@ class AdminCutSerializer(serializers.ModelSerializer):
 class AdminPrintAreaRefSerializer(serializers.ModelSerializer):
     class Meta:
         model = PrintArea
-        fields = ['id', 'name', 'width_mm', 'height_mm', 'position', 'is_active']
+        fields = ['id', 'name', 'width_mm', 'height_mm', 'x_mm', 'y_mm', 'position', 'is_active']
 
 
 class AdminProductTypeSerializer(serializers.ModelSerializer):
@@ -60,7 +60,9 @@ class AdminProductTypeSerializer(serializers.ModelSerializer):
 class AdminPrintAreaSerializer(serializers.ModelSerializer):
     class Meta:
         model = PrintArea
-        fields = ['id', 'name', 'product_type', 'width_mm', 'height_mm', 'position', 'is_active']
+        fields = [
+            'id', 'name', 'product_type', 'width_mm', 'height_mm', 'x_mm', 'y_mm', 'position', 'is_active',
+        ]
         # Disables DRF's auto-generated validator for the model's
         # UniqueConstraint(product_type, name) - it would otherwise fire
         # before validate() below with a generic message, making the
