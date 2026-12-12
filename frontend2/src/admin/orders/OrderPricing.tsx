@@ -13,7 +13,6 @@ import { formText, parsePrice } from "../catalog/forms";
 import { GarmentLayer, garmentViewBox } from "../../components/GarmentPreview";
 import { previewArea, previewScale } from "../../components/designGeometry";
 import type { SaveOrder } from "./OrderEditor";
-import { PlacementEditor } from "./PlacementEditor";
 
 export const amount = (value: number | null | undefined) =>
   value == null ? "K nacenění" : money(value / 100);
@@ -25,34 +24,41 @@ function assetUrl(value: string) {
     return "";
   }
 }
-function PlacementPreview({
+// Placements sharing one print area (e.g. two motifs on the front) are one
+// view of the garment and must render together, not as separate shirts.
+function PlacementGroupPreview({
   item,
-  placement,
+  placements,
   background,
 }: {
   item: AdminOrderItem;
-  placement: AdminPlacement;
+  placements: AdminPlacement[];
   background?: string;
 }) {
-  const { widthMm, heightMm, xMm, yMm } = placement.printArea;
+  const { widthMm, heightMm, xMm, yMm } = placements[0]!.printArea;
   const scale = previewScale([{ widthMm, heightMm }]);
   const area = previewArea(widthMm, heightMm, scale, xMm, yMm);
-  const design = {
-    x: area.x + ((placement.x ?? 0) / widthMm) * area.width,
-    y: area.y + ((placement.y ?? 0) / heightMm) * area.height,
-    width: (placement.width / widthMm) * area.width,
-    height: (placement.height / heightMm) * area.height,
-  };
   return (
     <svg
       className="order-placement-canvas"
       viewBox={garmentViewBox}
       role="img"
-      aria-label={`${item.itemLabel} – náhled`}
+      aria-label={`${item.itemLabel} – ${placements[0]!.printArea.name}`}
     >
       <GarmentLayer color={item.color?.hexValue} background={background} />
-      {assetUrl(placement.url) && (
-        <image href={assetUrl(placement.url)} {...design} preserveAspectRatio="xMidYMid meet" />
+      {placements.map(
+        (placement) =>
+          assetUrl(placement.url) && (
+            <image
+              key={placement.id}
+              href={assetUrl(placement.url)}
+              x={area.x + ((placement.x ?? 0) / widthMm) * area.width}
+              y={area.y + ((placement.y ?? 0) / heightMm) * area.height}
+              width={(placement.width / widthMm) * area.width}
+              height={(placement.height / heightMm) * area.height}
+              preserveAspectRatio="xMidYMid meet"
+            />
+          ),
       )}
     </svg>
   );
@@ -75,6 +81,12 @@ function Item({
   const options = useCatalogOptionsRetrieve();
   const backgroundFor = (printAreaId: string) =>
     findGarmentMockup(options.data?.garmentMockups, item.productType.id, item.cut.id, printAreaId);
+  const placementGroups = Object.values(
+    item.placements.reduce<Record<string, AdminPlacement[]>>((groups, placement) => {
+      (groups[placement.printArea.id] ??= []).push(placement);
+      return groups;
+    }, {}),
+  );
   return (
     <section className="order-item" aria-label={item.itemLabel}>
       <div className="order-item-heading">
@@ -98,35 +110,45 @@ function Item({
       </div>
       <div className="order-item-body">
         <div className="order-item-media">
-          {item.placements.map((placement) => (
-            <div key={placement.id} className="order-placement-thumb">
-              <PlacementPreview
-                item={item}
-                placement={placement}
-                background={backgroundFor(placement.printArea.id)}
-              />
-              <p className="data-table-secondary">
-                {placement.printArea.name} · {placement.width} × {placement.height} mm
-              </p>
-              {assetUrl(placement.url) && (
-                <a href={assetUrl(placement.url)} target="_blank" rel="noopener noreferrer">
-                  Zobrazit podklad
-                </a>
-              )}
-            </div>
-          ))}
+          {placementGroups.length > 1 && (
+            <p className="order-garment-note">
+              1 ks oblečení, potisk na {placementGroups.length} stranách/plochách:
+            </p>
+          )}
+          <div className="order-garment-views">
+            {placementGroups.map((group) => (
+              <div key={group[0]!.printArea.id} className="order-placement-thumb">
+                <PlacementGroupPreview
+                  item={item}
+                  placements={group}
+                  background={backgroundFor(group[0]!.printArea.id)}
+                />
+                <p className="data-table-secondary">
+                  {group[0]!.printArea.name}
+                  {group.length > 1 ? ` – ${group.length} motivy: ` : " · "}
+                  {group
+                    .map((placement) => `${placement.width} × ${placement.height} mm`)
+                    .join(", ")}
+                </p>
+                {group.map(
+                  (placement) =>
+                    assetUrl(placement.url) && (
+                      <a
+                        key={placement.id}
+                        href={assetUrl(placement.url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Zobrazit podklad
+                        {group.length > 1 ? ` (${placement.width} × ${placement.height} mm)` : ""}
+                      </a>
+                    ),
+                )}
+              </div>
+            ))}
+          </div>
         </div>
         <div className="order-item-fields">
-          {item.placements.map((placement) => (
-            <PlacementEditor
-              key={`${placement.id}-${order.updatedAt}`}
-              order={order}
-              item={item}
-              placement={placement}
-              disabled={disabled}
-              save={save}
-            />
-          ))}
           <form
             onSubmit={(event) => {
               event.preventDefault();

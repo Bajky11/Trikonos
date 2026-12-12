@@ -391,3 +391,45 @@ test("every order row always offers a shipping label and an invoice action", asy
     `${state.order.orderNumber}-faktura.pdf`,
   );
 });
+
+test("shows one garment preview per print area instead of one per motif, with a note when sides differ", async ({
+  page,
+}) => {
+  const state = await mockAdminOrders(page);
+  const item = state.order.items[0]!;
+  const frontArea = item.placements[0]!.printArea;
+  state.order.items = [
+    {
+      ...item,
+      placements: [
+        ...item.placements,
+        // Two motifs sharing the front - must render as one garment view, not two.
+        {
+          ...item.placements[0]!,
+          id: "80000000-0000-0000-0000-000000000050",
+          url: "/media/designs/team-2.png",
+          width: 80,
+          height: 60,
+        },
+        // A placement on a different side - a distinct view, but still one garment.
+        {
+          ...item.placements[0]!,
+          id: "80000000-0000-0000-0000-000000000051",
+          url: "/media/designs/team-back.png",
+          printArea: { ...frontArea, id: "80000000-0000-0000-0000-000000000052", name: "Záda" },
+          width: 150,
+          height: 150,
+        },
+      ],
+    },
+    ...state.order.items.slice(1),
+  ];
+  await page.goto(`/admin/objednavky/${adminOrderId}`);
+  const section = page.getByRole("region", { name: "Vlastní týmový potisk" });
+  await expect(section.getByText(/1 ks oblečení, potisk na 2 stranách/)).toBeVisible();
+  await expect(section.getByRole("img", { name: /Přední strana/ })).toHaveCount(1);
+  await expect(section.getByRole("img", { name: /Záda/ })).toHaveCount(1);
+  await expect(section.getByText(/Přední strana – 2 motivy/)).toBeVisible();
+  await expect(section.getByRole("link", { name: /Zobrazit podklad \(200/ })).toBeVisible();
+  await expect(section.getByRole("link", { name: /Zobrazit podklad \(80/ })).toBeVisible();
+});

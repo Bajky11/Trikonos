@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { admin, mockAuthApi, mockStoreApi } from "./api-fixtures";
-import { adminOrderId, adminItemId, mockAdminOrders } from "./admin-orders-fixtures";
+import { adminOrderId, mockAdminOrders } from "./admin-orders-fixtures";
 import { existingMotif, mockAdminCatalog } from "./admin-catalog-fixtures";
 
 test("accounts use invitation creation, preserve LAST_ADMIN errors and prevent own deletion", async ({
@@ -148,15 +148,12 @@ test("changing a password clears fields and cached access before returning to lo
   await expect(page.getByRole("status")).toContainText("Heslo bylo změněné");
 });
 
-test("global search opens motif editing and order detail, where placement repair respects bounds", async ({
-  page,
-}) => {
+test("global search opens motif editing and order detail", async ({ page }) => {
   await mockStoreApi(page);
   await mockAuthApi(page, true);
   const motif = existingMotif();
   await mockAdminCatalog(page, [motif]);
   const state = await mockAdminOrders(page);
-  const placement = state.order.items[0]!.placements[0]!;
   await page.route(/\/api\/v1\/admin\/search(?:\?.*)?$/, (route) =>
     route.fulfill({
       json: {
@@ -172,16 +169,6 @@ test("global search opens motif editing and order detail, where placement repair
         motifs: [{ id: motif.id, name: motif.name, slug: motif.slug }],
       },
     }),
-  );
-  const patches: unknown[] = [];
-  await page.route(
-    `**/api/v1/admin/orders/${adminOrderId}/items/${adminItemId}/placements/${placement.id}`,
-    (route) => {
-      const body = route.request().postDataJSON();
-      patches.push(body);
-      Object.assign(placement, body);
-      return route.fulfill({ json: { ...state.order, updatedAt: "2026-11-16T15:00:00Z" } });
-    },
   );
   await page.goto("/admin");
   await page.getByRole("button", { name: "Globální hledání", exact: true }).click();
@@ -201,23 +188,7 @@ test("global search opens motif editing and order detail, where placement repair
     .getByRole("dialog")
     .getByRole("link", { name: /TRK-2026-0042/ })
     .click();
-  const editor = page.getByRole("group", { name: "Umístění podkladu", exact: true });
-  await editor.getByRole("spinbutton", { name: "Šířka (mm)", exact: true }).fill("9999");
-  await editor.getByRole("button", { name: "Uložit umístění", exact: true }).click();
-  await expect(editor.getByRole("alert")).toContainText("uvnitř");
-  expect(patches).toHaveLength(0);
-  await editor.getByRole("spinbutton", { name: "Šířka (mm)", exact: true }).fill("120");
-  await editor.getByRole("spinbutton", { name: "X (mm)", exact: true }).fill("10");
-  await editor.getByRole("button", { name: "Uložit umístění", exact: true }).click();
-  await expect.poll(() => patches.length).toBe(1);
-  expect(patches[0]).toEqual({
-    printAreaId: placement.printArea.id,
-    x: 10,
-    y: 0,
-    width: 120,
-    height: 100,
-    rotationDeg: 0,
-  });
+  await expect(page.getByRole("heading", { name: "Objednávka TRK-2026-0042" })).toBeVisible();
 });
 
 test("reorder loads every page including inactive rows and sends the full unfiltered order", async ({

@@ -2970,6 +2970,19 @@
   gap: 12px;
   min-width: 0;
 }
+.order-garment-note {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.order-garment-views {
+  display: grid;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
 .order-placement-thumb {
   display: grid;
   gap: 6px;
