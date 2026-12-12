@@ -6,6 +6,7 @@ from .product_type import ProductType
 from .print_area import PrintArea
 from .garment_variant import GarmentVariant
 from .garment_mockup import GarmentMockup
+from .season import Season, SeasonMotif
 
 __all__ = [
     'Category',
@@ -15,4 +16,6 @@ __all__ = [
     'ProductType',
     'PrintArea',
     'GarmentVariant',
+    'Season',
+    'SeasonMotif',
 ]

@@ -73,7 +73,8 @@ export function useCatalogMutation<T, R>(
     | "colors"
     | "cuts"
     | "product-types"
-    | "print-areas",
+    | "print-areas"
+    | "seasons",
   request: (data: T) => Promise<R>,
 ) {
   const client = useQueryClient();
@@ -85,7 +86,8 @@ export function useCatalogMutation<T, R>(
     onSuccess: () => {
       const prefixes = [`/api/v1/admin/${resource}`, "/api/v1/motifs"];
       if (resource === "motifs") prefixes.push("/api/v1/categories");
-      const lookup = resource !== "motifs";
+      if (resource === "seasons") prefixes.push("/api/v1/catalog/season");
+      const lookup = resource !== "motifs" && resource !== "seasons";
       if (lookup)
         prefixes.push(
           "/api/v1/categories",

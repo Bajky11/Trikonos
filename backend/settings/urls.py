@@ -34,6 +34,7 @@ urlpatterns = [
     path('api/v1/admin/', include('customers.admin_urls')),
     path('api/v1/admin/', include('catalog.admin_urls')),
     path('api/v1/admin/', include('catalog.admin_motif_urls')),
+    path('api/v1/admin/', include('catalog.admin_season_urls')),
     path('api/v1/admin/', include('shipping.admin_urls')),
     path('api/v1/admin/', include('accounts.admin_urls')),
     path('api/v1/admin/', include('core.admin_urls')),

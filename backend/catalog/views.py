@@ -13,13 +13,14 @@ from rest_framework.views import APIView
 from orders.models import Size
 from shipping.models import Carrier
 
-from .models import Category, Color, Cut, GarmentMockup, Motif, PrintArea, ProductType
+from .models import Category, Color, Cut, GarmentMockup, Motif, PrintArea, ProductType, Season
 from .availability import offered_garments, VARIANT_FIELDS
 from .serializers import (
     CatalogOptionsResponseSerializer,
     CategorySerializer,
     MotifDetailSerializer,
     MotifListSerializer,
+    SeasonSerializer,
 )
 
 RELATED_MOTIFS_LIMIT = 8
@@ -72,6 +73,7 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
             OpenApiParameter('category', str, description='Slug kategorie.'),
             OpenApiParameter('q', str, description='Hledání v názvu a popisu.'),
             OpenApiParameter('ids', str, description='UUID motivů oddělená čárkou.'),
+            OpenApiParameter('season', str, description='UUID sezóny - jen motivy vybrané do této sezóny.'),
             OpenApiParameter('ordering', str, enum=['position', '-createdAt', 'price', '-price', 'name', 'popular']),
         ],
         description=(
@@ -79,7 +81,9 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
             'Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a '
             'popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku '
             'po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní '
-            'motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí '
+            'motivy), `season` (UUID sezóny - kratší alternativa k `ids` pro odkaz z '
+            'banneru na jen jeho vybrané motivy). Řazení parametrem `ordering`: '
+            '`position` (výchozí, ruční pořadí '
             'z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z '
             'hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů '
             'za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v '
@@ -130,6 +134,10 @@ class MotifViewSet(viewsets.ReadOnlyModelViewSet):
         if ids_param:
             ids = [value.strip() for value in ids_param.split(',') if value.strip()]
             queryset = queryset.filter(id__in=ids)
+
+        season_id = params.get('season')
+        if season_id:
+            queryset = queryset.filter(seasons__id=season_id)
 
         return self._ordered(queryset, params.get('ordering', 'position'))
 
@@ -257,3 +265,29 @@ class CatalogOptionsView(APIView):
             'sizes': [{'value': value, 'label': label} for value, label in Size.choices],
             'carriers': [{'id': carrier.id, 'name': carrier.name, 'code': carrier.code} for carrier in carriers],
         })
+
+
+class SeasonActiveView(APIView):
+    """GET /catalog/season - the one promo season currently shown on the
+    homepage, hand-curated by an admin from specific motifs (not a whole
+    category, so the promotional selection doesn't interfere with
+    navigational categories).
+    """
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        tags=['Katalog'],
+        summary='Aktuální sezónní banner (homepage)',
+        description=(
+            'Sezóna, kterou admin označil jako aktivní (`isActive`), s jejími '
+            'vybranými motivy v nastaveném pořadí (jen aktivní motivy). Pokud '
+            'žádná sezóna není aktivní, vrací 404 - frontend banner v tom případě '
+            'nezobrazuje, stejně jako u neaktivní kategorie.'
+        ),
+        responses={200: SeasonSerializer, 404: None},
+    )
+    def get(self, request):
+        season = Season.objects.filter(is_active=True).first()
+        if season is None:
+            return Response(status=404)
+        return Response(SeasonSerializer(season).data)

@@ -53,6 +53,9 @@ import type {
   AdminRevenuePeriod,
   AdminSearchResponse,
   AdminSearchRetrieveParams,
+  AdminSeasonDetail,
+  AdminSeasonList,
+  AdminSeasonWrite,
   AdminShippingCost,
   AdminStatsRevenueListParams,
   AdminStatsTopMotifsListParams,
@@ -106,15 +109,16 @@ import type {
   PatchedAdminOrderItemPrice,
   PatchedAdminOrderUpdate,
   PatchedAdminPaymentStatus,
-  PatchedAdminPlacementUpdate,
   PatchedAdminPrintArea,
   PatchedAdminProductType,
+  PatchedAdminSeasonWrite,
   PatchedAdminShipmentStatus,
   PatchedAdminUserUpdate,
   PatchedMotifImagePatch,
   ProductionPlacementRow,
   ProductionSummaryRow,
   Reorder,
+  Season,
 } from "./models";
 
 import { apiFetch } from "../http.ts";
@@ -5794,119 +5798,6 @@ export const useAdminOrdersItemsPartialUpdate = <TError = ErrorType<void>, TCont
   return useMutation(getAdminOrdersItemsPartialUpdateMutationOptions(options), queryClient);
 };
 
-export const getAdminOrdersItemsPlacementsPartialUpdateUrl = (
-  id: string,
-  itemId: string,
-  placementId: string,
-) => {
-  return `/api/v1/admin/orders/${id}/items/${itemId}/placements/${placementId}`;
-};
-
-/**
- * Oprava rozměrů/pozice/rotace umístění, nebo přesun na jiný tiskový blok (`printAreaId`) - všechna pole nepovinná, pošli jen co měníš. Server znovu zkontroluje, že (případně nový) tiskový blok patří ke stejnému typu oblečení jako položka a že se (případně nové) rozměry vejdou do bloku - při porušení 422, stejně jako při `POST /orders`. Jen ve stavech NEW, jinak 409 `ORDER_LOCKED`.
- * @summary Upravit umístění vlastního potisku
- */
-export const adminOrdersItemsPlacementsPartialUpdate = async (
-  id: string,
-  itemId: string,
-  placementId: string,
-  patchedAdminPlacementUpdate?: PatchedAdminPlacementUpdate,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<AdminOrderDetail> => {
-  return apiFetch<AdminOrderDetail>(
-    getAdminOrdersItemsPlacementsPartialUpdateUrl(id, itemId, placementId),
-    {
-      ...options,
-      method: "PATCH",
-      headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-      body: JSON.stringify(patchedAdminPlacementUpdate),
-    },
-  );
-};
-
-export const getAdminOrdersItemsPlacementsPartialUpdateMutationKey = () =>
-  ["adminOrdersItemsPlacementsPartialUpdate"] as const;
-
-export const getAdminOrdersItemsPlacementsPartialUpdateMutationOptions = <
-  TError = ErrorType<void>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof adminOrdersItemsPlacementsPartialUpdate>>,
-    TError,
-    AdminOrdersItemsPlacementsPartialUpdateMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof adminOrdersItemsPlacementsPartialUpdate>>,
-  TError,
-  AdminOrdersItemsPlacementsPartialUpdateMutationVariables,
-  TContext
-> => {
-  const mutationKey = getAdminOrdersItemsPlacementsPartialUpdateMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof adminOrdersItemsPlacementsPartialUpdate>>,
-    AdminOrdersItemsPlacementsPartialUpdateMutationVariables
-  > = (props) => {
-    const { id, itemId, placementId, data } = props ?? {};
-
-    return adminOrdersItemsPlacementsPartialUpdate(id, itemId, placementId, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type AdminOrdersItemsPlacementsPartialUpdateMutationResult = NonNullable<
-  Awaited<ReturnType<typeof adminOrdersItemsPlacementsPartialUpdate>>
->;
-export type AdminOrdersItemsPlacementsPartialUpdateMutationBody =
-  | PatchedAdminPlacementUpdate
-  | undefined;
-export type AdminOrdersItemsPlacementsPartialUpdateMutationError = ErrorType<void>;
-export type AdminOrdersItemsPlacementsPartialUpdateMutationVariables = {
-  id: string;
-  itemId: string;
-  placementId: string;
-  data?: PatchedAdminPlacementUpdate;
-};
-
-/**
- * Oprava rozměrů/pozice/rotace umístění, nebo přesun na jiný tiskový blok (`printAreaId`) - všechna pole nepovinná, pošli jen co měníš. Server znovu zkontroluje, že (případně nový) tiskový blok patří ke stejnému typu oblečení jako položka a že se (případně nové) rozměry vejdou do bloku - při porušení 422, stejně jako při `POST /orders`. Jen ve stavech NEW, jinak 409 `ORDER_LOCKED`.
- * @summary Upravit umístění vlastního potisku
- */
-export const useAdminOrdersItemsPlacementsPartialUpdate = <
-  TError = ErrorType<void>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof adminOrdersItemsPlacementsPartialUpdate>>,
-      TError,
-      AdminOrdersItemsPlacementsPartialUpdateMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof adminOrdersItemsPlacementsPartialUpdate>>,
-  TError,
-  AdminOrdersItemsPlacementsPartialUpdateMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getAdminOrdersItemsPlacementsPartialUpdateMutationOptions(options),
-    queryClient,
-  );
-};
-
 export const getAdminOrdersPaymentStatusPartialUpdateUrl = (id: string) => {
   return `/api/v1/admin/orders/${id}/payment-status`;
 };
@@ -9661,6 +9552,550 @@ export function useAdminSearchRetrieve<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getAdminSeasonsListUrl = () => {
+  return `/api/v1/admin/seasons`;
+};
+
+/**
+ * Aktivní sezóna první, pak podle názvu. Obsahuje `motifCount`, ne plný seznam motivů.
+ * @summary Seznam sezón
+ */
+export const adminSeasonsList = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminSeasonList[]> => {
+  return apiFetch<AdminSeasonList[]>(getAdminSeasonsListUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminSeasonsListQueryKey = () => {
+  return [`/api/v1/admin/seasons`] as const;
+};
+
+export const getAdminSeasonsListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminSeasonsList>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsList>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminSeasonsListQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminSeasonsList>>> = ({ signal }) =>
+    adminSeasonsList({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminSeasonsList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminSeasonsListQueryResult = NonNullable<Awaited<ReturnType<typeof adminSeasonsList>>>;
+export type AdminSeasonsListQueryError = ErrorType<unknown>;
+
+/**
+ * Aktivní sezóna první, pak podle názvu. Obsahuje `motifCount`, ne plný seznam motivů.
+ * @summary Seznam sezón
+ */
+export function useAdminSeasonsList<
+  TData = Awaited<ReturnType<typeof adminSeasonsList>>,
+  TError = ErrorType<unknown>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminSeasonsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminSeasonsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Aktivní sezóna první, pak podle názvu. Obsahuje `motifCount`, ne plný seznam motivů.
+ * @summary Seznam sezón
+ */
+export function useAdminSeasonsList<
+  TData = Awaited<ReturnType<typeof adminSeasonsList>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminSeasonsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminSeasonsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Aktivní sezóna první, pak podle názvu. Obsahuje `motifCount`, ne plný seznam motivů.
+ * @summary Seznam sezón
+ */
+export function useAdminSeasonsList<
+  TData = Awaited<ReturnType<typeof adminSeasonsList>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Aktivní sezóna první, pak podle názvu. Obsahuje `motifCount`, ne plný seznam motivů.
+ * @summary Seznam sezón
+ */
+export function useAdminSeasonsList<
+  TData = Awaited<ReturnType<typeof adminSeasonsList>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminSeasonsListQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminSeasonsCreateUrl = () => {
+  return `/api/v1/admin/seasons`;
+};
+
+/**
+ * `motifIds` je nepovinné pole UUID motivů v pořadí, v jakém se mají zobrazit na banneru - nejde o vazbu na celou kategorii, aby sezónní výběr nezasahoval do navigační struktury katalogu. Pošli `isActive: true` pro okamžité zobrazení na webu - zruší aktivitu jakékoli jiné sezóny (na webu je vždy nejvýš jedna aktivní).
+ * @summary Vytvořit sezónu
+ */
+export const adminSeasonsCreate = async (
+  adminSeasonWrite: AdminSeasonWrite,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminSeasonDetail> => {
+  return apiFetch<AdminSeasonDetail>(getAdminSeasonsCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(adminSeasonWrite),
+  });
+};
+
+export const getAdminSeasonsCreateMutationKey = () => ["adminSeasonsCreate"] as const;
+
+export const getAdminSeasonsCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSeasonsCreate>>,
+    TError,
+    AdminSeasonsCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminSeasonsCreate>>,
+  TError,
+  AdminSeasonsCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminSeasonsCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminSeasonsCreate>>,
+    AdminSeasonsCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminSeasonsCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminSeasonsCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminSeasonsCreate>>
+>;
+export type AdminSeasonsCreateMutationBody = AdminSeasonWrite;
+export type AdminSeasonsCreateMutationError = ErrorType<unknown>;
+export type AdminSeasonsCreateMutationVariables = { data: AdminSeasonWrite };
+
+/**
+ * `motifIds` je nepovinné pole UUID motivů v pořadí, v jakém se mají zobrazit na banneru - nejde o vazbu na celou kategorii, aby sezónní výběr nezasahoval do navigační struktury katalogu. Pošli `isActive: true` pro okamžité zobrazení na webu - zruší aktivitu jakékoli jiné sezóny (na webu je vždy nejvýš jedna aktivní).
+ * @summary Vytvořit sezónu
+ */
+export const useAdminSeasonsCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminSeasonsCreate>>,
+      TError,
+      AdminSeasonsCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminSeasonsCreate>>,
+  TError,
+  AdminSeasonsCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminSeasonsCreateMutationOptions(options), queryClient);
+};
+
+export const getAdminSeasonsRetrieveUrl = (id: string) => {
+  return `/api/v1/admin/seasons/${id}`;
+};
+
+/**
+ * Plný detail včetně vybraných motivů v pořadí, v jakém se mají zobrazit.
+ * @summary Detail sezóny
+ */
+export const adminSeasonsRetrieve = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminSeasonDetail> => {
+  return apiFetch<AdminSeasonDetail>(getAdminSeasonsRetrieveUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminSeasonsRetrieveQueryKey = (id: string) => {
+  return [`/api/v1/admin/seasons/${id}`] as const;
+};
+
+export const getAdminSeasonsRetrieveQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminSeasonsRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminSeasonsRetrieveQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminSeasonsRetrieve>>> = ({ signal }) =>
+    adminSeasonsRetrieve(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsRetrieve>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type AdminSeasonsRetrieveQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminSeasonsRetrieve>>
+>;
+export type AdminSeasonsRetrieveQueryError = ErrorType<unknown>;
+
+/**
+ * Plný detail včetně vybraných motivů v pořadí, v jakém se mají zobrazit.
+ * @summary Detail sezóny
+ */
+export function useAdminSeasonsRetrieve<
+  TData = Awaited<ReturnType<typeof adminSeasonsRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsRetrieve>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminSeasonsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminSeasonsRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Plný detail včetně vybraných motivů v pořadí, v jakém se mají zobrazit.
+ * @summary Detail sezóny
+ */
+export function useAdminSeasonsRetrieve<
+  TData = Awaited<ReturnType<typeof adminSeasonsRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsRetrieve>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminSeasonsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminSeasonsRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Plný detail včetně vybraných motivů v pořadí, v jakém se mají zobrazit.
+ * @summary Detail sezóny
+ */
+export function useAdminSeasonsRetrieve<
+  TData = Awaited<ReturnType<typeof adminSeasonsRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Plný detail včetně vybraných motivů v pořadí, v jakém se mají zobrazit.
+ * @summary Detail sezóny
+ */
+export function useAdminSeasonsRetrieve<
+  TData = Awaited<ReturnType<typeof adminSeasonsRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminSeasonsRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminSeasonsRetrieveQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminSeasonsPartialUpdateUrl = (id: string) => {
+  return `/api/v1/admin/seasons/${id}`;
+};
+
+/**
+ * Pošli `motifIds`, pokud měníš výběr nebo pořadí motivů - jinak se výběr nezmění.
+ * @summary Upravit sezónu
+ */
+export const adminSeasonsPartialUpdate = async (
+  id: string,
+  patchedAdminSeasonWrite?: PatchedAdminSeasonWrite,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminSeasonDetail> => {
+  return apiFetch<AdminSeasonDetail>(getAdminSeasonsPartialUpdateUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(patchedAdminSeasonWrite),
+  });
+};
+
+export const getAdminSeasonsPartialUpdateMutationKey = () => ["adminSeasonsPartialUpdate"] as const;
+
+export const getAdminSeasonsPartialUpdateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSeasonsPartialUpdate>>,
+    TError,
+    AdminSeasonsPartialUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminSeasonsPartialUpdate>>,
+  TError,
+  AdminSeasonsPartialUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminSeasonsPartialUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminSeasonsPartialUpdate>>,
+    AdminSeasonsPartialUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminSeasonsPartialUpdate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminSeasonsPartialUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminSeasonsPartialUpdate>>
+>;
+export type AdminSeasonsPartialUpdateMutationBody = PatchedAdminSeasonWrite | undefined;
+export type AdminSeasonsPartialUpdateMutationError = ErrorType<unknown>;
+export type AdminSeasonsPartialUpdateMutationVariables = {
+  id: string;
+  data?: PatchedAdminSeasonWrite;
+};
+
+/**
+ * Pošli `motifIds`, pokud měníš výběr nebo pořadí motivů - jinak se výběr nezmění.
+ * @summary Upravit sezónu
+ */
+export const useAdminSeasonsPartialUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminSeasonsPartialUpdate>>,
+      TError,
+      AdminSeasonsPartialUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminSeasonsPartialUpdate>>,
+  TError,
+  AdminSeasonsPartialUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminSeasonsPartialUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminSeasonsDestroyUrl = (id: string) => {
+  return `/api/v1/admin/seasons/${id}`;
+};
+
+/**
+ * Promo sezóny (Vánoce, Velikonoce...) a jejich ručně vybrané motivy.
+ * @summary Smazat sezónu
+ */
+export const adminSeasonsDestroy = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminSeasonsDestroyUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminSeasonsDestroyMutationKey = () => ["adminSeasonsDestroy"] as const;
+
+export const getAdminSeasonsDestroyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSeasonsDestroy>>,
+    TError,
+    AdminSeasonsDestroyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminSeasonsDestroy>>,
+  TError,
+  AdminSeasonsDestroyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminSeasonsDestroyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminSeasonsDestroy>>,
+    AdminSeasonsDestroyMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminSeasonsDestroy(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminSeasonsDestroyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminSeasonsDestroy>>
+>;
+
+export type AdminSeasonsDestroyMutationError = ErrorType<unknown>;
+export type AdminSeasonsDestroyMutationVariables = { id: string };
+
+/**
+ * Promo sezóny (Vánoce, Velikonoce...) a jejich ručně vybrané motivy.
+ * @summary Smazat sezónu
+ */
+export const useAdminSeasonsDestroy = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminSeasonsDestroy>>,
+      TError,
+      AdminSeasonsDestroyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminSeasonsDestroy>>,
+  TError,
+  AdminSeasonsDestroyMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminSeasonsDestroyMutationOptions(options), queryClient);
+};
+
 export const getAdminStatsRevenueListUrl = (params?: AdminStatsRevenueListParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -10632,6 +11067,144 @@ export function useCatalogOptionsRetrieve<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getCatalogSeasonRetrieveUrl = () => {
+  return `/api/v1/catalog/season`;
+};
+
+/**
+ * Sezóna, kterou admin označil jako aktivní (`isActive`), s jejími vybranými motivy v nastaveném pořadí (jen aktivní motivy). Pokud žádná sezóna není aktivní, vrací 404 - frontend banner v tom případě nezobrazuje, stejně jako u neaktivní kategorie.
+ * @summary Aktuální sezónní banner (homepage)
+ */
+export const catalogSeasonRetrieve = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<Season> => {
+  return apiFetch<Season>(getCatalogSeasonRetrieveUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getCatalogSeasonRetrieveQueryKey = () => {
+  return [`/api/v1/catalog/season`] as const;
+};
+
+export const getCatalogSeasonRetrieveQueryOptions = <
+  TData = Awaited<ReturnType<typeof catalogSeasonRetrieve>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof catalogSeasonRetrieve>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getCatalogSeasonRetrieveQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogSeasonRetrieve>>> = ({ signal }) =>
+    catalogSeasonRetrieve({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof catalogSeasonRetrieve>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CatalogSeasonRetrieveQueryResult = NonNullable<
+  Awaited<ReturnType<typeof catalogSeasonRetrieve>>
+>;
+export type CatalogSeasonRetrieveQueryError = ErrorType<void>;
+
+/**
+ * Sezóna, kterou admin označil jako aktivní (`isActive`), s jejími vybranými motivy v nastaveném pořadí (jen aktivní motivy). Pokud žádná sezóna není aktivní, vrací 404 - frontend banner v tom případě nezobrazuje, stejně jako u neaktivní kategorie.
+ * @summary Aktuální sezónní banner (homepage)
+ */
+export function useCatalogSeasonRetrieve<
+  TData = Awaited<ReturnType<typeof catalogSeasonRetrieve>>,
+  TError = ErrorType<void>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof catalogSeasonRetrieve>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogSeasonRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogSeasonRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Sezóna, kterou admin označil jako aktivní (`isActive`), s jejími vybranými motivy v nastaveném pořadí (jen aktivní motivy). Pokud žádná sezóna není aktivní, vrací 404 - frontend banner v tom případě nezobrazuje, stejně jako u neaktivní kategorie.
+ * @summary Aktuální sezónní banner (homepage)
+ */
+export function useCatalogSeasonRetrieve<
+  TData = Awaited<ReturnType<typeof catalogSeasonRetrieve>>,
+  TError = ErrorType<void>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof catalogSeasonRetrieve>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogSeasonRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogSeasonRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Sezóna, kterou admin označil jako aktivní (`isActive`), s jejími vybranými motivy v nastaveném pořadí (jen aktivní motivy). Pokud žádná sezóna není aktivní, vrací 404 - frontend banner v tom případě nezobrazuje, stejně jako u neaktivní kategorie.
+ * @summary Aktuální sezónní banner (homepage)
+ */
+export function useCatalogSeasonRetrieve<
+  TData = Awaited<ReturnType<typeof catalogSeasonRetrieve>>,
+  TError = ErrorType<void>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof catalogSeasonRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Sezóna, kterou admin označil jako aktivní (`isActive`), s jejími vybranými motivy v nastaveném pořadí (jen aktivní motivy). Pokud žádná sezóna není aktivní, vrací 404 - frontend banner v tom případě nezobrazuje, stejně jako u neaktivní kategorie.
+ * @summary Aktuální sezónní banner (homepage)
+ */
+export function useCatalogSeasonRetrieve<
+  TData = Awaited<ReturnType<typeof catalogSeasonRetrieve>>,
+  TError = ErrorType<void>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof catalogSeasonRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getCatalogSeasonRetrieveQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getCategoriesListUrl = (params?: CategoriesListParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -11006,7 +11579,7 @@ export const getMotifsListUrl = (params?: MotifsListParams) => {
 };
 
 /**
- * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
+ * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy), `season` (UUID sezóny - kratší alternativa k `ids` pro odkaz z banneru na jen jeho vybrané motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
  * @summary Výpis motivů (katalog, homepage Novinky)
  */
 export const motifsList = async (
@@ -11051,7 +11624,7 @@ export type MotifsListQueryResult = NonNullable<Awaited<ReturnType<typeof motifs
 export type MotifsListQueryError = ErrorType<unknown>;
 
 /**
- * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
+ * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy), `season` (UUID sezóny - kratší alternativa k `ids` pro odkaz z banneru na jen jeho vybrané motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
  * @summary Výpis motivů (katalog, homepage Novinky)
  */
 export function useMotifsList<
@@ -11074,7 +11647,7 @@ export function useMotifsList<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
+ * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy), `season` (UUID sezóny - kratší alternativa k `ids` pro odkaz z banneru na jen jeho vybrané motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
  * @summary Výpis motivů (katalog, homepage Novinky)
  */
 export function useMotifsList<
@@ -11097,7 +11670,7 @@ export function useMotifsList<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
+ * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy), `season` (UUID sezóny - kratší alternativa k `ids` pro odkaz z banneru na jen jeho vybrané motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
  * @summary Výpis motivů (katalog, homepage Novinky)
  */
 export function useMotifsList<
@@ -11112,7 +11685,7 @@ export function useMotifsList<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
+ * Stránkovaný seznam aktivních motivů (24/stránku, `page`/`pageSize`). Filtry: `category` (slug kategorie, ne id), `q` (fulltext v názvu a popisu), `ids` (čárkou oddělený seznam UUID - použij pro obnovu košíku po reloadu stránky, abys dostal aktuální ceny/dostupnost pro konkrétní motivy), `season` (UUID sezóny - kratší alternativa k `ids` pro odkaz z banneru na jen jeho vybrané motivy). Řazení parametrem `ordering`: `position` (výchozí, ruční pořadí z administrace), `-createdAt` (nejnovější první, pro homepage "Novinky z hor"), `price`/`-price`, `name`, `popular` (podle počtu prodaných kusů za posledních 90 dní). Vrací jen aktivní motivy - neaktivní se v žádném případě neobjeví, i kdyby odpovídaly filtru.
  * @summary Výpis motivů (katalog, homepage Novinky)
  */
 export function useMotifsList<

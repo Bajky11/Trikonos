@@ -13,10 +13,14 @@ export function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const filter = params.get("kategorie") || "";
+  const seasonId = params.get("sezona") || "";
+  const seasonName = params.get("nazev") || "";
   const categories = useCategoriesList();
   const filterLabel =
+    (seasonId && seasonName) ||
     (filter && categories.data?.find((category) => category.slug === filter)?.name) ||
     "Všechna trička";
+  const filterPrefix = seasonId && seasonName ? "Výběr" : "Kategorie";
   const requestedPage = Number(params.get("strana") ?? 1);
   const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
   const orderings = [
@@ -29,6 +33,7 @@ export function CatalogPage() {
   const ordering = orderings.find(([value]) => value === params.get("razeni"))?.[0] ?? "position";
   const products = useMotifsList({
     category: filter || undefined,
+    season: seasonId || undefined,
     q: params.get("q") || undefined,
     page,
     pageSize: 12,
@@ -98,7 +103,7 @@ export function CatalogPage() {
               </TextField>
             </form>
             <p className="catalog-summary">
-              Kategorie: <strong>{filterLabel}</strong> <span>{count} motivů</span>
+              {filterPrefix}: <strong>{filterLabel}</strong> <span>{count} motivů</span>
             </p>
             {products.isError &&
             products.error instanceof ApiError &&

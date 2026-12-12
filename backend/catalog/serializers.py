@@ -2,7 +2,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .availability import offered_garments, VARIANT_FIELDS
-from .models import Category, Motif
+from .models import Category, Motif, Season
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -134,3 +134,25 @@ class CatalogOptionsResponseSerializer(serializers.Serializer):
     colors = CatalogOptionColorSerializer(many=True)
     sizes = CatalogOptionSizeSerializer(many=True)
     carriers = CatalogOptionCarrierSerializer(many=True)
+
+
+class SeasonSerializer(serializers.ModelSerializer):
+    """Public shape of the currently active season banner. `motifs` reuses
+    the same shape as `GET /motifs` (so the storefront can render it with
+    the existing `ProductCard`/`ProductStrip` components) and only ever
+    lists active motifs, in the admin-chosen order.
+    """
+    motifs = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Season
+        fields = ['id', 'name', 'tagline', 'cta_label', 'background_color', 'motifs']
+
+    @extend_schema_field(MotifListSerializer(many=True))
+    def get_motifs(self, obj):
+        season_motifs = (
+            obj.season_motifs.filter(motif__is_active=True)
+            .select_related('motif', 'motif__category')
+            .order_by('position')
+        )
+        return MotifListSerializer([item.motif for item in season_motifs], many=True).data

@@ -101,8 +101,13 @@ test("home, default artwork, gallery, seasonal banner and FAQ", async ({ page })
   await expect(page.locator(".gallery-caption")).toContainText("2 / 9");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Vánoce" })).toBeVisible();
+  await expect(page.locator("#sezona .product-strip .product-card")).toHaveCount(3);
+  // The CTA links to the season's own id (short URL), not a long list of
+  // motif UUIDs, and the catalog then shows only that season's motifs.
   await page.getByRole("link", { name: "Vánoční motivy →" }).click();
-  await expect(page).toHaveURL(/\/tricka$/);
+  await expect(page).toHaveURL(/\/tricka\?sezona=.+&nazev=V%C3%A1noce$/);
+  await expect(page.locator(".catalog-summary")).toContainText("Výběr: Vánoce");
+  await expect(page.locator(".catalog-grid .product-card")).toHaveCount(3);
   await page.goBack();
   await page.getByRole("button", { name: "Odkud jsou motivy?" }).click();
   await expect(page.getByText("Vznikají s inspirací v horách")).toBeVisible();

@@ -30,6 +30,7 @@ import { useLogout } from "../auth/session";
 import type { Me } from "../api/generated/models";
 import { ProductsPanel } from "../admin/catalog/ProductsPanel";
 import { GarmentOfferPanel } from "../admin/catalog/GarmentOfferPanel";
+import { SeasonsPanel } from "../admin/catalog/SeasonsPanel";
 import { DictionariesPanel } from "../admin/lookups/DictionariesPanel";
 import { InvoicesPanel } from "../admin/orders/InvoicesPanel";
 import { OrdersPanel } from "../admin/orders/OrdersPanel";
@@ -225,15 +226,7 @@ export function AdminPage({ section: explicitSection }: { section?: string }) {
       {section === "svoz" && <PacketaPage />}
       {section === "ciselniky" && <DictionariesPanel />}
       {section === "vyroba" && <ProductionPanel />}
-      {section === "sezony" && (
-        <Paper className="admin-panel" variant="outlined">
-          <AdminSectionHeader title="Sezóny do budoucna" />
-          <p className="admin-empty">
-            Valentýn, Velikonoce, Den matek, Den otců, Den dětí, léto, škola, Halloween, Vánoce,
-            Silvestr.
-          </p>
-        </Paper>
-      )}
+      {section === "sezony" && <SeasonsPanel />}
       {section === "produkty" && <ProductsPanel />}
       {section === "obleceni" && <GarmentOfferPanel />}
       {section === "klienti" && <CustomersPanel />}

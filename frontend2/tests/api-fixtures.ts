@@ -6,6 +6,7 @@ import type {
   MotifList,
   MotifDetail,
   Category,
+  Season,
 } from "../src/api/generated/models";
 
 export const admin: Me = { id: "admin-id", email: "admin@example.com", name: "Test Admin" };
@@ -120,16 +121,28 @@ export const motifs: MotifList[] = Array.from({ length: 14 }, (_, index) => ({
   category: { name: index < 13 ? "Bitcoin" : "Retro", slug: index < 13 ? "bitcoin" : "retro" },
 }));
 
+export const season: Season = {
+  id: "90000000-0000-0000-0000-000000000001",
+  name: "Vánoce",
+  tagline: "Trocha hor. Trocha kouzla. Radost pod stromeček.",
+  ctaLabel: "Vánoční motivy",
+  motifs: motifs.slice(0, 3),
+};
+
 async function mockCatalogApi(page: Page) {
   await page.route("**/api/v1/categories", (route) => route.fulfill({ json: categories }));
+  await page.route("**/api/v1/catalog/season", (route) => route.fulfill({ json: season }));
   await page.route(/\/api\/v1\/motifs(?:\?.*)?$/, (route) => {
     const url = new URL(route.request().url());
     const category = url.searchParams.get("category");
     const q = url.searchParams.get("q")?.toLowerCase();
+    const seasonId = url.searchParams.get("season");
+    const seasonIds = new Set(season.motifs.map((item) => item.id));
     const visible = motifs.filter(
       (item) =>
         (!category || item.category.slug === category) &&
-        (!q || item.name.toLowerCase().includes(q)),
+        (!q || item.name.toLowerCase().includes(q)) &&
+        (!seasonId || (seasonId === season.id && seasonIds.has(item.id))),
     );
     const pageSize = Number(url.searchParams.get("pageSize") ?? 24);
     const pageNumber = Number(url.searchParams.get("page") ?? 1);

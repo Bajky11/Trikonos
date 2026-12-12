@@ -15,4 +15,6 @@ export type MotifsListParams = {
   pageSize?: number;
   /** Hledání v názvu a popisu. */
   q?: string;
+  /** UUID sezóny - jen motivy vybrané do této sezóny. */
+  season?: string;
 };

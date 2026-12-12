@@ -724,6 +724,9 @@
 .season-banner-cta-short {
   display: none;
 }
+.season-banner-gallery {
+  margin-top: 28px;
+}
 @media (max-width: 760px) {
   .season-banner-inner {
     flex-direction: column;
@@ -1016,6 +1019,42 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: var(--admin-gap, 16px);
+}
+.season-motif-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.season-motif-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+}
+.season-motif-row-label,
+.season-motif-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.season-motif-thumb {
+  width: 32px;
+  flex: none;
+}
+.season-color-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.season-color-field input[type="color"] {
+  width: 48px;
+  height: 40px;
+  padding: 2px;
+  cursor: pointer;
 }
 .cart-lines {
   display: grid;
