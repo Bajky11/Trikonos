@@ -536,6 +536,11 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
                   Odebrat potisk
                 </Button>
               </Box>
+              <Typography variant="body2" color="text.secondary">
+                Chcete potisk i na další straně (např. na záda nebo rukáv) nebo víc motivů na jedné
+                ploše? Klikněte na tlačítko níže – jinak se tento potisk uloží automaticky při
+                přidání do košíku.
+              </Typography>
               <Button
                 variant="outlined"
                 disabled={!draftPlacement}
@@ -545,11 +550,11 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
                   setAsset(null);
                   resetPosition();
                   setStatus(
-                    "Potisk byl přidán na oblečení. Vyberte další tiskovou plochu nebo nahrajte další motiv.",
+                    "Potisk byl uložen na oblečení. Vyberte další tiskovou plochu nebo nahrajte další motiv.",
                   );
                 }}
               >
-                Přidat další potisk na oblečení
+                Uložit potisk a přidat další
               </Button>
             </>
           )}
