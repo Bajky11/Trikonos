@@ -105,3 +105,68 @@ def test_untrusted_redirect(url):
     from orders.comgate import valid_redirect
 
     assert not valid_redirect(url)
+
+
+CONFIG = '/api/v1/admin/comgate/config'
+
+
+@pytest.mark.parametrize('result', ['PAID', 'CANCELLED'])
+def test_local_demo(card_body, settings, result, print_area, product_type):
+    from orders.models import CustomPrintPrice
+
+    if result == 'CANCELLED':
+        CustomPrintPrice.objects.create(price=29900)
+        card_body['expectedTotal'] = 29900 + product_type.price
+        item = card_body['items'][0]
+        item.pop('motifId')
+        item.update(isCustom=True, placements=[{
+            'printAreaId': str(print_area.pk), 'fileToken': sign_file_token({'url': '/media/design.png'}),
+            'width': 100, 'height': 100,
+        }])
+    settings.DEBUG = True
+    settings.COMGATE_TEST_ENABLED = False
+    settings.COMGATE_SECRET = settings.COMGATE_MERCHANT = ''
+    client = APIClient()
+    assert client.get('/api/v1/config').json()['cardDemo']
+    url, order = create_order(client, card_body)
+    with patch('orders.comgate.requests.post') as post:
+        assert client.get(url).data == {'state': 'NOT_STARTED', 'demo': True}
+        assert client.post(url).data == {'state': 'PENDING', 'demo': True}
+        assert client.post(url + '/demo', {'result': result}, format='json').data['state'] == result
+        assert client.post(url + '/demo', {'result': 'CANCELLED'}, format='json').data['state'] == result
+        assert client.get(url).data['state'] == result
+        assert client.post(PUSH).status_code == 404
+        settings.DEBUG = False
+        assert client.get(url).status_code == 404
+        post.assert_not_called()
+    order.refresh_from_db()
+    assert order.payment_status == 'PENDING'
+
+
+def test_comgate_settings(card_body, settings, tmp_path):
+    from accounts.models import User
+    from orders.models import ComgateConfig
+
+    settings.BASE_DIR = tmp_path
+    settings.DEBUG = False
+    client = APIClient()
+    assert client.get(CONFIG).status_code in (401, 403)
+    client.force_authenticate(user=User.objects.create_user(email='admin@example.cz', name='Admin', password='x'))
+    assert client.put(CONFIG, {'mode': 'DEMO', 'merchant': ''}, format='json').status_code == 400
+    data = {'mode': 'TEST', 'merchant': '555'}
+    assert client.put(CONFIG, data, format='json').status_code == 400
+    response = client.put(CONFIG, {**data, 'secret': 'private-example'}, format='json')
+    assert response.json() == {**data, 'secretSet': True, 'demoAvailable': False}
+    assert 'private-example' not in ComgateConfig.objects.get().encrypted_secret
+    assert client.put(CONFIG, data, format='json').json()['secretSet']
+    public = APIClient()
+    url, order = create_order(public, card_body)
+    with patch('orders.comgate.requests.post') as post:
+        post.return_value.status_code = 201
+        post.return_value.content = f'code=0&transId={TX}&redirect={REDIRECT}'.encode()
+        assert public.post(url).status_code == 200
+        assert post.call_args.kwargs['data']['secret'] == 'private-example'
+        assert public.post(url + '/demo', {'result': 'PAID'}, format='json').status_code == 404
+        assert ComgatePayment.objects.get().state == 'PENDING'
+    assert client.put(CONFIG, {**data, 'mode': 'OFF'}, format='json').status_code == 200
+    assert public.get(url).status_code == 404

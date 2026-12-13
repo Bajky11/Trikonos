@@ -9,7 +9,7 @@ from .choices import (
 from .order import Order
 from .order_item import OrderItem
 from .custom_design_placement import CustomDesignPlacement
-from .comgate_payment import ComgatePayment
+from .comgate_payment import ComgateConfig, ComgatePayment
 from .custom_print_price import CustomPrintPrice
 from .pohoda_invoice import PohodaInvoice
 
@@ -23,6 +23,7 @@ __all__ = [
     'Order',
     'OrderItem',
     'CustomDesignPlacement',
+    'ComgateConfig',
     'ComgatePayment',
     'CustomPrintPrice',
     'PohodaInvoice',

@@ -71,8 +71,11 @@ import type {
   CategoriesListParams,
   Category,
   ChangePassword,
+  ComgateInput,
+  ComgateSettings,
   ConfigResponse,
   Contact,
+  DemoResult,
   DesignUploadRequest,
   DesignUploadResponse,
   GarmentOffer,
@@ -2105,6 +2108,206 @@ export const useAdminColorsReorderCreate = <TError = ErrorType<unknown>, TContex
   TContext
 > => {
   return useMutation(getAdminColorsReorderCreateMutationOptions(options), queryClient);
+};
+
+export const getAdminComgateConfigRetrieveUrl = () => {
+  return `/api/v1/admin/comgate/config`;
+};
+
+export const adminComgateConfigRetrieve = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ComgateSettings> => {
+  return apiFetch<ComgateSettings>(getAdminComgateConfigRetrieveUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminComgateConfigRetrieveQueryKey = () => {
+  return [`/api/v1/admin/comgate/config`] as const;
+};
+
+export const getAdminComgateConfigRetrieveQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminComgateConfigRetrieve>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof adminComgateConfigRetrieve>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminComgateConfigRetrieveQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminComgateConfigRetrieve>>> = ({
+    signal,
+  }) => adminComgateConfigRetrieve({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminComgateConfigRetrieve>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminComgateConfigRetrieveQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminComgateConfigRetrieve>>
+>;
+export type AdminComgateConfigRetrieveQueryError = ErrorType<unknown>;
+
+export function useAdminComgateConfigRetrieve<
+  TData = Awaited<ReturnType<typeof adminComgateConfigRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminComgateConfigRetrieve>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminComgateConfigRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminComgateConfigRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminComgateConfigRetrieve<
+  TData = Awaited<ReturnType<typeof adminComgateConfigRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminComgateConfigRetrieve>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminComgateConfigRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminComgateConfigRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminComgateConfigRetrieve<
+  TData = Awaited<ReturnType<typeof adminComgateConfigRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminComgateConfigRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminComgateConfigRetrieve<
+  TData = Awaited<ReturnType<typeof adminComgateConfigRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminComgateConfigRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminComgateConfigRetrieveQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminComgateConfigUpdateUrl = () => {
+  return `/api/v1/admin/comgate/config`;
+};
+
+export const adminComgateConfigUpdate = async (
+  comgateInput: ComgateInput,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ComgateSettings> => {
+  return apiFetch<ComgateSettings>(getAdminComgateConfigUpdateUrl(), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(comgateInput),
+  });
+};
+
+export const getAdminComgateConfigUpdateMutationKey = () => ["adminComgateConfigUpdate"] as const;
+
+export const getAdminComgateConfigUpdateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminComgateConfigUpdate>>,
+    TError,
+    AdminComgateConfigUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminComgateConfigUpdate>>,
+  TError,
+  AdminComgateConfigUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminComgateConfigUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminComgateConfigUpdate>>,
+    AdminComgateConfigUpdateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminComgateConfigUpdate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminComgateConfigUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminComgateConfigUpdate>>
+>;
+export type AdminComgateConfigUpdateMutationBody = ComgateInput;
+export type AdminComgateConfigUpdateMutationError = ErrorType<unknown>;
+export type AdminComgateConfigUpdateMutationVariables = { data: ComgateInput };
+
+export const useAdminComgateConfigUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminComgateConfigUpdate>>,
+      TError,
+      AdminComgateConfigUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminComgateConfigUpdate>>,
+  TError,
+  AdminComgateConfigUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminComgateConfigUpdateMutationOptions(options), queryClient);
 };
 
 export const getAdminCourierPickupsListUrl = () => {
@@ -12470,6 +12673,95 @@ export const useOrdersAccessCardPaymentCreate = <TError = ErrorType<unknown>, TC
   TContext
 > => {
   return useMutation(getOrdersAccessCardPaymentCreateMutationOptions(options), queryClient);
+};
+
+export const getOrdersAccessCardPaymentDemoCreateUrl = (accessToken: string) => {
+  return `/api/v1/orders/access/${accessToken}/card-payment/demo`;
+};
+
+export const ordersAccessCardPaymentDemoCreate = async (
+  accessToken: string,
+  demoResult: DemoResult,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<CardPaymentResponse> => {
+  return apiFetch<CardPaymentResponse>(getOrdersAccessCardPaymentDemoCreateUrl(accessToken), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(demoResult),
+  });
+};
+
+export const getOrdersAccessCardPaymentDemoCreateMutationKey = () =>
+  ["ordersAccessCardPaymentDemoCreate"] as const;
+
+export const getOrdersAccessCardPaymentDemoCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ordersAccessCardPaymentDemoCreate>>,
+    TError,
+    OrdersAccessCardPaymentDemoCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ordersAccessCardPaymentDemoCreate>>,
+  TError,
+  OrdersAccessCardPaymentDemoCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getOrdersAccessCardPaymentDemoCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ordersAccessCardPaymentDemoCreate>>,
+    OrdersAccessCardPaymentDemoCreateMutationVariables
+  > = (props) => {
+    const { accessToken, data } = props ?? {};
+
+    return ordersAccessCardPaymentDemoCreate(accessToken, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OrdersAccessCardPaymentDemoCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ordersAccessCardPaymentDemoCreate>>
+>;
+export type OrdersAccessCardPaymentDemoCreateMutationBody = DemoResult;
+export type OrdersAccessCardPaymentDemoCreateMutationError = ErrorType<unknown>;
+export type OrdersAccessCardPaymentDemoCreateMutationVariables = {
+  accessToken: string;
+  data: DemoResult;
+};
+
+export const useOrdersAccessCardPaymentDemoCreate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof ordersAccessCardPaymentDemoCreate>>,
+      TError,
+      OrdersAccessCardPaymentDemoCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof ordersAccessCardPaymentDemoCreate>>,
+  TError,
+  OrdersAccessCardPaymentDemoCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getOrdersAccessCardPaymentDemoCreateMutationOptions(options), queryClient);
 };
 
 export const getOrdersLookupCreateUrl = () => {

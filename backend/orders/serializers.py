@@ -230,10 +230,12 @@ class OrderCreateSerializer(serializers.Serializer):
         card_online = validated_data['payment_method'] == PaymentMethod.CARD_ONLINE
         if card_online:
             from . import comgate
+            from .comgate_config import configuration
 
-            if is_admin or not comgate.enabled():
+            gateway = configuration()
+            if is_admin or not gateway.enabled:
                 raise serializers.ValidationError({'payment_method': 'Testovací platba kartou není dostupná.'})
-            if any(item['is_custom'] for item in validated_data['items']):
+            if not gateway.demo and any(item['is_custom'] for item in validated_data['items']):
                 raise serializers.ValidationError({'payment_method': 'Platbu kartou nelze použít u objednávky s vlastním potiskem.'})
             if not comgate.valid_amount(validated_data.get('expected_total')):
                 raise serializers.ValidationError({'payment_method': 'Pro platbu kartou potvrďte cenu od 1 Kč do 1 000 000 Kč.'})

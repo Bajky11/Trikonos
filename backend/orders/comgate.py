@@ -2,7 +2,6 @@
 from urllib.parse import parse_qsl, urlsplit
 
 import requests
-from django.conf import settings
 from django.db import transaction
 from rest_framework.exceptions import APIException, ValidationError
 
@@ -12,10 +11,6 @@ from .models import ComgatePayment, Order, OrderStatus, PaymentMethod, PaymentSt
 class GatewayUnavailable(APIException):
     status_code = 503
     default_detail = 'Comgate teď nelze ověřit. Objednávku nevytvářejte znovu.'
-
-
-def enabled():
-    return settings.COMGATE_TEST_ENABLED and bool(settings.COMGATE_MERCHANT and settings.COMGATE_SECRET)
 
 
 def valid_amount(amount):
@@ -39,11 +34,13 @@ def valid_redirect(url):
         return False
 
 
-def _post(operation, **data):
+def _post(gateway, operation, **data):
+    if not gateway.enabled or gateway.demo:
+        raise GatewayUnavailable()
     try:
         response = requests.post(
             f'https://payments.comgate.cz/v1.0/{operation}',
-            data={'merchant': settings.COMGATE_MERCHANT, 'secret': settings.COMGATE_SECRET, **data},
+            data={'merchant': gateway.payment_merchant, 'secret': gateway.secret, **data},
             headers={'Accept': 'application/x-www-form-urlencoded'},
             allow_redirects=False, timeout=(3, 6),
         )
@@ -57,20 +54,23 @@ def _post(operation, **data):
     raise GatewayUnavailable()
 
 
-def start(order):
+def start(order, gateway):
     # Commit a reservation before contacting a non-idempotent provider. If the
     # result is ambiguous, the row remains UNKNOWN and is never retried blindly.
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order.pk)
-        if not payable(order):
+        if not payable(order) or (not gateway.demo and order.items.filter(is_custom=True).exists()):
             raise ValidationError('Objednávka není připravena k platbě kartou.')
         payment, created = ComgatePayment.objects.get_or_create(order=order, defaults={
-            'merchant': settings.COMGATE_MERCHANT, 'amount': order.total,
+            'merchant': gateway.payment_merchant, 'amount': order.total,
+            'state': ComgatePayment.State.PENDING if gateway.demo else ComgatePayment.State.UNKNOWN,
         })
-    if not created:
+    if payment.merchant != gateway.payment_merchant or payment.amount != order.total:
+        raise GatewayUnavailable()
+    if not created or gateway.demo:
         return payment
     fields = _post(
-        'create', test='true', prepareOnly='true', price=payment.amount, curr='CZK', country='CZ',
+        gateway, 'create', test='true', prepareOnly='true', price=payment.amount, curr='CZK', country='CZ',
         label='Trikonos', refId=order.order_number, method='CARD_ALL',
         enableApplePayGooglePay='false', email=order.customer.email, fullName=order.billing_full_name,
         category='PHYSICAL_GOODS_ONLY',
@@ -87,12 +87,12 @@ def start(order):
     return payment
 
 
-def verify(payment):
-    if payment.merchant != settings.COMGATE_MERCHANT:
+def verify(payment, gateway):
+    if payment.merchant != gateway.payment_merchant:
         raise GatewayUnavailable()
-    if payment.state != ComgatePayment.State.PENDING:
+    if gateway.demo or payment.state != ComgatePayment.State.PENDING:
         return payment
-    fields = _post('status', transId=payment.transaction_id)
+    fields = _post(gateway, 'status', transId=payment.transaction_id)
     expected = {
         'merchant': payment.merchant, 'test': 'true', 'price': str(payment.amount), 'curr': 'CZK',
         'refId': payment.order.order_number, 'transId': payment.transaction_id,

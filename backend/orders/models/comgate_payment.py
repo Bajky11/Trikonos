@@ -16,3 +16,14 @@ class ComgatePayment(models.Model):
     redirect_url = models.URLField(max_length=2048, blank=True)
     state = models.CharField(max_length=12, choices=State.choices, default=State.UNKNOWN)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ComgateConfig(models.Model):
+    class Mode(models.TextChoices):
+        OFF = 'OFF', 'Vypnuto'
+        DEMO = 'DEMO', 'Místní simulace'
+        TEST = 'TEST', 'Testovací brána'
+
+    mode = models.CharField(max_length=8, choices=Mode.choices, default=Mode.OFF)
+    merchant = models.CharField(max_length=64, blank=True)
+    encrypted_secret = models.TextField(blank=True)

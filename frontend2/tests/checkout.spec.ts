@@ -420,3 +420,37 @@ test("blocks unconfigured shipping, sends a mixed quote with a separate address 
   expect(state.posts[0]!.note).toBe("Zavolat předem");
   expect(tokens).toEqual(["bootstrap-token"]);
 });
+
+test("carries the simulated card from cart through checkout without a gateway", async ({
+  page,
+}) => {
+  await mockStoreApi(page);
+  const state = await mockCheckout(page);
+  state.cardEnabled = true;
+  state.cardDemo = true;
+  const path = "**/api/v1/orders/access/receipt-secret-token/card-payment";
+  await page.route(path, (route) =>
+    route.fulfill({
+      json: { demo: true, state: route.request().method() === "POST" ? "PENDING" : "NOT_STARTED" },
+    }),
+  );
+  await page.route(path + "/demo", (route) =>
+    route.fulfill({ json: { demo: true, state: route.request().postDataJSON().result } }),
+  );
+  await page.addInitScript(
+    (item) => localStorage.setItem("trikonos-cart-v2", JSON.stringify([item])),
+    checkoutCatalog,
+  );
+  await page.goto("/kosik");
+  await choose(page, "Způsob doručení", "Osobní odběr");
+  await choose(page, "Způsob platby", "Kartou online (simulace Comgate)");
+  await page.getByRole("link", { name: "Pokračovat k objednání" }).click();
+  await expect(page.getByRole("radio", { name: "Kartou online (simulace Comgate)" })).toBeChecked();
+  await fillCustomer(page);
+  await page.getByRole("checkbox", { name: "Souhlasím s obchodními podmínkami" }).check();
+  await page.getByRole("button", { name: "Objednat s povinností platby" }).click();
+  await page.getByRole("button", { name: "Spustit simulaci platby" }).click();
+  await page.getByRole("button", { name: "Simulovat úspěšnou platbu" }).click();
+  await expect(page.getByText("Testovací platba se zdařila.", { exact: false })).toBeVisible();
+  expect(state.posts[0]).toMatchObject({ paymentMethod: "CARD_ONLINE", expectedTotal: 69900 });
+});

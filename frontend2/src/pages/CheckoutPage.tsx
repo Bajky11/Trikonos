@@ -1,3 +1,4 @@
+import { PaymentChoices, usePaymentOptions } from "../checkout/PaymentChoices";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,12 +41,6 @@ import { useTitle } from "../useTitle";
 const priceKey = (result: CartValidateResponse) =>
   JSON.stringify([result.items, result.subtotal, result.shippingCost, result.total]);
 
-const paymentLabels: Partial<Record<PaymentMethodEnum, string>> = {
-  BANK_TRANSFER: "Bankovní převod",
-  CASH_ON_DELIVERY: "Dobírkou",
-  CARD_ONLINE: "Kartou online (test)",
-};
-
 export function CheckoutPage() {
   useTitle("Údaje a doprava — Trikonoš");
   const shop = useShop();
@@ -58,7 +53,6 @@ export function CheckoutPage() {
     const value = readCheckout();
     return value?.kind === "pending" ? { ...value, uncertain: true } : null;
   });
-  const [payment, setPayment] = useState<PaymentMethodEnum | "">("");
   const [selectedCarrier, setSelectedCarrier] = useState("");
   const [differentAddress, setDifferentAddress] = useState(false);
   const [shippingLocation, setShippingLocation] = useState<DeliveryLocation>({
@@ -81,17 +75,9 @@ export function CheckoutPage() {
   const carriers = options.data?.carriers ?? [];
   const shipping = deliveryOptions(config.data, carriers, shop.deliverySelection, selectedCarrier);
   const { delivery, carrier, isPickup, pickupPoint, widget: widgetConfig } = shipping;
-  const paymentChoices = (config.data?.paymentMethods ?? []).filter(
-    ({ value }) =>
-      value === PaymentMethodEnum.BANK_TRANSFER ||
-      value === PaymentMethodEnum.CASH_ON_DELIVERY ||
-      (value === PaymentMethodEnum.CARD_ONLINE && !items.some((item) => item.isCustom)),
-  );
+  const payments = usePaymentOptions(config.data, delivery);
+  const { payment } = payments;
   const card = payment === PaymentMethodEnum.CARD_ONLINE;
-  const paymentLabel = (value: PaymentMethodEnum) =>
-    value === PaymentMethodEnum.CASH_ON_DELIVERY && delivery === DeliveryTypeEnum.PERSONAL_PICKUP
-      ? "Při převzetí na prodejně"
-      : paymentLabels[value];
   const carrierId = carrier?.id ?? "";
   const packetaWidget = carrier?.code === "PACKETA" ? widgetConfig : undefined;
   const sameAddress = delivery !== DeliveryTypeEnum.HOME_DELIVERY || !differentAddress;
@@ -128,7 +114,7 @@ export function CheckoutPage() {
     preview.data.items.every((item) => item.valid) &&
     preview.data.shippingCost !== null &&
     (!card ||
-      (paymentChoices.some((choice) => choice.value === payment) &&
+      (payments.choices.some((choice) => choice.value === payment) &&
         preview.data.total !== null &&
         preview.data.total >= 100 &&
         preview.data.total <= 100_000_000)) &&
@@ -511,26 +497,12 @@ export function CheckoutPage() {
                     )}
                   </>
                 )}
-                <OrderRadioGroup
-                  label="Způsob platby"
-                  name="payment-choice"
-                  value={payment}
+                <PaymentChoices
+                  options={payments}
                   disabled={busy}
-                  onChange={(value) => {
-                    setPayment(value as PaymentMethodEnum);
-                    setError("");
-                  }}
-                  choices={paymentChoices.map((choice) => ({
-                    value: choice.value,
-                    label: paymentLabel(choice.value as PaymentMethodEnum) ?? choice.label,
-                  }))}
+                  required
+                  onChange={() => setError("")}
                 />
-                {card && (
-                  <Alert severity="info">
-                    Po odeslání objednávky můžete pokračovat na testovací bránu Comgate. Skutečná
-                    platba neproběhne; nezadávejte údaje své karty.
-                  </Alert>
-                )}
               </Paper>
               <Paper
                 variant="orderSection"
@@ -600,7 +572,7 @@ export function CheckoutPage() {
               {payment && (
                 <p className="purchase-summary-row">
                   <span>Platba</span>
-                  <strong>{paymentLabel(payment)}</strong>
+                  <strong>{payments.label}</strong>
                 </p>
               )}
               {preview.isFetching && <p role="status">Ověřování cen a dopravy…</p>}

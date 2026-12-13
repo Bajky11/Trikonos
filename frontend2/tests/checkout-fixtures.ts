@@ -54,6 +54,7 @@ export const checkoutCustom = {
 export async function mockCheckout(page: Page) {
   const state = {
     cardEnabled: false,
+    cardDemo: false,
     packetaHomeDelivery: undefined as ConfigResponse["packetaHomeDelivery"],
     carriers: [{ id: carrierId, name: "Packeta", code: "PACKETA" }],
     price: 69900,
@@ -67,6 +68,7 @@ export async function mockCheckout(page: Page) {
       json: {
         ...config,
         packetaHomeDelivery: state.packetaHomeDelivery,
+        cardDemo: state.cardDemo,
         paymentMethods: [
           { value: "BANK_TRANSFER", label: "Převodem" },
           { value: "CASH_ON_DELIVERY", label: "Dobírkou" },

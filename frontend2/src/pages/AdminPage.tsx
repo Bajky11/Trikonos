@@ -1,3 +1,5 @@
+import CreditCardOutlined from "@mui/icons-material/CreditCardOutlined";
+import { ComgatePage } from "../admin/ComgatePage";
 import { useState } from "react";
 import {
   Link,
@@ -47,6 +49,7 @@ const sections = [
   ["objednavky", "Objednávky", TurnedInNotOutlined],
   ["faktury", "Faktury", DescriptionOutlined],
   ["vyroba", "Výroba", CheckroomOutlined],
+  ["comgate", "Comgate", CreditCardOutlined],
   ["svoz", "Zásilkovna", LocalShippingOutlined],
   ["produkty", "Motivy", ArticleOutlined],
   ["obleceni", "Oblečení", CheckroomOutlined],
@@ -232,6 +235,7 @@ export function AdminPage({ section: explicitSection }: { section?: string }) {
       {section === "prehled" && <Dashboard />}
       {section === "objednavky" && <OrdersPanel />}
       {section === "faktury" && <InvoicesPanel />}
+      {section === "comgate" && <ComgatePage />}
       {section === "svoz" && <PacketaPage />}
       {section === "ciselniky" && <DictionariesPanel />}
       {section === "vyroba" && <ProductionPanel />}

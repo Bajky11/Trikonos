@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from orders.models import DeliveryType, PaymentMethod
-from orders.comgate import enabled as comgate_enabled
+from orders.comgate_config import configuration
 from shipping.models import PacketaConfig
 
 from .emails import send_templated_email
@@ -35,6 +35,7 @@ class ConfigResponseSerializer(serializers.Serializer):
     bank_account = serializers.CharField()
     terms_url = serializers.CharField(allow_blank=True, help_text='URL schválených obchodních podmínek; prázdná hodnota blokuje checkout ve frontendu.')
     topbar_text = serializers.CharField()
+    card_demo = serializers.BooleanField(required=False)
     payment_methods = ChoiceOptionSerializer(many=True)
     delivery_types = ChoiceOptionSerializer(many=True)
     packeta_home_delivery = PacketaHomeDeliverySerializer(required=False)
@@ -59,6 +60,7 @@ class ConfigView(APIView):
         responses={200: ConfigResponseSerializer},
     )
     def get(self, request):
+        gateway = configuration()
         shop = settings.SHOP_CONFIG
         config = {
             'shop_name': shop['NAME'],
@@ -70,12 +72,14 @@ class ConfigView(APIView):
             'topbar_text': shop['TOPBAR_TEXT'],
             'payment_methods': [
                 {'value': value, 'label': label} for value, label in PaymentMethod.choices
-                if value != PaymentMethod.CARD_ONLINE or comgate_enabled()
+                if value != PaymentMethod.CARD_ONLINE or gateway.enabled
             ],
             'delivery_types': [
                 {'value': value, 'label': label} for value, label in DeliveryType.choices
             ],
         }
+        if gateway.demo:
+            config['card_demo'] = True
         packeta = PacketaConfig.objects.only('widget_api_key', 'home_delivery_address_id').filter(pk=1).first()
         api_key = PacketaConfig.public_widget_key(packeta)
         if api_key:

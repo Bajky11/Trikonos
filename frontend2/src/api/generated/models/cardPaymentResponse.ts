@@ -5,5 +5,6 @@ import type { StateEnum } from "./stateEnum.ts";
 
 export interface CardPaymentResponse {
   state: StateEnum;
+  demo?: boolean;
   redirectUrl?: string;
 }

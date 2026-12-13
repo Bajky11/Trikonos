@@ -4,11 +4,14 @@ import { Snackbar } from "@mui/material";
 import { cartStorageKey, loadCart, maxCartItems, validCartItem } from "../cart/storage";
 import type { CartItem } from "../cart/storage";
 import { readCheckout } from "../checkout/session";
+import type { PaymentMethodEnum } from "../api/generated/models";
 import type { DeliverySelection } from "../checkout/DeliveryChoices";
 export type { Design } from "../cart/storage";
 const ShopContext = createContext<{
   count: number;
   items: CartItem[];
+  paymentSelection: PaymentMethodEnum | "";
+  selectPayment: (method: PaymentMethodEnum | "") => void;
   deliverySelection: DeliverySelection | null;
   selectDelivery: (selection: DeliverySelection) => void;
   locked: boolean;
@@ -22,6 +25,7 @@ const ShopContext = createContext<{
 } | null>(null);
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState(loadCart);
+  const [paymentSelection, selectPayment] = useState<PaymentMethodEnum | "">("");
   const [deliverySelection, selectDelivery] = useState<DeliverySelection | null>(null);
   const [locked, setLocked] = useState(() => readCheckout()?.kind === "pending");
   const [message, setMessage] = useState("");
@@ -43,7 +47,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       return false;
     }
     setItems(next);
-    if (!next.length) selectDelivery(null);
+    if (!next.length) {
+      selectDelivery(null);
+      selectPayment("");
+    }
     return true;
   };
   const add = (item: CartItem) => {
@@ -67,6 +74,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         items,
         deliverySelection,
         selectDelivery,
+        paymentSelection,
+        selectPayment,
         locked,
         lockCheckout: setLocked,
         completeCheckout: (cartKey) => {

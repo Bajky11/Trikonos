@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button } from "@mui/material";
 import {
   ordersAccessCardPaymentCreate,
+  ordersAccessCardPaymentDemoCreate,
   ordersAccessCardPaymentRetrieve,
 } from "../api/generated/api";
 import { withCsrf } from "../auth/csrf";
@@ -29,6 +30,16 @@ export function CardPayment({ token }: { token: string }) {
     },
     onError: () => void payment.refetch(),
   });
+  const simulate = useMutation({
+    mutationFn: (result: "PAID" | "CANCELLED") =>
+      withCsrf(() => ordersAccessCardPaymentDemoCreate(encodedToken, { result }, requestOptions)),
+    retry: false,
+    onSuccess: (result) => {
+      client.setQueryData(key, result);
+    },
+    onError: () => void payment.refetch(),
+  });
+  const demo = payment.data?.demo;
   const state = payment.data?.state;
   const redirect = payment.data?.redirectUrl;
 
@@ -41,10 +52,32 @@ export function CardPayment({ token }: { token: string }) {
           disabled={start.isPending || payment.isFetching}
           onClick={() => start.mutate()}
         >
-          {start.isPending ? "Připojujeme se k Comgate…" : "Přejít na testovací platbu Comgate"}
+          {demo
+            ? "Spustit simulaci platby"
+            : start.isPending
+              ? "Připojujeme se k Comgate…"
+              : "Přejít na testovací platbu Comgate"}
         </Button>
       )}
-      {state === "PENDING" && <p>Comgate zatím nepotvrdila výsledek testovací platby.</p>}
+      {demo && state === "PENDING" && (
+        <div>
+          <p>Jak má testovací platba dopadnout?</p>
+          <Button
+            variant="contained"
+            disabled={simulate.isPending || payment.isFetching}
+            onClick={() => simulate.mutate("PAID")}
+          >
+            Simulovat úspěšnou platbu
+          </Button>
+          <Button
+            disabled={simulate.isPending || payment.isFetching}
+            onClick={() => simulate.mutate("CANCELLED")}
+          >
+            Zrušit testovací platbu
+          </Button>
+        </div>
+      )}
+      {!demo && state === "PENDING" && <p>Comgate zatím nepotvrdila výsledek testovací platby.</p>}
       {state === "PENDING" && redirect && !payment.isError && (
         <Button href={redirect} rel="noreferrer">
           Pokračovat na existující platbu
@@ -64,13 +97,13 @@ export function CardPayment({ token }: { token: string }) {
           kontaktujte obchod.
         </Alert>
       )}
-      {(payment.isError || start.isError) && (
+      {(payment.isError || start.isError || simulate.isError) && (
         <Alert severity="warning">
           Testovací platbu se nepodařilo ověřit. Objednávka už byla přijata, neposílejte ji znovu.
         </Alert>
       )}
       {payment.isFetching && <p role="status">Ověřujeme stav testovací platby…</p>}
-      {(payment.isError || state === "PENDING" || state === "UNKNOWN") && (
+      {(payment.isError || (!demo && state === "PENDING") || state === "UNKNOWN") && (
         <Button
           disabled={payment.isFetching || start.isPending}
           onClick={() => void payment.refetch()}

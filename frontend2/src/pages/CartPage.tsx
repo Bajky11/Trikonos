@@ -1,3 +1,4 @@
+import { PaymentChoices, usePaymentOptions } from "../checkout/PaymentChoices";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, ButtonGroup, Paper, Typography } from "@mui/material";
@@ -64,11 +65,13 @@ export function CartPage() {
     shop.deliverySelection,
   );
   const { delivery, carrier, pickupPoint, isPickup } = shipping;
+  const payments = usePaymentOptions(config.data, delivery);
   const lines = validationLines(shop.items);
   const submitted = lines.filter((line) => line.input !== null);
   const inputs = submitted.flatMap((line) => (line.input ? [line.input] : []));
   const request = {
     items: inputs,
+    ...(payments.payment ? { paymentMethod: payments.payment } : {}),
     ...(delivery ? { deliveryType: delivery } : {}),
     ...(carrier ? { carrierId: carrier.id } : {}),
   };
@@ -371,6 +374,11 @@ export function CartPage() {
                 />
               </Paper>
             )}
+            {!shop.locked && payments.choices.length > 0 && (
+              <Paper component="section" variant="orderSection" sx={{ mt: 2 }} aria-label="Platba">
+                <PaymentChoices options={payments} />
+              </Paper>
+            )}
           </div>
           <Paper
             component="section"
@@ -414,7 +422,7 @@ export function CartPage() {
                       : "K nacenění"}
                   </strong>
                 </p>
-                {carrier && (
+                {carrier && !payments.payment && (
                   <small>Případný příplatek za dobírku se přičte po výběru platby.</small>
                 )}
               </>

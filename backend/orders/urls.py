@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .comgate_views import CardPaymentView, ComgatePushView
+from .comgate_views import CardPaymentView, ComgatePushView, DemoPaymentView
 
 from .views import (
     CartValidateView,
@@ -17,5 +17,6 @@ urlpatterns = [
     path('orders/lookup', OrderLookupView.as_view(), name='order-lookup'),
     path('orders/access/<str:access_token>', OrderAccessView.as_view(), name='order-access'),
     path('orders/access/<str:access_token>/card-payment', CardPaymentView.as_view(), name='order-card-payment'),
+    path('orders/access/<str:access_token>/card-payment/demo', DemoPaymentView.as_view(), name='order-demo-payment'),
     path('payments/comgate/push', ComgatePushView.as_view(), name='comgate-push'),
 ]
