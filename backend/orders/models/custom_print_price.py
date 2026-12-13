@@ -1,6 +1,8 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from core.models import UUIDModel
+
 
 class CustomPrintPrice(models.Model):
     """Singleton: flat fee (haléře) per design placement, set by admin
@@ -29,3 +31,16 @@ class CustomPrintPrice(models.Model):
 
     def __str__(self):
         return 'Cena vlastního potisku'
+
+
+class QuantityDiscount(UUIDModel):
+    min_quantity = models.PositiveIntegerField(unique=True)
+    discount_percent = models.PositiveSmallIntegerField()
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['min_quantity']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(min_quantity__gte=1), name='goods_discount_quantity_positive'),
+            models.CheckConstraint(condition=models.Q(discount_percent__range=(1, 100)), name='goods_discount_percent'),
+        ]

@@ -68,7 +68,7 @@ class AdminShippingPriceViewSet(LookupAdminViewSet):
 
 
 @extend_schema_view(
-    list=extend_schema(
+    retrieve=extend_schema(
         tags=['Admin - doprava'],
         summary='Zobrazit příplatek za dobírku',
         description=(
@@ -79,7 +79,7 @@ class AdminShippingPriceViewSet(LookupAdminViewSet):
             'nepřičítá u `PERSONAL_PICKUP` (osobní odběr je vždy zdarma, '
             'žádný dopravce peníze nevybírá).'
         ),
-        responses={200: AdminCodSurchargeSerializer},
+        responses={200: AdminCodSurchargeSerializer(many=False)},
     ),
     update=extend_schema(
         tags=['Admin - doprava'],
@@ -93,7 +93,7 @@ class AdminCodSurchargeView(viewsets.ViewSet):
     """GET/PUT /admin/cod-surcharge - singleton příplatek za dobírku."""
     permission_classes = [IsAdmin]
 
-    def list(self, request):
+    def retrieve(self, request):
         serializer = AdminCodSurchargeSerializer(CodSurcharge.get_solo())
         return Response(serializer.data)
 
@@ -191,7 +191,7 @@ class AdminShippingQuantityDiscountViewSet(LookupAdminViewSet):
         if shipping_price_id:
             queryset = queryset.filter(shipping_price_id=shipping_price_id)
 
-        return queryset.order_by('min_quantity')
+        return queryset.order_by('min_quantity', 'id')
 
 
 @extend_schema_view(

@@ -127,6 +127,7 @@ class AdminCourierPickupHistorySerializer(AdminCourierPickupResultSerializer):
 
 
 class AdminShippingQuantityDiscountSerializer(serializers.ModelSerializer):
+    min_quantity = serializers.IntegerField(min_value=1, max_value=2147483647)
     shipping_price_id = serializers.PrimaryKeyRelatedField(source='shipping_price', queryset=ShippingPrice.objects.all())
 
     class Meta:

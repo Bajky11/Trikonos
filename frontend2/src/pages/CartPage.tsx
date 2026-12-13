@@ -244,16 +244,20 @@ export function CartPage() {
                           {result?.valid && result.unitPrice !== null ? (
                             <>
                               <p>{money(result.unitPrice / 100)} za kus</p>
-                              {result.unitPrice !== item.unitPrice && (
+                              {(result.baseUnitPrice ?? result.unitPrice) !== item.unitPrice && (
                                 <div role="status">
                                   <p>
                                     Cena se změnila z {money(item.unitPrice / 100)} na{" "}
-                                    {money(result.unitPrice / 100)} za kus.
+                                    {money((result.baseUnitPrice ?? result.unitPrice) / 100)} za kus
+                                    {result.baseUnitPrice != null ? " před slevou" : ""}.
                                   </p>
                                   <Button
                                     onClick={() => {
                                       if (result.unitPrice !== null)
-                                        shop.acceptPrice(index, result.unitPrice);
+                                        shop.acceptPrice(
+                                          index,
+                                          result.baseUnitPrice ?? result.unitPrice,
+                                        );
                                     }}
                                     disabled={shop.locked}
                                   >
@@ -406,6 +410,15 @@ export function CartPage() {
                       : "V dalším kroku"}
               </span>
             </p>
+            {verified && subtotal !== null && !!validation.data.discountAmount && (
+              <p className="purchase-summary-row">
+                <span>
+                  Množstevní sleva {validation.data.discountPercent} %
+                  <small>Započtena v ceně zboží</small>
+                </span>
+                <strong>−{money(validation.data.discountAmount / 100)}</strong>
+              </p>
+            )}
             <p className={"purchase-summary-row" + (shippingCost == null ? " purchase-total" : "")}>
               <span>Cena zboží</span>
               <strong>

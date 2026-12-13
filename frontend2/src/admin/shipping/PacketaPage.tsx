@@ -84,8 +84,8 @@ function PacketaDelivery({ config }: { config: AdminPacketaConfig }) {
       }}
     >
       <p>
-        Základní ceny pro zákazníky. Množstevní slevy a příplatek za dobírku se počítají zvlášť.
-        Nula znamená dopravu zdarma.
+        Základní ceny pro zákazníky. Množstevní slevy a příplatek za dobírku nastavíte v sekci{" "}
+        <Link to="/admin/ceny">Ceny a slevy</Link>. Nula znamená dopravu zdarma.
       </p>
       <div className="admin-catalog-toolbar">
         <TextField

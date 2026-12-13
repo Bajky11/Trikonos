@@ -20,6 +20,7 @@ import type {
 import type {
   AdminCategoriesListParams,
   AdminCategory,
+  AdminCodSurcharge,
   AdminColor,
   AdminColorsListParams,
   AdminConfirmOrder,
@@ -27,6 +28,7 @@ import type {
   AdminCourierPickupHistory,
   AdminCourierPickupResult,
   AdminCreateShipment,
+  AdminCustomPrintPrice,
   AdminCustomerDetail,
   AdminCustomersListParams,
   AdminCut,
@@ -49,6 +51,8 @@ import type {
   AdminProductTypesListParams,
   AdminProductionPlacementsListParams,
   AdminProductionSummaryListParams,
+  AdminQuantityDiscount,
+  AdminQuantityDiscountsListParams,
   AdminResendEmail,
   AdminRevenuePeriod,
   AdminSearchResponse,
@@ -57,6 +61,9 @@ import type {
   AdminSeasonList,
   AdminSeasonWrite,
   AdminShippingCost,
+  AdminShippingPricesListParams,
+  AdminShippingQuantityDiscount,
+  AdminShippingQuantityDiscountsListParams,
   AdminStatsRevenueListParams,
   AdminStatsTopMotifsListParams,
   AdminTopMotif,
@@ -100,6 +107,9 @@ import type {
   PaginatedAdminPohodaInvoiceListList,
   PaginatedAdminPrintAreaList,
   PaginatedAdminProductTypeList,
+  PaginatedAdminQuantityDiscountList,
+  PaginatedAdminShippingPriceList,
+  PaginatedAdminShippingQuantityDiscountList,
   PaginatedAdminUserList,
   PaginatedMotifListList,
   PasswordResetConfirm,
@@ -114,8 +124,10 @@ import type {
   PatchedAdminPaymentStatus,
   PatchedAdminPrintArea,
   PatchedAdminProductType,
+  PatchedAdminQuantityDiscount,
   PatchedAdminSeasonWrite,
   PatchedAdminShipmentStatus,
+  PatchedAdminShippingQuantityDiscount,
   PatchedAdminUserUpdate,
   PatchedMotifImagePatch,
   ProductionPlacementRow,
@@ -1516,6 +1528,234 @@ export const useAdminCategoriesReorderCreate = <TError = ErrorType<unknown>, TCo
   return useMutation(getAdminCategoriesReorderCreateMutationOptions(options), queryClient);
 };
 
+export const getAdminCodSurchargeRetrieveUrl = () => {
+  return `/api/v1/admin/cod-surcharge`;
+};
+
+/**
+ * Jednotný příplatek (haléře) připočítaný k `shippingCost`, kdykoli je `paymentMethod: CASH_ON_DELIVERY` - dopravce si za výběr hotovosti účtuje poplatek, tohle umožňuje ho přenést na zákazníka. `amount: 0` (výchozí) = žádný příplatek. Nikdy se nepřičítá u `PERSONAL_PICKUP` (osobní odběr je vždy zdarma, žádný dopravce peníze nevybírá).
+ * @summary Zobrazit příplatek za dobírku
+ */
+export const adminCodSurchargeRetrieve = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCodSurcharge> => {
+  return apiFetch<AdminCodSurcharge>(getAdminCodSurchargeRetrieveUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCodSurchargeRetrieveQueryKey = () => {
+  return [`/api/v1/admin/cod-surcharge`] as const;
+};
+
+export const getAdminCodSurchargeRetrieveQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminCodSurchargeRetrieveQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>> = ({
+    signal,
+  }) => adminCodSurchargeRetrieve({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminCodSurchargeRetrieveQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>
+>;
+export type AdminCodSurchargeRetrieveQueryError = ErrorType<unknown>;
+
+/**
+ * Jednotný příplatek (haléře) připočítaný k `shippingCost`, kdykoli je `paymentMethod: CASH_ON_DELIVERY` - dopravce si za výběr hotovosti účtuje poplatek, tohle umožňuje ho přenést na zákazníka. `amount: 0` (výchozí) = žádný příplatek. Nikdy se nepřičítá u `PERSONAL_PICKUP` (osobní odběr je vždy zdarma, žádný dopravce peníze nevybírá).
+ * @summary Zobrazit příplatek za dobírku
+ */
+export function useAdminCodSurchargeRetrieve<
+  TData = Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Jednotný příplatek (haléře) připočítaný k `shippingCost`, kdykoli je `paymentMethod: CASH_ON_DELIVERY` - dopravce si za výběr hotovosti účtuje poplatek, tohle umožňuje ho přenést na zákazníka. `amount: 0` (výchozí) = žádný příplatek. Nikdy se nepřičítá u `PERSONAL_PICKUP` (osobní odběr je vždy zdarma, žádný dopravce peníze nevybírá).
+ * @summary Zobrazit příplatek za dobírku
+ */
+export function useAdminCodSurchargeRetrieve<
+  TData = Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Jednotný příplatek (haléře) připočítaný k `shippingCost`, kdykoli je `paymentMethod: CASH_ON_DELIVERY` - dopravce si za výběr hotovosti účtuje poplatek, tohle umožňuje ho přenést na zákazníka. `amount: 0` (výchozí) = žádný příplatek. Nikdy se nepřičítá u `PERSONAL_PICKUP` (osobní odběr je vždy zdarma, žádný dopravce peníze nevybírá).
+ * @summary Zobrazit příplatek za dobírku
+ */
+export function useAdminCodSurchargeRetrieve<
+  TData = Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Jednotný příplatek (haléře) připočítaný k `shippingCost`, kdykoli je `paymentMethod: CASH_ON_DELIVERY` - dopravce si za výběr hotovosti účtuje poplatek, tohle umožňuje ho přenést na zákazníka. `amount: 0` (výchozí) = žádný příplatek. Nikdy se nepřičítá u `PERSONAL_PICKUP` (osobní odběr je vždy zdarma, žádný dopravce peníze nevybírá).
+ * @summary Zobrazit příplatek za dobírku
+ */
+export function useAdminCodSurchargeRetrieve<
+  TData = Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCodSurchargeRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminCodSurchargeRetrieveQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminCodSurchargeUpdateUrl = () => {
+  return `/api/v1/admin/cod-surcharge`;
+};
+
+/**
+ * Vyžaduje přihlášení do administrace.
+ * @summary Nastavit příplatek za dobírku
+ */
+export const adminCodSurchargeUpdate = async (
+  adminCodSurcharge?: NonReadonly<AdminCodSurcharge>,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCodSurcharge> => {
+  return apiFetch<AdminCodSurcharge>(getAdminCodSurchargeUpdateUrl(), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(adminCodSurcharge),
+  });
+};
+
+export const getAdminCodSurchargeUpdateMutationKey = () => ["adminCodSurchargeUpdate"] as const;
+
+export const getAdminCodSurchargeUpdateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCodSurchargeUpdate>>,
+    TError,
+    AdminCodSurchargeUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCodSurchargeUpdate>>,
+  TError,
+  AdminCodSurchargeUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCodSurchargeUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCodSurchargeUpdate>>,
+    AdminCodSurchargeUpdateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCodSurchargeUpdate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCodSurchargeUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCodSurchargeUpdate>>
+>;
+export type AdminCodSurchargeUpdateMutationBody = NonReadonly<AdminCodSurcharge> | undefined;
+export type AdminCodSurchargeUpdateMutationError = ErrorType<unknown>;
+export type AdminCodSurchargeUpdateMutationVariables = { data?: NonReadonly<AdminCodSurcharge> };
+
+/**
+ * Vyžaduje přihlášení do administrace.
+ * @summary Nastavit příplatek za dobírku
+ */
+export const useAdminCodSurchargeUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCodSurchargeUpdate>>,
+      TError,
+      AdminCodSurchargeUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCodSurchargeUpdate>>,
+  TError,
+  AdminCodSurchargeUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCodSurchargeUpdateMutationOptions(options), queryClient);
+};
+
 export const getAdminColorsListUrl = (params?: AdminColorsListParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -2523,6 +2763,239 @@ export const useAdminCourierPickupsCreate = <TError = ErrorType<void>, TContext 
   TContext
 > => {
   return useMutation(getAdminCourierPickupsCreateMutationOptions(options), queryClient);
+};
+
+export const getAdminCustomPrintPriceRetrieveUrl = () => {
+  return `/api/v1/admin/custom-print-price`;
+};
+
+/**
+ * Jednotná cena (haléře) připočítaná k `productType.price` u každé položky s vlastním potiskem (`isCustom: true`) - nahrazuje dřívější ruční ocenění adminem, počítá se automaticky hned při vytvoření objednávky, bez ohledu na počet umístění/obrázků v designu. `price: 0` (výchozí) = vlastní potisk stojí jen jako typ oblečení.
+ * @summary Zobrazit cenu vlastního potisku
+ */
+export const adminCustomPrintPriceRetrieve = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCustomPrintPrice> => {
+  return apiFetch<AdminCustomPrintPrice>(getAdminCustomPrintPriceRetrieveUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCustomPrintPriceRetrieveQueryKey = () => {
+  return [`/api/v1/admin/custom-print-price`] as const;
+};
+
+export const getAdminCustomPrintPriceRetrieveQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminCustomPrintPriceRetrieveQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>> = ({
+    signal,
+  }) => adminCustomPrintPriceRetrieve({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminCustomPrintPriceRetrieveQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>
+>;
+export type AdminCustomPrintPriceRetrieveQueryError = ErrorType<unknown>;
+
+/**
+ * Jednotná cena (haléře) připočítaná k `productType.price` u každé položky s vlastním potiskem (`isCustom: true`) - nahrazuje dřívější ruční ocenění adminem, počítá se automaticky hned při vytvoření objednávky, bez ohledu na počet umístění/obrázků v designu. `price: 0` (výchozí) = vlastní potisk stojí jen jako typ oblečení.
+ * @summary Zobrazit cenu vlastního potisku
+ */
+export function useAdminCustomPrintPriceRetrieve<
+  TData = Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Jednotná cena (haléře) připočítaná k `productType.price` u každé položky s vlastním potiskem (`isCustom: true`) - nahrazuje dřívější ruční ocenění adminem, počítá se automaticky hned při vytvoření objednávky, bez ohledu na počet umístění/obrázků v designu. `price: 0` (výchozí) = vlastní potisk stojí jen jako typ oblečení.
+ * @summary Zobrazit cenu vlastního potisku
+ */
+export function useAdminCustomPrintPriceRetrieve<
+  TData = Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Jednotná cena (haléře) připočítaná k `productType.price` u každé položky s vlastním potiskem (`isCustom: true`) - nahrazuje dřívější ruční ocenění adminem, počítá se automaticky hned při vytvoření objednávky, bez ohledu na počet umístění/obrázků v designu. `price: 0` (výchozí) = vlastní potisk stojí jen jako typ oblečení.
+ * @summary Zobrazit cenu vlastního potisku
+ */
+export function useAdminCustomPrintPriceRetrieve<
+  TData = Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Jednotná cena (haléře) připočítaná k `productType.price` u každé položky s vlastním potiskem (`isCustom: true`) - nahrazuje dřívější ruční ocenění adminem, počítá se automaticky hned při vytvoření objednávky, bez ohledu na počet umístění/obrázků v designu. `price: 0` (výchozí) = vlastní potisk stojí jen jako typ oblečení.
+ * @summary Zobrazit cenu vlastního potisku
+ */
+export function useAdminCustomPrintPriceRetrieve<
+  TData = Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCustomPrintPriceRetrieve>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminCustomPrintPriceRetrieveQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminCustomPrintPriceUpdateUrl = () => {
+  return `/api/v1/admin/custom-print-price`;
+};
+
+/**
+ * Vyžaduje přihlášení do administrace.
+ * @summary Nastavit cenu vlastního potisku
+ */
+export const adminCustomPrintPriceUpdate = async (
+  adminCustomPrintPrice?: NonReadonly<AdminCustomPrintPrice>,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCustomPrintPrice> => {
+  return apiFetch<AdminCustomPrintPrice>(getAdminCustomPrintPriceUpdateUrl(), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(adminCustomPrintPrice),
+  });
+};
+
+export const getAdminCustomPrintPriceUpdateMutationKey = () =>
+  ["adminCustomPrintPriceUpdate"] as const;
+
+export const getAdminCustomPrintPriceUpdateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCustomPrintPriceUpdate>>,
+    TError,
+    AdminCustomPrintPriceUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCustomPrintPriceUpdate>>,
+  TError,
+  AdminCustomPrintPriceUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCustomPrintPriceUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCustomPrintPriceUpdate>>,
+    AdminCustomPrintPriceUpdateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCustomPrintPriceUpdate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCustomPrintPriceUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCustomPrintPriceUpdate>>
+>;
+export type AdminCustomPrintPriceUpdateMutationBody =
+  | NonReadonly<AdminCustomPrintPrice>
+  | undefined;
+export type AdminCustomPrintPriceUpdateMutationError = ErrorType<unknown>;
+export type AdminCustomPrintPriceUpdateMutationVariables = {
+  data?: NonReadonly<AdminCustomPrintPrice>;
+};
+
+/**
+ * Vyžaduje přihlášení do administrace.
+ * @summary Nastavit cenu vlastního potisku
+ */
+export const useAdminCustomPrintPriceUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCustomPrintPriceUpdate>>,
+      TError,
+      AdminCustomPrintPriceUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCustomPrintPriceUpdate>>,
+  TError,
+  AdminCustomPrintPriceUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCustomPrintPriceUpdateMutationOptions(options), queryClient);
 };
 
 export const getAdminCustomersListUrl = (params?: AdminCustomersListParams) => {
@@ -9597,6 +10070,402 @@ export function useAdminProductionSummaryList<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getAdminQuantityDiscountsListUrl = (params?: AdminQuantityDiscountsListParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/quantity-discounts?${stringifiedParams}`
+    : `/api/v1/admin/quantity-discounts`;
+};
+
+export const adminQuantityDiscountsList = async (
+  params?: AdminQuantityDiscountsListParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PaginatedAdminQuantityDiscountList> => {
+  return apiFetch<PaginatedAdminQuantityDiscountList>(getAdminQuantityDiscountsListUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminQuantityDiscountsListQueryKey = (
+  params?: AdminQuantityDiscountsListParams,
+) => {
+  return [`/api/v1/admin/quantity-discounts`, ...(params ? [params] : [])] as const;
+};
+
+export const getAdminQuantityDiscountsListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminQuantityDiscountsListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminQuantityDiscountsList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminQuantityDiscountsListQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminQuantityDiscountsList>>> = ({
+    signal,
+  }) => adminQuantityDiscountsList(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminQuantityDiscountsList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminQuantityDiscountsListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminQuantityDiscountsList>>
+>;
+export type AdminQuantityDiscountsListQueryError = ErrorType<unknown>;
+
+export function useAdminQuantityDiscountsList<
+  TData = Awaited<ReturnType<typeof adminQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params: undefined | AdminQuantityDiscountsListParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminQuantityDiscountsList>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminQuantityDiscountsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminQuantityDiscountsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminQuantityDiscountsList<
+  TData = Awaited<ReturnType<typeof adminQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminQuantityDiscountsListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminQuantityDiscountsList>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminQuantityDiscountsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminQuantityDiscountsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminQuantityDiscountsList<
+  TData = Awaited<ReturnType<typeof adminQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminQuantityDiscountsListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminQuantityDiscountsList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminQuantityDiscountsList<
+  TData = Awaited<ReturnType<typeof adminQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminQuantityDiscountsListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminQuantityDiscountsList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminQuantityDiscountsListQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminQuantityDiscountsCreateUrl = () => {
+  return `/api/v1/admin/quantity-discounts`;
+};
+
+export const adminQuantityDiscountsCreate = async (
+  adminQuantityDiscount: NonReadonly<AdminQuantityDiscount>,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminQuantityDiscount> => {
+  return apiFetch<AdminQuantityDiscount>(getAdminQuantityDiscountsCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(adminQuantityDiscount),
+  });
+};
+
+export const getAdminQuantityDiscountsCreateMutationKey = () =>
+  ["adminQuantityDiscountsCreate"] as const;
+
+export const getAdminQuantityDiscountsCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminQuantityDiscountsCreate>>,
+    TError,
+    AdminQuantityDiscountsCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminQuantityDiscountsCreate>>,
+  TError,
+  AdminQuantityDiscountsCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminQuantityDiscountsCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminQuantityDiscountsCreate>>,
+    AdminQuantityDiscountsCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminQuantityDiscountsCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminQuantityDiscountsCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminQuantityDiscountsCreate>>
+>;
+export type AdminQuantityDiscountsCreateMutationBody = NonReadonly<AdminQuantityDiscount>;
+export type AdminQuantityDiscountsCreateMutationError = ErrorType<unknown>;
+export type AdminQuantityDiscountsCreateMutationVariables = {
+  data: NonReadonly<AdminQuantityDiscount>;
+};
+
+export const useAdminQuantityDiscountsCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminQuantityDiscountsCreate>>,
+      TError,
+      AdminQuantityDiscountsCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminQuantityDiscountsCreate>>,
+  TError,
+  AdminQuantityDiscountsCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminQuantityDiscountsCreateMutationOptions(options), queryClient);
+};
+
+export const getAdminQuantityDiscountsPartialUpdateUrl = (id: string) => {
+  return `/api/v1/admin/quantity-discounts/${id}`;
+};
+
+export const adminQuantityDiscountsPartialUpdate = async (
+  id: string,
+  patchedAdminQuantityDiscount?: NonReadonly<PatchedAdminQuantityDiscount>,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminQuantityDiscount> => {
+  return apiFetch<AdminQuantityDiscount>(getAdminQuantityDiscountsPartialUpdateUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(patchedAdminQuantityDiscount),
+  });
+};
+
+export const getAdminQuantityDiscountsPartialUpdateMutationKey = () =>
+  ["adminQuantityDiscountsPartialUpdate"] as const;
+
+export const getAdminQuantityDiscountsPartialUpdateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminQuantityDiscountsPartialUpdate>>,
+    TError,
+    AdminQuantityDiscountsPartialUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminQuantityDiscountsPartialUpdate>>,
+  TError,
+  AdminQuantityDiscountsPartialUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminQuantityDiscountsPartialUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminQuantityDiscountsPartialUpdate>>,
+    AdminQuantityDiscountsPartialUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminQuantityDiscountsPartialUpdate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminQuantityDiscountsPartialUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminQuantityDiscountsPartialUpdate>>
+>;
+export type AdminQuantityDiscountsPartialUpdateMutationBody =
+  | NonReadonly<PatchedAdminQuantityDiscount>
+  | undefined;
+export type AdminQuantityDiscountsPartialUpdateMutationError = ErrorType<unknown>;
+export type AdminQuantityDiscountsPartialUpdateMutationVariables = {
+  id: string;
+  data?: NonReadonly<PatchedAdminQuantityDiscount>;
+};
+
+export const useAdminQuantityDiscountsPartialUpdate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminQuantityDiscountsPartialUpdate>>,
+      TError,
+      AdminQuantityDiscountsPartialUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminQuantityDiscountsPartialUpdate>>,
+  TError,
+  AdminQuantityDiscountsPartialUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminQuantityDiscountsPartialUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminQuantityDiscountsDestroyUrl = (id: string) => {
+  return `/api/v1/admin/quantity-discounts/${id}`;
+};
+
+export const adminQuantityDiscountsDestroy = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminQuantityDiscountsDestroyUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminQuantityDiscountsDestroyMutationKey = () =>
+  ["adminQuantityDiscountsDestroy"] as const;
+
+export const getAdminQuantityDiscountsDestroyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminQuantityDiscountsDestroy>>,
+    TError,
+    AdminQuantityDiscountsDestroyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminQuantityDiscountsDestroy>>,
+  TError,
+  AdminQuantityDiscountsDestroyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminQuantityDiscountsDestroyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminQuantityDiscountsDestroy>>,
+    AdminQuantityDiscountsDestroyMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminQuantityDiscountsDestroy(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminQuantityDiscountsDestroyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminQuantityDiscountsDestroy>>
+>;
+
+export type AdminQuantityDiscountsDestroyMutationError = ErrorType<unknown>;
+export type AdminQuantityDiscountsDestroyMutationVariables = { id: string };
+
+export const useAdminQuantityDiscountsDestroy = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminQuantityDiscountsDestroy>>,
+      TError,
+      AdminQuantityDiscountsDestroyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminQuantityDiscountsDestroy>>,
+  TError,
+  AdminQuantityDiscountsDestroyMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminQuantityDiscountsDestroyMutationOptions(options), queryClient);
+};
+
 export const getAdminSearchRetrieveUrl = (params?: AdminSearchRetrieveParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -10297,6 +11166,623 @@ export const useAdminSeasonsDestroy = <TError = ErrorType<unknown>, TContext = u
   TContext
 > => {
   return useMutation(getAdminSeasonsDestroyMutationOptions(options), queryClient);
+};
+
+export const getAdminShippingPricesListUrl = (params?: AdminShippingPricesListParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/shipping-prices?${stringifiedParams}`
+    : `/api/v1/admin/shipping-prices`;
+};
+
+/**
+ * Vrátí VŠECHNY cen dopravy včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam cen dopravy
+ */
+export const adminShippingPricesList = async (
+  params?: AdminShippingPricesListParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PaginatedAdminShippingPriceList> => {
+  return apiFetch<PaginatedAdminShippingPriceList>(getAdminShippingPricesListUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminShippingPricesListQueryKey = (params?: AdminShippingPricesListParams) => {
+  return [`/api/v1/admin/shipping-prices`, ...(params ? [params] : [])] as const;
+};
+
+export const getAdminShippingPricesListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminShippingPricesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminShippingPricesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingPricesList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminShippingPricesListQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminShippingPricesList>>> = ({
+    signal,
+  }) => adminShippingPricesList(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminShippingPricesList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminShippingPricesListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminShippingPricesList>>
+>;
+export type AdminShippingPricesListQueryError = ErrorType<unknown>;
+
+/**
+ * Vrátí VŠECHNY cen dopravy včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam cen dopravy
+ */
+export function useAdminShippingPricesList<
+  TData = Awaited<ReturnType<typeof adminShippingPricesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params: undefined | AdminShippingPricesListParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingPricesList>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminShippingPricesList>>,
+          TError,
+          Awaited<ReturnType<typeof adminShippingPricesList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Vrátí VŠECHNY cen dopravy včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam cen dopravy
+ */
+export function useAdminShippingPricesList<
+  TData = Awaited<ReturnType<typeof adminShippingPricesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminShippingPricesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingPricesList>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminShippingPricesList>>,
+          TError,
+          Awaited<ReturnType<typeof adminShippingPricesList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Vrátí VŠECHNY cen dopravy včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam cen dopravy
+ */
+export function useAdminShippingPricesList<
+  TData = Awaited<ReturnType<typeof adminShippingPricesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminShippingPricesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingPricesList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Vrátí VŠECHNY cen dopravy včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam cen dopravy
+ */
+export function useAdminShippingPricesList<
+  TData = Awaited<ReturnType<typeof adminShippingPricesList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminShippingPricesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingPricesList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminShippingPricesListQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminShippingQuantityDiscountsListUrl = (
+  params?: AdminShippingQuantityDiscountsListParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/shipping-quantity-discounts?${stringifiedParams}`
+    : `/api/v1/admin/shipping-quantity-discounts`;
+};
+
+/**
+ * Vrátí VŠECHNY slevových prahů včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam slevových prahů
+ */
+export const adminShippingQuantityDiscountsList = async (
+  params?: AdminShippingQuantityDiscountsListParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PaginatedAdminShippingQuantityDiscountList> => {
+  return apiFetch<PaginatedAdminShippingQuantityDiscountList>(
+    getAdminShippingQuantityDiscountsListUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getAdminShippingQuantityDiscountsListQueryKey = (
+  params?: AdminShippingQuantityDiscountsListParams,
+) => {
+  return [`/api/v1/admin/shipping-quantity-discounts`, ...(params ? [params] : [])] as const;
+};
+
+export const getAdminShippingQuantityDiscountsListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminShippingQuantityDiscountsListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminShippingQuantityDiscountsListQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>> = ({
+    signal,
+  }) => adminShippingQuantityDiscountsList(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminShippingQuantityDiscountsListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>
+>;
+export type AdminShippingQuantityDiscountsListQueryError = ErrorType<unknown>;
+
+/**
+ * Vrátí VŠECHNY slevových prahů včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam slevových prahů
+ */
+export function useAdminShippingQuantityDiscountsList<
+  TData = Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params: undefined | AdminShippingQuantityDiscountsListParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Vrátí VŠECHNY slevových prahů včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam slevových prahů
+ */
+export function useAdminShippingQuantityDiscountsList<
+  TData = Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminShippingQuantityDiscountsListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Vrátí VŠECHNY slevových prahů včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam slevových prahů
+ */
+export function useAdminShippingQuantityDiscountsList<
+  TData = Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminShippingQuantityDiscountsListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Vrátí VŠECHNY slevových prahů včetně neaktivních (na rozdíl od veřejného API, kde se neaktivní nikdy neukážou). Filtr `isActive` (true/false) a fulltext `q` v názvu.
+ * @summary Seznam slevových prahů
+ */
+export function useAdminShippingQuantityDiscountsList<
+  TData = Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: AdminShippingQuantityDiscountsListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminShippingQuantityDiscountsList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminShippingQuantityDiscountsListQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminShippingQuantityDiscountsCreateUrl = () => {
+  return `/api/v1/admin/shipping-quantity-discounts`;
+};
+
+/**
+ * Vyžaduje přihlášení do administrace. `shippingPriceId` (povinné) určuje, ke které kombinaci dopravce + typu doručení práh patří - každá kombinace má svou vlastní sadu prahů (viz `/admin/shipping-prices`). `minQuantity` je celkový počet kusů v objednávce (součet `quantity` přes všechny položky), od kterého práh platí, unikátní jen uvnitř jedné `shippingPriceId`. `discountPercent` 0-100 (`100` = doprava od tohoto počtu kusů zdarma) se odečítá ze základní ceny té kombinace. Platí práh s nejvyšším `minQuantity`, který objednávka splňuje; bez shody platí plná cena. Duplicitní `minQuantity` v rámci jedné `shippingPriceId` vrátí 409 (jinak by nebylo jednoznačné, který práh platí).
+ * @summary Vytvořit slevový práh
+ */
+export const adminShippingQuantityDiscountsCreate = async (
+  adminShippingQuantityDiscount: NonReadonly<AdminShippingQuantityDiscount>,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminShippingQuantityDiscount> => {
+  return apiFetch<AdminShippingQuantityDiscount>(getAdminShippingQuantityDiscountsCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(adminShippingQuantityDiscount),
+  });
+};
+
+export const getAdminShippingQuantityDiscountsCreateMutationKey = () =>
+  ["adminShippingQuantityDiscountsCreate"] as const;
+
+export const getAdminShippingQuantityDiscountsCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminShippingQuantityDiscountsCreate>>,
+    TError,
+    AdminShippingQuantityDiscountsCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsCreate>>,
+  TError,
+  AdminShippingQuantityDiscountsCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminShippingQuantityDiscountsCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminShippingQuantityDiscountsCreate>>,
+    AdminShippingQuantityDiscountsCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminShippingQuantityDiscountsCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminShippingQuantityDiscountsCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsCreate>>
+>;
+export type AdminShippingQuantityDiscountsCreateMutationBody =
+  NonReadonly<AdminShippingQuantityDiscount>;
+export type AdminShippingQuantityDiscountsCreateMutationError = ErrorType<unknown>;
+export type AdminShippingQuantityDiscountsCreateMutationVariables = {
+  data: NonReadonly<AdminShippingQuantityDiscount>;
+};
+
+/**
+ * Vyžaduje přihlášení do administrace. `shippingPriceId` (povinné) určuje, ke které kombinaci dopravce + typu doručení práh patří - každá kombinace má svou vlastní sadu prahů (viz `/admin/shipping-prices`). `minQuantity` je celkový počet kusů v objednávce (součet `quantity` přes všechny položky), od kterého práh platí, unikátní jen uvnitř jedné `shippingPriceId`. `discountPercent` 0-100 (`100` = doprava od tohoto počtu kusů zdarma) se odečítá ze základní ceny té kombinace. Platí práh s nejvyšším `minQuantity`, který objednávka splňuje; bez shody platí plná cena. Duplicitní `minQuantity` v rámci jedné `shippingPriceId` vrátí 409 (jinak by nebylo jednoznačné, který práh platí).
+ * @summary Vytvořit slevový práh
+ */
+export const useAdminShippingQuantityDiscountsCreate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminShippingQuantityDiscountsCreate>>,
+      TError,
+      AdminShippingQuantityDiscountsCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsCreate>>,
+  TError,
+  AdminShippingQuantityDiscountsCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminShippingQuantityDiscountsCreateMutationOptions(options), queryClient);
+};
+
+export const getAdminShippingQuantityDiscountsPartialUpdateUrl = (id: string) => {
+  return `/api/v1/admin/shipping-quantity-discounts/${id}`;
+};
+
+/**
+ * Částečná úprava (PATCH) - pošli jen pole, která měníš. `shippingPriceId` (povinné) určuje, ke které kombinaci dopravce + typu doručení práh patří - každá kombinace má svou vlastní sadu prahů (viz `/admin/shipping-prices`). `minQuantity` je celkový počet kusů v objednávce (součet `quantity` přes všechny položky), od kterého práh platí, unikátní jen uvnitř jedné `shippingPriceId`. `discountPercent` 0-100 (`100` = doprava od tohoto počtu kusů zdarma) se odečítá ze základní ceny té kombinace. Platí práh s nejvyšším `minQuantity`, který objednávka splňuje; bez shody platí plná cena. Duplicitní `minQuantity` v rámci jedné `shippingPriceId` vrátí 409 (jinak by nebylo jednoznačné, který práh platí).
+ * @summary Upravit slevový práh
+ */
+export const adminShippingQuantityDiscountsPartialUpdate = async (
+  id: string,
+  patchedAdminShippingQuantityDiscount?: NonReadonly<PatchedAdminShippingQuantityDiscount>,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminShippingQuantityDiscount> => {
+  return apiFetch<AdminShippingQuantityDiscount>(
+    getAdminShippingQuantityDiscountsPartialUpdateUrl(id),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+      body: JSON.stringify(patchedAdminShippingQuantityDiscount),
+    },
+  );
+};
+
+export const getAdminShippingQuantityDiscountsPartialUpdateMutationKey = () =>
+  ["adminShippingQuantityDiscountsPartialUpdate"] as const;
+
+export const getAdminShippingQuantityDiscountsPartialUpdateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminShippingQuantityDiscountsPartialUpdate>>,
+    TError,
+    AdminShippingQuantityDiscountsPartialUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsPartialUpdate>>,
+  TError,
+  AdminShippingQuantityDiscountsPartialUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminShippingQuantityDiscountsPartialUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminShippingQuantityDiscountsPartialUpdate>>,
+    AdminShippingQuantityDiscountsPartialUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminShippingQuantityDiscountsPartialUpdate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminShippingQuantityDiscountsPartialUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsPartialUpdate>>
+>;
+export type AdminShippingQuantityDiscountsPartialUpdateMutationBody =
+  | NonReadonly<PatchedAdminShippingQuantityDiscount>
+  | undefined;
+export type AdminShippingQuantityDiscountsPartialUpdateMutationError = ErrorType<unknown>;
+export type AdminShippingQuantityDiscountsPartialUpdateMutationVariables = {
+  id: string;
+  data?: NonReadonly<PatchedAdminShippingQuantityDiscount>;
+};
+
+/**
+ * Částečná úprava (PATCH) - pošli jen pole, která měníš. `shippingPriceId` (povinné) určuje, ke které kombinaci dopravce + typu doručení práh patří - každá kombinace má svou vlastní sadu prahů (viz `/admin/shipping-prices`). `minQuantity` je celkový počet kusů v objednávce (součet `quantity` přes všechny položky), od kterého práh platí, unikátní jen uvnitř jedné `shippingPriceId`. `discountPercent` 0-100 (`100` = doprava od tohoto počtu kusů zdarma) se odečítá ze základní ceny té kombinace. Platí práh s nejvyšším `minQuantity`, který objednávka splňuje; bez shody platí plná cena. Duplicitní `minQuantity` v rámci jedné `shippingPriceId` vrátí 409 (jinak by nebylo jednoznačné, který práh platí).
+ * @summary Upravit slevový práh
+ */
+export const useAdminShippingQuantityDiscountsPartialUpdate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminShippingQuantityDiscountsPartialUpdate>>,
+      TError,
+      AdminShippingQuantityDiscountsPartialUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsPartialUpdate>>,
+  TError,
+  AdminShippingQuantityDiscountsPartialUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAdminShippingQuantityDiscountsPartialUpdateMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getAdminShippingQuantityDiscountsDestroyUrl = (id: string) => {
+  return `/api/v1/admin/shipping-quantity-discounts/${id}`;
+};
+
+/**
+ * Pokud je slevový práh použitý v objednávce nebo motivu (DB vazba `PROTECT`), vrátí 409 `IN_USE` - použij `isActive: false` místo mazání.
+ * @summary Smazat slevový práh
+ */
+export const adminShippingQuantityDiscountsDestroy = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminShippingQuantityDiscountsDestroyUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminShippingQuantityDiscountsDestroyMutationKey = () =>
+  ["adminShippingQuantityDiscountsDestroy"] as const;
+
+export const getAdminShippingQuantityDiscountsDestroyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminShippingQuantityDiscountsDestroy>>,
+    TError,
+    AdminShippingQuantityDiscountsDestroyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsDestroy>>,
+  TError,
+  AdminShippingQuantityDiscountsDestroyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminShippingQuantityDiscountsDestroyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminShippingQuantityDiscountsDestroy>>,
+    AdminShippingQuantityDiscountsDestroyMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminShippingQuantityDiscountsDestroy(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminShippingQuantityDiscountsDestroyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsDestroy>>
+>;
+
+export type AdminShippingQuantityDiscountsDestroyMutationError = ErrorType<unknown>;
+export type AdminShippingQuantityDiscountsDestroyMutationVariables = { id: string };
+
+/**
+ * Pokud je slevový práh použitý v objednávce nebo motivu (DB vazba `PROTECT`), vrátí 409 `IN_USE` - použij `isActive: false` místo mazání.
+ * @summary Smazat slevový práh
+ */
+export const useAdminShippingQuantityDiscountsDestroy = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminShippingQuantityDiscountsDestroy>>,
+      TError,
+      AdminShippingQuantityDiscountsDestroyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminShippingQuantityDiscountsDestroy>>,
+  TError,
+  AdminShippingQuantityDiscountsDestroyMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminShippingQuantityDiscountsDestroyMutationOptions(options), queryClient);
 };
 
 export const getAdminStatsRevenueListUrl = (params?: AdminStatsRevenueListParams) => {

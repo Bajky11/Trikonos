@@ -36,6 +36,7 @@ from .models import (
     OrderStatus,
     PaymentMethod,
     PaymentStatus,
+    QuantityDiscount,
     ShipmentStatus,
 )
 
@@ -200,7 +201,17 @@ def _validate_and_price_item(item_data):
     return item_label, unit_price
 
 
-def build_order_item(order, item_data):
+def quantity_discount(total_quantity):
+    return QuantityDiscount.objects.filter(
+        is_active=True, min_quantity__lte=total_quantity,
+    ).order_by('-min_quantity').values_list('discount_percent', flat=True).first() or 0
+
+
+def discounted_price(price, percent):
+    return (price * (100 - percent) + 50) // 100
+
+
+def build_order_item(order, item_data, *, discount_percent=0):
     """Validates, prices and persists one order item + its placements."""
     item_label, unit_price = _validate_and_price_item(item_data)
     placements = item_data.get('placements') or []
@@ -215,7 +226,8 @@ def build_order_item(order, item_data):
         color=item_data['color'],
         size=item_data['size'],
         item_label=item_label,
-        unit_price=unit_price,
+        base_unit_price=unit_price if item_data.get('unit_price') is None else None,
+        unit_price=discounted_price(unit_price, discount_percent) if item_data.get('unit_price') is None else unit_price,
         quantity=item_data['quantity'],
     )
 
@@ -234,7 +246,7 @@ def build_order_item(order, item_data):
     return item
 
 
-def validate_cart_item(item_data):
+def validate_cart_item(item_data, *, discount_percent=0):
     """Non-raising variant for POST /cart/validate - the cart UI needs a
     per-line verdict instead of the request aborting on the first bad item.
     """
@@ -244,8 +256,11 @@ def validate_cart_item(item_data):
         return {'valid': False, 'errors': [str(exc.detail)], 'item_label': None, 'unit_price': None, 'line_total': None}
 
     quantity = item_data['quantity']
-    line_total = unit_price * quantity if unit_price is not None else None
-    return {'valid': True, 'errors': [], 'item_label': item_label, 'unit_price': unit_price, 'line_total': line_total}
+    price = discounted_price(unit_price, discount_percent)
+    result = {'valid': True, 'errors': [], 'item_label': item_label, 'unit_price': price, 'line_total': price * quantity}
+    if discount_percent:
+        result['base_unit_price'] = unit_price
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -343,11 +358,13 @@ def create_order(
         **delivery_data,
     )
 
+    total_quantity = sum(item['quantity'] for item in items_data)
+    discount_percent = quantity_discount(total_quantity)
     for item_data in items_data:
-        build_order_item(order, item_data)
+        build_order_item(order, item_data, discount_percent=discount_percent)
 
     recalculate_totals(order)
-    _apply_automatic_shipping_cost(order, total_quantity=sum(item['quantity'] for item in items_data))
+    _apply_automatic_shipping_cost(order, total_quantity=total_quantity)
 
     from .emails import send_order_confirmed_email, send_order_received_email, send_shop_notification_email
     if not is_admin and order.total is not None:
@@ -402,7 +419,8 @@ def update_item_pricing(order, item, *, unit_price=UNSET, quantity=UNSET):
     """
     ensure_order_editable(order)
     quantity_changed = quantity is not UNSET and quantity != item.quantity
-    if unit_price is not UNSET:
+    if unit_price is not UNSET and unit_price != item.unit_price:
+        item.base_unit_price = None
         item.unit_price = unit_price
     if quantity is not UNSET:
         if not (1 <= quantity <= MAX_ITEM_QUANTITY):
@@ -415,13 +433,24 @@ def update_item_pricing(order, item, *, unit_price=UNSET, quantity=UNSET):
         item.production_status = 'WAITING'
         item.production_revision += 1
     item.save()
-    recalculate_totals(order)
     if quantity_changed:
-        # Total item quantity across the order may have crossed a discount
-        # threshold - re-derive shipping_cost the same way order creation
-        # does (no-op if admin set it by hand, see _apply_automatic_shipping_cost).
-        total_quantity = sum(order_item.quantity for order_item in order.items.all())
+        lines = list(OrderItem.objects.filter(order=order))
+        total_quantity = sum(line.quantity for line in lines)
+        percent = quantity_discount(total_quantity)
+        changed = []
+        for line in lines:
+            if line.base_unit_price is None:
+                continue
+            price = discounted_price(line.base_unit_price, percent)
+            if price != line.unit_price:
+                line.unit_price = price
+                changed.append(line)
+                if line.pk == item.pk:
+                    item.unit_price = price
+        if changed:
+            OrderItem.objects.bulk_update(changed, ['unit_price'])
         _apply_automatic_shipping_cost(order, total_quantity=total_quantity)
+    recalculate_totals(order)
     _unconfirm_if_confirmed(order)
     return item
 

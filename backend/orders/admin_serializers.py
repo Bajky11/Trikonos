@@ -10,7 +10,7 @@ from customers.models import Customer
 from shipping.models import Carrier
 
 from . import services
-from .models import CustomDesignPlacement, CustomPrintPrice, DeliveryType, Order, OrderItem, PaymentMethod, PohodaInvoice
+from .models import CustomDesignPlacement, CustomPrintPrice, DeliveryType, Order, OrderItem, PaymentMethod, PohodaInvoice, QuantityDiscount
 
 
 class CustomerRefSerializer(serializers.ModelSerializer):
@@ -370,3 +370,20 @@ class AdminCustomPrintPriceSerializer(serializers.ModelSerializer):
         model = CustomPrintPrice
         fields = ['price', 'updated_at']
         read_only_fields = ['updated_at']
+
+
+class AdminQuantityDiscountSerializer(serializers.ModelSerializer):
+    min_quantity = serializers.IntegerField(min_value=1, max_value=2147483647)
+    discount_percent = serializers.IntegerField(min_value=1, max_value=100)
+
+    class Meta:
+        model = QuantityDiscount
+        fields = ['id', 'min_quantity', 'discount_percent', 'is_active']
+
+    def validate_min_quantity(self, value):
+        tiers = QuantityDiscount.objects.filter(min_quantity=value)
+        if self.instance:
+            tiers = tiers.exclude(pk=self.instance.pk)
+        if tiers.exists():
+            raise serializers.ValidationError('Pro tento počet kusů už sleva existuje.')
+        return value

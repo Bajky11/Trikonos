@@ -446,6 +446,7 @@ class OrderCustomerDetailSerializer(serializers.Serializer):
 
 
 class CartValidateLineResultSerializer(serializers.Serializer):
+    base_unit_price = serializers.IntegerField(required=False)
     valid = serializers.BooleanField()
     errors = serializers.ListField(child=serializers.CharField())
     item_label = serializers.CharField(allow_null=True)
@@ -454,6 +455,8 @@ class CartValidateLineResultSerializer(serializers.Serializer):
 
 
 class CartValidateResponseSerializer(serializers.Serializer):
+    discount_percent = serializers.IntegerField(required=False)
+    discount_amount = serializers.IntegerField(required=False)
     items = CartValidateLineResultSerializer(many=True)
     subtotal = serializers.IntegerField(allow_null=True)
     shipping_cost = serializers.IntegerField(allow_null=True)

@@ -1,3 +1,5 @@
+import SellOutlined from "@mui/icons-material/SellOutlined";
+import { PricingPage } from "../admin/PricingPage";
 import CreditCardOutlined from "@mui/icons-material/CreditCardOutlined";
 import { ComgatePage } from "../admin/ComgatePage";
 import { useState } from "react";
@@ -49,6 +51,7 @@ const sections = [
   ["objednavky", "Objednávky", TurnedInNotOutlined],
   ["faktury", "Faktury", DescriptionOutlined],
   ["vyroba", "Výroba", CheckroomOutlined],
+  ["ceny", "Ceny a slevy", SellOutlined],
   ["comgate", "Comgate", CreditCardOutlined],
   ["svoz", "Zásilkovna", LocalShippingOutlined],
   ["produkty", "Motivy", ArticleOutlined],
@@ -235,6 +238,7 @@ export function AdminPage({ section: explicitSection }: { section?: string }) {
       {section === "prehled" && <Dashboard />}
       {section === "objednavky" && <OrdersPanel />}
       {section === "faktury" && <InvoicesPanel />}
+      {section === "ceny" && <PricingPage />}
       {section === "comgate" && <ComgatePage />}
       {section === "svoz" && <PacketaPage />}
       {section === "ciselniky" && <DictionariesPanel />}

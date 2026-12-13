@@ -4,6 +4,8 @@
 import type { CartValidateLineResult } from "./cartValidateLineResult.ts";
 
 export interface CartValidateResponse {
+  discountPercent?: number;
+  discountAmount?: number;
   items: CartValidateLineResult[];
   /** @nullable */
   subtotal: number | null;

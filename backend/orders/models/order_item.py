@@ -32,6 +32,7 @@ class OrderItem(UUIDModel):
     size = models.CharField(max_length=3, choices=Size.choices)
 
     item_label = models.CharField(max_length=255, help_text='Snapshot, e.g. "Bitcoin / Men / Black / M"')
+    base_unit_price = models.PositiveIntegerField(null=True, blank=True)
     unit_price = models.PositiveIntegerField(null=True, blank=True, help_text='motif.price (catalog) or NULL until admin prices a custom item')
     quantity = models.PositiveIntegerField(default=1)
     production_status = models.CharField(max_length=20, choices=ItemProductionStatus.choices, default=ItemProductionStatus.WAITING)

@@ -93,15 +93,19 @@ class CartValidateView(APIView):
         line_results = []
         subtotal = 0
         any_unpriced = False
-        total_quantity = 0
+        items = serializer.validated_data['items']
+        total_quantity = sum(item['quantity'] for item in items)
+        percent = services.quantity_discount(total_quantity)
+        savings = 0
 
-        for raw_item in serializer.validated_data['items']:
+        for raw_item in items:
             item = OrderItemInputSerializer.to_service_item(raw_item)
             # Public previews must ignore client prices, just like public checkout.
             item['unit_price'] = None
-            result = services.validate_cart_item(item)
+            result = services.validate_cart_item(item, discount_percent=percent)
             line_results.append(result)
-            total_quantity += item['quantity']
+            if 'base_unit_price' in result:
+                savings += (result['base_unit_price'] - result['unit_price']) * item['quantity']
 
             if result['valid']:
                 if result['unit_price'] is None:
@@ -124,6 +128,7 @@ class CartValidateView(APIView):
 
         return Response({
             'items': line_results,
+            **({'discount_percent': percent, 'discount_amount': savings} if percent and not any_unpriced else {}),
             'subtotal': subtotal,
             'shipping_cost': shipping_cost,
             'total': total,

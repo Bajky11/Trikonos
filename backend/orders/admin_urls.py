@@ -4,9 +4,10 @@ from rest_framework.routers import DefaultRouter
 from .admin_comgate_views import AdminComgateView
 from .admin_pohoda_views import AdminPohodaInvoiceViewSet
 from .admin_production_views import ProductionItemStatusView, ProductionOrdersView, ProductionPlacementsView, ProductionStartView, ProductionSummaryView
-from .admin_views import AdminCustomPrintPriceView, AdminOrderViewSet
+from .admin_views import AdminCustomPrintPriceView, AdminOrderViewSet, AdminQuantityDiscountViewSet
 
 router = DefaultRouter(trailing_slash=False)
+router.register('quantity-discounts', AdminQuantityDiscountViewSet, basename='admin-quantity-discount')
 router.register('orders', AdminOrderViewSet, basename='admin-order')
 router.register('pohoda-invoices', AdminPohodaInvoiceViewSet, basename='admin-pohoda-invoice')
 

@@ -592,6 +592,15 @@ export function CheckoutPage() {
                       </p>
                     )),
                   )}
+                  {!!preview.data.discountAmount && (
+                    <p className="purchase-summary-row">
+                      <span>
+                        Množstevní sleva {preview.data.discountPercent} %
+                        <small>Započtena v ceně zboží</small>
+                      </span>
+                      <strong>−{money(preview.data.discountAmount / 100)}</strong>
+                    </p>
+                  )}
                   <p className="purchase-summary-row">
                     <span>Doprava včetně případné dobírky</span>
                     <strong>

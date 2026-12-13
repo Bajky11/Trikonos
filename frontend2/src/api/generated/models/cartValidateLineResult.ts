@@ -3,6 +3,7 @@
  */
 
 export interface CartValidateLineResult {
+  baseUnitPrice?: number;
   valid: boolean;
   errors: string[];
   /** @nullable */

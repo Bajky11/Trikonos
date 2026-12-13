@@ -25,7 +25,7 @@ urlpatterns = [
     ),
     path(
         'cod-surcharge',
-        AdminCodSurchargeView.as_view({'get': 'list', 'put': 'update'}),
+        AdminCodSurchargeView.as_view({'get': 'retrieve', 'put': 'update'}),
         name='admin-cod-surcharge',
     ),
     path(

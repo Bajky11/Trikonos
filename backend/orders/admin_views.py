@@ -11,6 +11,7 @@ from rest_framework.exceptions import MethodNotAllowed, NotFound
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
+from core.pagination import AdminPagination
 from shipping.models import CourierPickupPacket
 
 from . import services
@@ -19,6 +20,7 @@ from .admin_serializers import (
     AdminConfirmOrderSerializer,
     AdminCreateShipmentSerializer,
     AdminCustomPrintPriceSerializer,
+    AdminQuantityDiscountSerializer,
     AdminOrderDetailSerializer,
     AdminOrderItemPriceSerializer,
     AdminOrderListSerializer,
@@ -30,7 +32,7 @@ from .admin_serializers import (
     AdminShipmentStatusSerializer,
     AdminShippingCostSerializer,
 )
-from .models import CustomPrintPrice, Order, OrderItem, OrderStatus, PaymentStatus, ShipmentStatus
+from .models import QuantityDiscount, CustomPrintPrice, Order, OrderItem, OrderStatus, PaymentStatus, ShipmentStatus
 from .serializers import OrderCreateSerializer
 
 _TAG = ['Admin - objednávky']
@@ -910,3 +912,11 @@ class AdminCustomPrintPriceView(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class AdminQuantityDiscountViewSet(viewsets.ModelViewSet):
+    queryset = QuantityDiscount.objects.all()
+    serializer_class = AdminQuantityDiscountSerializer
+    permission_classes = [IsAdmin]
+    pagination_class = AdminPagination
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
