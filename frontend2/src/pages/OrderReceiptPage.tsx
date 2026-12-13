@@ -147,7 +147,9 @@ export function OrderReceiptPage() {
               {detail.data.deliveryType === "PERSONAL_PICKUP"
                 ? "Osobní odběr"
                 : detail.data.deliveryType === "PICKUP_POINT"
-                  ? `${detail.data.carrierName ?? "Výdejní místo"} · ${detail.data.pickupPointName}`
+                  ? ["Výdejní místo", detail.data.carrierName, detail.data.pickupPointName]
+                      .filter(Boolean)
+                      .join(" · ")
                   : `${detail.data.carrierName ?? "Na adresu"} · ${detail.data.shipping.street}, ${detail.data.shipping.city}`}
             </Typography>
             {detail.data.paymentStatus === "PAID" && <p>Platba je evidovaná jako uhrazená.</p>}

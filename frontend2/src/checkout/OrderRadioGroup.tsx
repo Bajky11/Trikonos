@@ -8,6 +8,7 @@ export function OrderRadioGroup({
   onChange,
   choices,
   disabled,
+  required = true,
 }: {
   label: string;
   name: string;
@@ -15,6 +16,7 @@ export function OrderRadioGroup({
   onChange: (value: string) => void;
   choices: { value: string; label: string }[];
   disabled: boolean;
+  required?: boolean;
 }) {
   const labelId = useId();
   return (
@@ -24,7 +26,7 @@ export function OrderRadioGroup({
       </FormLabel>
       <RadioGroup
         aria-labelledby={labelId}
-        aria-required="true"
+        aria-required={required}
         name={name}
         value={value}
         onChange={(_, next) => onChange(next)}
@@ -33,7 +35,7 @@ export function OrderRadioGroup({
           <FormControlLabel
             key={choice.value}
             value={choice.value}
-            control={<Radio required />}
+            control={<Radio required={required} />}
             label={choice.label}
           />
         ))}

@@ -76,9 +76,10 @@ class ConfigView(APIView):
                 {'value': value, 'label': label} for value, label in DeliveryType.choices
             ],
         }
-        api_key = shop.get('PACKETA_WIDGET_API_KEY', '').strip()
+        packeta = PacketaConfig.objects.only('widget_api_key', 'home_delivery_address_id').filter(pk=1).first()
+        api_key = PacketaConfig.public_widget_key(packeta)
         if api_key:
-            carrier_id = PacketaConfig.objects.filter(pk=1).values_list('home_delivery_address_id', flat=True).first()
+            carrier_id = packeta.home_delivery_address_id if packeta else None
             if not (carrier_id and carrier_id.isascii() and carrier_id.isdecimal() and int(carrier_id) > 0):
                 # The checkout widget does not need shipment creation to be configured.
                 carrier_id = PACKETA_CZ_HD_WIDGET_CARRIER_ID

@@ -31,8 +31,7 @@ import { PurchaseSteps } from "../checkout/PurchaseSteps";
 import { OrderRadioGroup } from "../checkout/OrderRadioGroup";
 import { PacketaAddressPicker } from "../checkout/PacketaAddressPicker";
 import type { DeliveryLocation } from "../checkout/PacketaAddressPicker";
-import { PacketaPickupPicker } from "../checkout/PacketaPickupPicker";
-import type { PickupPoint } from "../checkout/PacketaPickupPicker";
+import { DeliveryChoices, deliveryOptions, deliveryLabels } from "../checkout/DeliveryChoices";
 import { clearCheckout, readCheckout, rememberReceipt, saveAttempt } from "../checkout/session";
 import type { Attempt } from "../checkout/session";
 import { money } from "../data/catalog";
@@ -41,11 +40,6 @@ import { useTitle } from "../useTitle";
 const priceKey = (result: CartValidateResponse) =>
   JSON.stringify([result.items, result.subtotal, result.shippingCost, result.total]);
 
-const deliveryLabels: Partial<Record<DeliveryTypeEnum, string>> = {
-  HOME_DELIVERY: "Doručení na adresu",
-  PICKUP_POINT: "Z-BOX nebo výdejní místo",
-  PERSONAL_PICKUP: "Osobní odběr",
-};
 const paymentLabels: Partial<Record<PaymentMethodEnum, string>> = {
   BANK_TRANSFER: "Bankovní převod",
   CASH_ON_DELIVERY: "Dobírkou",
@@ -64,11 +58,9 @@ export function CheckoutPage() {
     const value = readCheckout();
     return value?.kind === "pending" ? { ...value, uncertain: true } : null;
   });
-  const [delivery, setDelivery] = useState<DeliveryTypeEnum | "">("");
   const [payment, setPayment] = useState<PaymentMethodEnum | "">("");
   const [selectedCarrier, setSelectedCarrier] = useState("");
   const [differentAddress, setDifferentAddress] = useState(false);
-  const [pickupPoint, setPickupPoint] = useState<PickupPoint | null>(null);
   const [shippingLocation, setShippingLocation] = useState<DeliveryLocation>({
     street: "",
     city: "",
@@ -87,15 +79,8 @@ export function CheckoutPage() {
   const eligible = shop.items.length > 0 && items.length === shop.items.length;
   const termsUrl = "/obchodni-podminky";
   const carriers = options.data?.carriers ?? [];
-  const packetaCarrier = carriers.find((option) => option.code === "PACKETA");
-  const widgetConfig = config.data?.packetaHomeDelivery;
-  const isPickup = delivery === DeliveryTypeEnum.PICKUP_POINT;
-  const deliveryChoices = (config.data?.deliveryTypes ?? []).filter(
-    (choice) =>
-      choice.value === DeliveryTypeEnum.PERSONAL_PICKUP ||
-      choice.value === DeliveryTypeEnum.HOME_DELIVERY ||
-      (choice.value === DeliveryTypeEnum.PICKUP_POINT && !!packetaCarrier && !!widgetConfig),
-  );
+  const shipping = deliveryOptions(config.data, carriers, shop.deliverySelection, selectedCarrier);
+  const { delivery, carrier, isPickup, pickupPoint, widget: widgetConfig } = shipping;
   const paymentChoices = (config.data?.paymentMethods ?? []).filter(
     ({ value }) =>
       value === PaymentMethodEnum.BANK_TRANSFER ||
@@ -107,12 +92,7 @@ export function CheckoutPage() {
     value === PaymentMethodEnum.CASH_ON_DELIVERY && delivery === DeliveryTypeEnum.PERSONAL_PICKUP
       ? "Při převzetí na prodejně"
       : paymentLabels[value];
-  const carrierId = isPickup
-    ? (packetaCarrier?.id ?? "")
-    : carriers.length === 1
-      ? carriers[0]!.id
-      : selectedCarrier;
-  const carrier = carriers.find((option) => option.id === carrierId);
+  const carrierId = carrier?.id ?? "";
   const packetaWidget = carrier?.code === "PACKETA" ? widgetConfig : undefined;
   const sameAddress = delivery !== DeliveryTypeEnum.HOME_DELIVERY || !differentAddress;
   const carrierValid =
@@ -463,32 +443,14 @@ export function CheckoutPage() {
                 <Typography variant="h4" component="h2" id="delivery-title">
                   Doručení a platba
                 </Typography>
-                <OrderRadioGroup
-                  label="Způsob doručení"
-                  name="delivery-choice"
-                  value={delivery}
+                <DeliveryChoices
+                  options={shipping}
                   disabled={busy}
-                  onChange={(value) => {
-                    setDelivery(value as DeliveryTypeEnum);
-                    if (value !== DeliveryTypeEnum.PICKUP_POINT) setPickupPoint(null);
+                  onChange={(selection) => {
+                    shop.selectDelivery(selection);
                     setError("");
                   }}
-                  choices={deliveryChoices.map((choice) => ({
-                    value: choice.value,
-                    label: deliveryLabels[choice.value as DeliveryTypeEnum] ?? choice.label,
-                  }))}
                 />
-                {isPickup && widgetConfig && (
-                  <PacketaPickupPicker
-                    apiKey={widgetConfig.apiKey}
-                    point={pickupPoint}
-                    disabled={busy}
-                    onSelect={(point) => {
-                      setPickupPoint(point);
-                      setError("");
-                    }}
-                  />
-                )}
                 {delivery === DeliveryTypeEnum.HOME_DELIVERY && (
                   <>
                     {carriers.length > 1 ? (

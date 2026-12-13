@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import LocationOnOutlined from "@mui/icons-material/LocationOnOutlined";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
 import { Button, Paper } from "@mui/material";
 import {
@@ -153,7 +154,10 @@ function OrderDetail({ orderId }: { orderId: string }) {
                 value={order.paymentStatus ?? ""}
                 labels={paymentStatusLabels(order.paymentMethod)}
               />
-              <span className="orders-status">
+              <span
+                className="orders-status"
+                data-tone={order.deliveryType === "PICKUP_POINT" ? "info" : undefined}
+              >
                 {deliveryTypes[order.deliveryType ?? ""] ?? "Doručení neurčeno"}
               </span>
             </div>
@@ -193,6 +197,16 @@ function OrderDetail({ orderId }: { orderId: string }) {
             </Button>
           </div>
         </div>
+        {order.deliveryType === "PICKUP_POINT" && (
+          <div className="order-pickup-destination">
+            <LocationOnOutlined aria-hidden="true" />
+            <div>
+              <span>Výdejní místo{order.carrier?.name && ` · ${order.carrier.name}`}</span>
+              <strong>{order.pickupPointName || "Název místa není uveden"}</strong>
+            </div>
+            {order.pickupPointId && <span>ID místa: {order.pickupPointId}</span>}
+          </div>
+        )}
         <OrderStatusTimeline status={order.status} confirmedAt={order.confirmedAt} />
         {!!(otherTransitions.length || cancelAllowed) && (
           <div className="order-status-actions">

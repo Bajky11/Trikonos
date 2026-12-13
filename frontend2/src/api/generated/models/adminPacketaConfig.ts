@@ -18,6 +18,19 @@ export interface AdminPacketaConfig {
   homeDeliveryAddressId?: string;
   /** @maxLength 50 */
   labelFormat?: string;
+  /** @maxLength 100 */
+  widgetApiKey?: string;
+  readonly widgetKeyConfigured: boolean;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  homeDeliveryPrice?: number;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  pickupPointPrice?: number;
   /**
    * Packeta's addressId for this shop's registered pickup location (client zone) - required to order a courier pickup via POST /admin/courier-pickups.
    * @maxLength 50

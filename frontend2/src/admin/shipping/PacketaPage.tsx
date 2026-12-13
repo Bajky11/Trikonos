@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AdminSectionHeader } from "../AdminSectionHeader";
 import { Link } from "react-router-dom";
 import { Button, Checkbox, FormControlLabel, Pagination, Paper, TextField } from "@mui/material";
@@ -7,6 +8,8 @@ import type { Dayjs } from "dayjs";
 import {
   adminCourierPickupsCreate,
   adminPacketaConfigUpdate,
+  getAdminPacketaConfigRetrieveQueryKey,
+  getConfigRetrieveQueryKey,
   useAdminCourierPickupsList,
   useAdminOrdersList,
   useAdminPacketaConfigRetrieve,
@@ -15,7 +18,7 @@ import type { AdminPacketaConfig } from "../../api/generated/models";
 import { ApiError } from "../../api/http";
 import { withCsrf } from "../../auth/csrf";
 import { CatalogFeedback } from "../../components/Products";
-import { catalogError, formText } from "../catalog/forms";
+import { catalogError, formText, parsePrice } from "../catalog/forms";
 import { dateTime } from "../orders/labels";
 
 const options = { query: { retry: false }, request: { cache: "no-store" as const } };
@@ -34,6 +37,98 @@ const fields = [
   ["pickupCity", "Město", "text"],
   ["pickupZip", "PSČ", "text"],
 ] as const;
+
+function PacketaDelivery({ config }: { config: AdminPacketaConfig }) {
+  const client = useQueryClient();
+  const [error, setError] = useState("");
+  const save = useMutation({
+    mutationFn: (data: {
+      homeDeliveryPrice: number;
+      pickupPointPrice: number;
+      widgetApiKey: string;
+    }) => withCsrf(() => adminPacketaConfigUpdate(data)),
+    retry: false,
+    onSuccess: async (updated) => {
+      client.setQueryData(getAdminPacketaConfigRetrieveQueryKey(), updated);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: getConfigRetrieveQueryKey() }),
+        client.invalidateQueries({ queryKey: ["checkout-preview"] }),
+      ]);
+    },
+  });
+  const price = (amount?: number) =>
+    amount == null ? "" : (amount / 100).toFixed(2).replace(".", ",");
+  return (
+    <form
+      className="dialog-form"
+      aria-label="Doprava Zásilkovnou"
+      onChange={() => {
+        save.reset();
+        setError("");
+      }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (save.isPending) return;
+        const data = new FormData(event.currentTarget);
+        const homeDeliveryPrice = parsePrice(formText(data, "homeDeliveryPrice"));
+        const pickupPointPrice = parsePrice(formText(data, "pickupPointPrice"));
+        if (homeDeliveryPrice === null || pickupPointPrice === null) {
+          setError("Zadejte obě ceny v Kč jako nezáporná čísla s nejvýše dvěma desetinnými místy.");
+          return;
+        }
+        save.mutate({
+          homeDeliveryPrice,
+          pickupPointPrice,
+          widgetApiKey: formText(data, "widgetApiKey").trim(),
+        });
+      }}
+    >
+      <p>
+        Základní ceny pro zákazníky. Množstevní slevy a příplatek za dobírku se počítají zvlášť.
+        Nula znamená dopravu zdarma.
+      </p>
+      <div className="admin-catalog-toolbar">
+        <TextField
+          name="homeDeliveryPrice"
+          label="Na adresu (Kč)"
+          required
+          defaultValue={price(config.homeDeliveryPrice)}
+          disabled={save.isPending}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: "decimal" } }}
+        />
+        <TextField
+          name="pickupPointPrice"
+          label="Výdejní místo nebo Z-BOX (Kč)"
+          required
+          defaultValue={price(config.pickupPointPrice)}
+          disabled={save.isPending}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: "decimal" } }}
+        />
+        <TextField
+          name="widgetApiKey"
+          label="Veřejný klíč mapy Zásilkovny"
+          autoComplete="off"
+          defaultValue={config.widgetApiKey ?? ""}
+          disabled={save.isPending}
+          slotProps={{ htmlInput: { maxLength: 100 } }}
+        />
+      </div>
+      <p className="data-table-secondary">
+        {config.widgetKeyConfigured
+          ? config.widgetApiKey
+            ? "Klíč mapy je uložený."
+            : "Mapa používá klíč z nastavení serveru."
+          : "Výdejní místa se v pokladně zobrazí po zadání veřejného klíče mapy."}{" "}
+        Klíč bude veřejný. Nezadávejte sem API heslo pro expedici.
+      </p>
+      <Button type="submit" variant="contained" disabled={save.isPending}>
+        Uložit dopravu
+      </Button>
+      {save.isSuccess && <p role="status">Nastavení dopravy je uložené.</p>}
+      {(error || save.isError) && <p role="alert">{error || catalogError(save.error)}</p>}
+    </form>
+  );
+}
 
 function PacketaSettings({ config, refresh }: { config: AdminPacketaConfig; refresh: () => void }) {
   const [saving, setSaving] = useState(false);
@@ -89,7 +184,7 @@ function PacketaSettings({ config, refresh }: { config: AdminPacketaConfig; refr
         ))}
       </div>
       <Button type="submit" variant="contained" disabled={saving}>
-        Uložit nastavení Packety
+        Uložit nastavení Zásilkovny
       </Button>
       {saved && <p role="status">Nastavení je uložené.</p>}
       {error && <p role="alert">{error}</p>}
@@ -117,8 +212,29 @@ export function PacketaPage() {
   return (
     <>
       <Paper className="admin-panel admin-section" variant="outlined">
+        <AdminSectionHeader title="Nastavení Zásilkovny" />
+        <div className="admin-panel-body">
+          <CatalogFeedback query={config} label="Nastavení Zásilkovny" />
+          {config.data && (
+            <PacketaSettings
+              config={config.data}
+              refresh={() => {
+                void config.refetch();
+              }}
+            />
+          )}
+        </div>
+      </Paper>
+      <Paper className="admin-panel admin-section" variant="outlined">
+        <AdminSectionHeader title="Doprava Zásilkovnou" />
+        <div className="admin-panel-body">
+          <CatalogFeedback query={config} label="Doprava Zásilkovnou" />
+          {config.data && <PacketaDelivery config={config.data} />}
+        </div>
+      </Paper>
+      <Paper className="admin-panel admin-section" variant="outlined">
         <AdminSectionHeader
-          title="Objednat svoz Packety"
+          title="Objednat svoz"
           search={{
             label: "Vyhledat zásilky",
             value: q,
@@ -219,7 +335,7 @@ export function PacketaPage() {
                     failure.status === 409
                   ) {
                     setError(
-                      `${catalogError(failure)} Ověřte historii a stav přímo u Packety, svoz neopakujte.`,
+                      `${catalogError(failure)} Ověřte historii a stav přímo u Zásilkovny, svoz neopakujte.`,
                     );
                     setSelected({});
                   } else setError(catalogError(failure));
@@ -257,7 +373,7 @@ export function PacketaPage() {
               />
             </div>
             {!config.data?.apiPasswordSet || !config.data.pickupAddressId ? (
-              <p>Nejprve vyplňte nastavení Packety níže.</p>
+              <p>Nejprve nahoře vyplňte API heslo a ID místa svozu.</p>
             ) : null}
             <Button
               type="submit"
@@ -285,24 +401,10 @@ export function PacketaPage() {
                 zásilek ·{" "}
                 {row.pickupId
                   ? `${row.pickupId} (${row.externalId})`
-                  : "Nepotvrzeno — ověřte přímo u Packety"}
+                  : "Nepotvrzeno — ověřte přímo u Zásilkovny"}
               </li>
             ))}
           </ul>
-        </div>
-      </Paper>
-      <Paper className="admin-panel admin-section" variant="outlined">
-        <AdminSectionHeader title="Nastavení Packety" />
-        <div className="admin-panel-body">
-          <CatalogFeedback query={config} label="Nastavení Packety" />
-          {config.data && (
-            <PacketaSettings
-              config={config.data}
-              refresh={() => {
-                void config.refetch();
-              }}
-            />
-          )}
         </div>
       </Paper>
     </>

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -61,6 +62,7 @@ class PacketaConfig(models.Model):
     """
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     api_password = models.CharField(max_length=100, blank=True, default='')
+    widget_api_key = models.CharField(max_length=100, blank=True, default='')
     eshop = models.CharField(
         max_length=100, blank=True, default='',
         help_text="Sender indication - only needed if the Packeta account has multiple senders. "
@@ -102,6 +104,11 @@ class PacketaConfig(models.Model):
         db_table = 'packeta_config'
         verbose_name = _('Packeta configuration')
         verbose_name_plural = _('Packeta configuration')
+
+    @staticmethod
+    def public_widget_key(config):
+        stored = config.widget_api_key if config else ''
+        return stored or settings.SHOP_CONFIG.get('PACKETA_WIDGET_API_KEY', '').strip()
 
     def save(self, *args, **kwargs):
         self.pk = 1

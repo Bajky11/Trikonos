@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
@@ -147,8 +148,9 @@ class AdminPacketaConfigView(viewsets.ViewSet):
         serializer = AdminPacketaConfigSerializer(PacketaConfig.get_solo())
         return Response(serializer.data)
 
+    @transaction.atomic
     def update(self, request):
-        instance = PacketaConfig.get_solo()
+        instance, _ = PacketaConfig.objects.select_for_update().get_or_create(pk=1)
         serializer = AdminPacketaConfigSerializer(instance, data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()

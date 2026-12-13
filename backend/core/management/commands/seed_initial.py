@@ -133,7 +133,7 @@ class Command(BaseCommand):
 
     def _seed_shipping_prices(self, carrier):
         for delivery_type, price in SHIPPING_PRICES:
-            shipping_price, _created = ShippingPrice.objects.update_or_create(
+            shipping_price, _created = ShippingPrice.objects.get_or_create(
                 carrier=carrier, delivery_type=delivery_type, defaults={'price': price},
             )
             for position, (min_quantity, discount_percent) in enumerate(SHIPPING_QUANTITY_DISCOUNTS):

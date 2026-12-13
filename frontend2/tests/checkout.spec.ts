@@ -139,6 +139,64 @@ test("uses the Packeta HD widget only for Packeta and saves the selected shippin
   });
 });
 
+test("keeps a pickup selected in a mixed cart through checkout and clears it on a delivery change", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockStoreApi(page);
+  const state = await mockCheckout(page);
+  state.packetaHomeDelivery = { apiKey: "public-widget-key", carrierId: "106" };
+  await page.route("https://widget.packeta.com/v6/", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: `<button onclick='parent.postMessage({packetaWidgetMessage:true,packetaPoint:{id:"456",name:"Vrchlabí, náměstí",country:"cz",pickupPointType:"internal"}}, "*")'>Vybrat pobočku</button>`,
+    }),
+  );
+  await page.addInitScript(
+    (items) => localStorage.setItem("trikonos-cart-v2", JSON.stringify(items)),
+    [checkoutCatalog, checkoutCustom],
+  );
+  await page.goto("/kosik");
+  await choose(page, "Způsob doručení", "Z-BOX nebo výdejní místo");
+  const summary = page.getByRole("region", { name: "Souhrn košíku" });
+  await expect(summary).toContainText("1 477 Kč");
+  const pick = async () => {
+    await page.getByRole("button", { name: "Vybrat Z-BOX nebo výdejní místo" }).click();
+    await page
+      .frameLocator('iframe[title="Mapa Z-BOXů a výdejních míst Zásilkovny"]')
+      .getByRole("button", { name: "Vybrat pobočku" })
+      .click();
+    await expect(summary).toContainText("Vrchlabí, náměstí");
+  };
+  await pick();
+  await choose(page, "Způsob doručení", "Osobní odběr");
+  await expect(summary).not.toContainText("Vrchlabí, náměstí");
+  await expect(summary).toContainText("1 398 Kč");
+  await choose(page, "Způsob doručení", "Z-BOX nebo výdejní místo");
+  await pick();
+  await page.getByRole("link", { name: "Pokračovat k objednání" }).click();
+  await expect(page.getByRole("radio", { name: "Z-BOX nebo výdejní místo" })).toBeChecked();
+  await expect(page.getByRole("region", { name: "Shrnutí objednávky" })).toContainText(
+    "Vrchlabí, náměstí",
+  );
+  await expect(page.getByRole("button", { name: "Změnit vybrané místo" })).toBeVisible();
+  await fillCustomer(page);
+  await choose(page, "Způsob platby", "Dobírkou");
+  await expect(page.getByRole("region", { name: "Shrnutí objednávky" })).toContainText("1 487 Kč");
+  await page.getByRole("checkbox", { name: "Souhlasím s obchodními podmínkami" }).check();
+  await page.getByRole("button", { name: "Objednat s povinností platby" }).click();
+  await expect(page).toHaveURL(/\/objednavka$/);
+  expect(state.posts[0]).toMatchObject({
+    delivery: {
+      deliveryType: "PICKUP_POINT",
+      carrierId,
+      pickupPointId: "456",
+      pickupPointName: "Vrchlabí, náměstí",
+    },
+    expectedShippingCost: 8900,
+  });
+});
+
 test("selects a Packeta Z-BOX and submits the pickup ID instead of a home delivery address", async ({
   page,
 }) => {
@@ -183,7 +241,7 @@ test("selects a Packeta Z-BOX and submits the pickup ID instead of a home delive
   await page.getByRole("checkbox", { name: "Souhlasím s obchodními podmínkami" }).check();
   await submit.click();
   await expect(page).toHaveURL(/\/objednavka$/);
-  await expect(page.getByText("Doručení: Packeta · Z-BOX Vrchlabí")).toBeVisible();
+  await expect(page.getByText("Doručení: Výdejní místo · Packeta · Z-BOX Vrchlabí")).toBeVisible();
   expect(state.posts[0]).toMatchObject({
     delivery: {
       deliveryType: "PICKUP_POINT",

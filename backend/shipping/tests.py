@@ -133,6 +133,32 @@ def test_unauthenticated_cannot_view_packeta_config():
     assert response.status_code in (401, 403)
 
 
+def test_packeta_checkout_settings(admin_client, carrier, settings):
+    from .services import calculate_shipping_cost
+    from core.management.commands.seed_initial import Command
+
+    settings.SHOP_CONFIG = {**settings.SHOP_CONFIG, 'PACKETA_WIDGET_API_KEY': ''}
+    url = '/api/v1/admin/packeta-config'
+    PacketaConfig.objects.create(api_password='private', pickup_address_id='123')
+    prices = {'homeDeliveryPrice': 9950, 'pickupPointPrice': 6900}
+    response = admin_client.put(url, {**prices, 'widgetApiKey': 'public'}, format='json')
+    assert response.status_code == 200, response.json()
+    assert response.json()['widgetKeyConfigured']
+    assert response.json()['pickupAddressId'] == '123'
+    assert PacketaConfig.get_solo().api_password == 'private'
+    assert APIClient().get('/api/v1/config').json()['packetaHomeDelivery']['apiKey'] == 'public'
+    assert admin_client.put(url, {'widgetApiKey': 'private'}, format='json').status_code == 400
+    assert admin_client.put(url, {'homeDeliveryPrice': 1, 'pickupPointPrice': -1}, format='json').status_code == 400
+    assert admin_client.put(url, {'eshop': 'test'}, format='json').status_code == 200
+    Command()._seed_shipping_prices(carrier)
+    config = admin_client.get(url).json()
+    for field, mode in [('homeDeliveryPrice', DeliveryType.HOME_DELIVERY), ('pickupPointPrice', DeliveryType.PICKUP_POINT)]:
+        assert config[field] == prices[field]
+        assert calculate_shipping_cost(carrier=carrier, delivery_type=mode,
+                                       payment_method=PaymentMethod.BANK_TRANSFER, total_quantity=1) == prices[field]
+    assert admin_client.put(url, {'pickupPointPrice': 0}, format='json').json()['pickupPointPrice'] == 0
+
+
 def test_admin_can_set_packeta_config(admin_client):
     response = admin_client.put(
         '/api/v1/admin/packeta-config', {'apiPassword': 'secret', 'eshop': 'trikonos'}, format='json',

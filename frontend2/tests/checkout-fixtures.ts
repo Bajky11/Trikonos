@@ -28,25 +28,27 @@ export const checkoutCustom = {
   colorId: options.colors[0]!.id,
   size: "L",
   quantity: 1,
-  upload: {
-    fileToken: "test-file-token",
-    url: "/media/designs/test.png",
-    fileName: "design.png",
-    mimeType: "image/png",
-    widthPx: 200,
-    heightPx: 100,
-    uploadedAt: Date.now(),
-  },
-  placement: {
-    printAreaId: "50000000-0000-0000-0000-000000000002",
-    x: 0,
-    y: 0,
-    width: 100,
-    height: 50,
-    rotationDeg: 0,
-  },
-  areaWidthMm: 300,
-  areaHeightMm: 400,
+  placements: [
+    {
+      upload: {
+        fileToken: "test-file-token",
+        url: "/media/designs/test.png",
+        fileName: "design.png",
+        mimeType: "image/png",
+        widthPx: 200,
+        heightPx: 100,
+        uploadedAt: Date.now(),
+      },
+      printAreaId: "50000000-0000-0000-0000-000000000002",
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      rotationDeg: 0,
+      areaWidthMm: 300,
+      areaHeightMm: 400,
+    },
+  ],
 };
 
 export async function mockCheckout(page: Page) {

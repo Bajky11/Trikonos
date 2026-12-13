@@ -47,7 +47,7 @@ const sections = [
   ["objednavky", "Objednávky", TurnedInNotOutlined],
   ["faktury", "Faktury", DescriptionOutlined],
   ["vyroba", "Výroba", CheckroomOutlined],
-  ["svoz", "Svoz Packety", LocalShippingOutlined],
+  ["svoz", "Zásilkovna", LocalShippingOutlined],
   ["produkty", "Motivy", ArticleOutlined],
   ["obleceni", "Oblečení", CheckroomOutlined],
   ["sezony", "Sezóny", HomeOutlined],

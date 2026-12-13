@@ -16,7 +16,7 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from customers.models import Customer
 from orders.models import CustomPrintPrice, DeliveryType, Order, OrderStatus
-from shipping.models import Carrier, ShippingPrice
+from shipping.models import Carrier, PacketaConfig, ShippingPrice
 
 pytestmark = pytest.mark.django_db
 
@@ -62,7 +62,8 @@ def test_public_checkout_ignores_client_supplied_unit_price(motif, product_type,
 
 @pytest.mark.parametrize('valid', [True, False])
 def test_public_packeta_pickup_validates_before_saving(motif, product_type, cut, color, settings, valid):
-    settings.SHOP_CONFIG = {**settings.SHOP_CONFIG, 'PACKETA_WIDGET_API_KEY': 'public-widget-key'}
+    settings.SHOP_CONFIG = {**settings.SHOP_CONFIG, 'PACKETA_WIDGET_API_KEY': 'server-widget-key'}
+    PacketaConfig.objects.create(widget_api_key='public-widget-key')
     packeta = Carrier.objects.create(code='PACKETA', name='Zásilkovna')
     ShippingPrice.objects.create(carrier=packeta, delivery_type=DeliveryType.PICKUP_POINT, price=6900)
     body = _order_body(motif, product_type, cut, color, delivery={
@@ -77,6 +78,7 @@ def test_public_packeta_pickup_validates_before_saving(motif, product_type, cut,
         }
         response = APIClient().post('/api/v1/orders', body, format='json')
         assert post.call_args.kwargs['json']['point'] == {'id': '12345'}
+        assert post.call_args.kwargs['json']['apiKey'] == 'public-widget-key'
         assert post.call_args.kwargs['json']['options']['vendors'] == [{'country': 'cz'}, {'country': 'cz', 'group': 'zbox'}]
         if valid:
             assert response.status_code == 201

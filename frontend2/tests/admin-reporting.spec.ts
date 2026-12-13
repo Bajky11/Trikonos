@@ -75,20 +75,74 @@ test("keeps the storefront cart within the viewport and wraps the admin navigati
     await page.goto("/admin/sezony");
     if (width < 760) {
       // Below the phone breakpoint, the sidebar is replaced by a bottom tab
-      // bar; everything not in that bar (like Svoz Packety) lives behind "Více".
+      // bar; everything not in that bar (like Zásilkovna) lives behind "Více".
       await expect(page.getByRole("button", { name: "Více", exact: true })).toBeInViewport({
         ratio: 1,
       });
       await page.getByRole("button", { name: "Více", exact: true }).click();
-      await expect(page.getByRole("link", { name: "Svoz Packety" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Zásilkovna" })).toBeVisible();
       await page.keyboard.press("Escape");
     } else {
-      await expect(page.getByRole("link", { name: "Svoz Packety" })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("link", { name: "Zásilkovna" })).toBeInViewport({ ratio: 1 });
     }
     expect(
       await page.locator(".admin-header").evaluate((node) => node.scrollWidth),
     ).toBeLessThanOrEqual(width);
   }
+});
+
+test("edits both Packeta rates in crowns and enables the map independently of courier settings", async ({
+  page,
+}) => {
+  await mockStoreApi(page);
+  await mockAuthApi(page, true);
+  await page.route("**/api/v1/admin/orders?*", (route) =>
+    route.fulfill({ json: { count: 0, results: [] } }),
+  );
+  await page.route("**/api/v1/admin/courier-pickups", (route) => route.fulfill({ json: [] }));
+  const writes: unknown[] = [];
+  await page.route("**/api/v1/admin/packeta-config", (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      expect(request.headers()["x-csrftoken"]).toBe("bootstrap-token");
+      writes.push(request.postDataJSON());
+    }
+    return route.fulfill({
+      json: {
+        apiPasswordSet: false,
+        widgetKeyConfigured: writes.length > 0,
+        homeDeliveryPrice: 7900,
+        pickupPointPrice: 5000,
+        ...(writes.length ? request.postDataJSON() : {}),
+      },
+    });
+  });
+  await page.goto("/admin/svoz");
+  await expect(page.getByRole("heading", { level: 1, name: "Zásilkovna" })).toBeVisible();
+  await expect(page.locator(".admin-section h2")).toHaveText([
+    "Nastavení Zásilkovny",
+    "Doprava Zásilkovnou",
+    "Objednat svoz",
+    "Historie svozů",
+  ]);
+  const form = page.getByRole("form", { name: "Doprava Zásilkovnou" });
+  const home = form.getByLabel(/Na adresu/);
+  const pickup = form.getByLabel(/Výdejní místo nebo Z-BOX/);
+  await expect(home).toHaveValue("79,00");
+  await expect(pickup).toHaveValue("50,00");
+  await home.fill("105,50");
+  await pickup.fill("-1");
+  await form.getByRole("button", { name: "Uložit dopravu" }).click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  expect(writes).toHaveLength(0);
+  await pickup.fill("69");
+  await form.getByLabel("Veřejný klíč mapy Zásilkovny").fill("public-widget-key");
+  await form.getByRole("button", { name: "Uložit dopravu" }).click();
+  await expect(form.getByRole("status")).toContainText("uložené");
+  expect(writes).toEqual([
+    { homeDeliveryPrice: 10550, pickupPointPrice: 6900, widgetApiKey: "public-widget-key" },
+  ]);
+  await expect(form).toContainText("Klíč mapy je uložený");
 });
 
 test("submits a courier batch once and surfaces an uncertain result", async ({ page }) => {

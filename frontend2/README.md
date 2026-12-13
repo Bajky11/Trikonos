@@ -149,9 +149,11 @@ Prázdný katalog/nedostupné varianty jsou platný stav.
 - Dopravci a podporované metody vycházejí z veřejných options/config. Cenu dopravy,
   množstevní slevy i dobírku počítá `/cart/validate`, nikoli frontend. Neznámá cena
   dopravy blokuje odeslání. U osobního odběru posíláme žádného dopravce, cena dopravy je 0.
-- Pro **doručení na adresu Zásilkovnou** nastav na backendu `PACKETA_WIDGET_API_KEY`
-  (veřejný klíč widgetu, ne API heslo pro expedici). Při výběru dopravce s kódem `PACKETA`
-  widget použije české doručení na adresu (`106`), pokud v **Administraci → Svoz Packety**
+- V **Administraci → Zásilkovna → Doprava Zásilkovnou** nastav základní ceny v Kč pro
+  doručení na adresu a pro výdejní místo nebo Z-BOX. Sem patří i veřejný klíč mapy,
+  nikoli API heslo pro expedici. Prázdné pole použije serverový `PACKETA_WIDGET_API_KEY`.
+  Při výběru dopravce s kódem `PACKETA`
+  widget použije české doručení na adresu (`106`), pokud v **Administraci → Zásilkovna**
   není nastavené jiné platné `ID dopravce pro doručení na adresu`. Výchozí ID platí jen
   pro widget a nenastavuje expedici. Výběr adresy nepřepisuje fakturační adresu; ruční
   zadání zůstává dostupné. Pro odeslání objednávky musí mít dopravce nastavenou cenu dopravy.

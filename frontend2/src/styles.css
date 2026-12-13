@@ -2836,6 +2836,26 @@
   display: grid;
   gap: 16px;
 }
+.order-pickup-destination {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.order-pickup-destination > div {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.order-pickup-destination strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+}
 .order-head .order-detail-header {
   align-items: center;
 }

@@ -111,6 +111,13 @@ export function OrderShipping({
           {shipmentStatuses[order.shipmentStatus || ""] ?? order.shipmentStatus}
         </span>
       </header>
+      {order.deliveryType === "PICKUP_POINT" && (
+        <p className="order-shipping-note">
+          Výdejní místo{order.pickupPointId && ` · ID ${order.pickupPointId}`}
+          <br />
+          <strong>{order.pickupPointName || "Název místa není uveden"}</strong>
+        </p>
+      )}
       {hasShipment && (
         <p>
           Dopravce: {order.carrier?.name ?? "není nastaven"} · ID u dopravce:{" "}

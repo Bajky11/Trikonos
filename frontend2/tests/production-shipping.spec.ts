@@ -283,6 +283,29 @@ test("tracks internal production across reload, completion and correction", asyn
   await expect(page.getByText("Výroba: Rozpracováno")).toBeVisible();
 });
 
+test("shows pickup destination without opening the order editor", async ({ page }) => {
+  const { state } = await mockExpedition(page);
+  const name = "Z-BOX Vrchlabí – Horní 12";
+  Object.assign(state.order, {
+    deliveryType: "PICKUP_POINT",
+    pickupPointId: "12345",
+    pickupPointName: name,
+  });
+  await page.goto(`/admin/objednavky/${adminOrderId}`);
+  const header = page.locator(".order-head");
+  await expect(header.getByText("Výdejní místo · Packeta")).toBeVisible();
+  await expect(header.getByText(name)).toBeVisible();
+  await expect(header.getByText("ID místa: 12345")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Expedice" }).getByText(name)).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(header.getByText(name)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  state.order.deliveryType = "HOME_DELIVERY";
+  await page.reload();
+  await expect(header.getByText("Na adresu", { exact: true })).toBeVisible();
+  await expect(page.getByText(name)).toHaveCount(0);
+});
+
 test("creates a packet once, downloads a real PDF blob, syncs shipment independently and resends an email explicitly", async ({
   page,
 }) => {

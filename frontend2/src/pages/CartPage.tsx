@@ -7,7 +7,12 @@ import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
 import ShoppingBagOutlined from "@mui/icons-material/ShoppingBagOutlined";
 import CheckroomRounded from "@mui/icons-material/CheckroomRounded";
 import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
-import { cartValidateCreate, useCatalogOptionsRetrieve } from "../api/generated/api";
+import {
+  cartValidateCreate,
+  useCatalogOptionsRetrieve,
+  useConfigRetrieve,
+} from "../api/generated/api";
+import { DeliveryChoices, deliveryOptions, deliveryLabels } from "../checkout/DeliveryChoices";
 import { withCsrf } from "../auth/csrf";
 import { validationLines, cartError } from "../cart/validation";
 import { useShop } from "../components/ShopContext";
@@ -52,14 +57,26 @@ export function CartPage() {
   useTitle("Košík — Trikonoš");
   const shop = useShop();
   const options = useCatalogOptionsRetrieve();
+  const config = useConfigRetrieve();
+  const shipping = deliveryOptions(
+    config.data,
+    options.data?.carriers ?? [],
+    shop.deliverySelection,
+  );
+  const { delivery, carrier, pickupPoint, isPickup } = shipping;
   const lines = validationLines(shop.items);
   const submitted = lines.filter((line) => line.input !== null);
   const inputs = submitted.flatMap((line) => (line.input ? [line.input] : []));
+  const request = {
+    items: inputs,
+    ...(delivery ? { deliveryType: delivery } : {}),
+    ...(carrier ? { carrierId: carrier.id } : {}),
+  };
   const validation = useQuery({
-    queryKey: ["cart-validation", inputs],
+    queryKey: ["cart-validation", request],
     queryFn: ({ signal }) =>
       withCsrf(async () => {
-        const result = await cartValidateCreate({ items: inputs }, { signal });
+        const result = await cartValidateCreate(request, { signal });
         if (result.items.length !== inputs.length) throw new Error("Invalid cart response length");
         return result;
       }),
@@ -70,6 +87,7 @@ export function CartPage() {
     refetchOnWindowFocus: false,
   });
   const verified = validation.isSuccess && !validation.isFetching;
+  const shippingCost = verified && delivery ? validation.data.shippingCost : null;
   const canContinue =
     verified &&
     inputs.length === shop.items.length &&
@@ -97,7 +115,7 @@ export function CartPage() {
       <header className="purchase-heading">
         <Typography variant="h1">Košík</Typography>
         {!!shop.items.length && (
-          <p>Zkontrolujte svůj výběr. Dopravu a platbu zvolíte v dalším kroku.</p>
+          <p>Zkontrolujte svůj výběr. Dopravu můžete zvolit už tady nebo v dalším kroku.</p>
         )}
       </header>
       {shop.items.length > 0 && <CatalogFeedback query={options} label="Popisky variant" />}
@@ -343,6 +361,16 @@ export function CartPage() {
                 );
               })}
             </div>
+            {!shop.locked && shipping.choices.length > 0 && (
+              <Paper component="section" variant="orderSection" sx={{ mt: 2 }} aria-label="Doprava">
+                <DeliveryChoices
+                  options={shipping}
+                  disabled={false}
+                  required={false}
+                  onChange={shop.selectDelivery}
+                />
+              </Paper>
+            )}
           </div>
           <Paper
             component="section"
@@ -356,15 +384,41 @@ export function CartPage() {
               <strong>{shop.count}</strong>
             </p>
             <p className="purchase-summary-row">
-              <span>Doprava</span>
-              <span>V dalším kroku</span>
+              <span>
+                Doprava{delivery && <small>{deliveryLabels[delivery]}</small>}
+                {isPickup && <small>{pickupPoint?.name ?? "Místo zatím není vybrané"}</small>}
+              </span>
+              <span>
+                {shippingCost != null
+                  ? money(shippingCost / 100)
+                  : delivery && validation.isFetching
+                    ? "Počítám…"
+                    : isPickup && verified
+                      ? "Cena není nastavená"
+                      : "V dalším kroku"}
+              </span>
             </p>
-            <p className="purchase-summary-row purchase-total">
+            <p className={"purchase-summary-row" + (shippingCost == null ? " purchase-total" : "")}>
               <span>Cena zboží</span>
               <strong>
                 {lines.length && subtotal !== null ? money(subtotal / 100) : "není stanoven"}
               </strong>
             </p>
+            {shippingCost != null && (
+              <>
+                <p className="purchase-summary-row purchase-total">
+                  <span>Celkem s dopravou</span>
+                  <strong>
+                    {validation.data?.total != null
+                      ? money(validation.data.total / 100)
+                      : "K nacenění"}
+                  </strong>
+                </p>
+                {carrier && (
+                  <small>Případný příplatek za dobírku se přičte po výběru platby.</small>
+                )}
+              </>
+            )}
             {hasLegacyItem && (
               <p>
                 Celková cena objednávky zatím není stanovena. Odstraňte zastaralou položku vlastního

@@ -4,10 +4,13 @@ import { Snackbar } from "@mui/material";
 import { cartStorageKey, loadCart, maxCartItems, validCartItem } from "../cart/storage";
 import type { CartItem } from "../cart/storage";
 import { readCheckout } from "../checkout/session";
+import type { DeliverySelection } from "../checkout/DeliveryChoices";
 export type { Design } from "../cart/storage";
 const ShopContext = createContext<{
   count: number;
   items: CartItem[];
+  deliverySelection: DeliverySelection | null;
+  selectDelivery: (selection: DeliverySelection) => void;
   locked: boolean;
   lockCheckout: (value: boolean) => void;
   completeCheckout: (cartKey: string) => boolean;
@@ -19,6 +22,7 @@ const ShopContext = createContext<{
 } | null>(null);
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState(loadCart);
+  const [deliverySelection, selectDelivery] = useState<DeliverySelection | null>(null);
   const [locked, setLocked] = useState(() => readCheckout()?.kind === "pending");
   const [message, setMessage] = useState("");
   const save = (next: CartItem[], completing = false) => {
@@ -39,6 +43,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       return false;
     }
     setItems(next);
+    if (!next.length) selectDelivery(null);
     return true;
   };
   const add = (item: CartItem) => {
@@ -60,6 +65,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       value={{
         count: items.reduce((sum, item) => sum + item.quantity, 0),
         items,
+        deliverySelection,
+        selectDelivery,
         locked,
         lockCheckout: setLocked,
         completeCheckout: (cartKey) => {

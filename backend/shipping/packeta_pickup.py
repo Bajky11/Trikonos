@@ -1,9 +1,10 @@
 import re
 
 import requests
-from django.conf import settings
 
 from core.exceptions import BusinessError
+
+from .models import PacketaConfig
 
 
 VALIDATE_URL = 'https://widget.packeta.com/v6/pps/api/widget/v1/validate'
@@ -15,7 +16,7 @@ def validate_pickup_point(point_id, *, cash_on_delivery):
         raise BusinessError('Vyberte platné výdejní místo na mapě Zásilkovny.', code='INVALID_PICKUP_POINT')
 
     unavailable = 'Výdejní místo se nepodařilo ověřit. Zkuste to znovu nebo zvolte jinou dopravu.'
-    api_key = settings.SHOP_CONFIG.get('PACKETA_WIDGET_API_KEY', '').strip()
+    api_key = PacketaConfig.public_widget_key(PacketaConfig.objects.only('widget_api_key').filter(pk=1).first())
     if not api_key:
         raise BusinessError(unavailable, code='PICKUP_VALIDATION_UNAVAILABLE')
 
