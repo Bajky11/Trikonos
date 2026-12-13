@@ -50,5 +50,4 @@ yarn-error.log*
 .last-run.json
 *.pdf
 
-/design/
 /trikonos-import/
