@@ -20,6 +20,7 @@ import {
 import { useShop } from "../components/ShopContext";
 import { useTitle } from "../useTitle";
 import { GarmentPreview } from "../components/GarmentPreview";
+import { motifPlacement } from "../components/motifPlacement";
 
 function ProductDetail({
   product,
@@ -98,7 +99,11 @@ function ProductDetail({
     ...preferredPhotos,
     ...product.images.filter((photo) => !preferred.has(photo)),
   ];
-  const background = findGarmentMockup(options.garmentMockups, productType?.id, cutId);
+  const { side, box } = motifPlacement(
+    productType,
+    product.previewPlacements?.find((placement) => placement.productTypeId === productType?.id),
+  );
+  const background = findGarmentMockup(options.garmentMockups, productType?.id, cutId, side?.id);
   const previewLabel = `Ilustrační náhled – ${product.name}${selectedColor ? `, ${selectedColor.name}` : ""}`;
   const activeImage = Math.min(image, slides.length - 1);
   return (
@@ -115,6 +120,7 @@ function ProductDetail({
                 <ProductArt src={photo.url} name={photo.altText || product.name} />
               ) : (
                 <GarmentPreview
+                  box={box}
                   design={designImage}
                   background={background}
                   color={selectedColor?.hexValue}
@@ -142,6 +148,7 @@ function ProductDetail({
                     <ProductArt src={photo.url} />
                   ) : (
                     <GarmentPreview
+                      box={box}
                       design={designImage}
                       background={background}
                       color={selectedColor?.hexValue}

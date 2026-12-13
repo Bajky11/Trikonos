@@ -14,6 +14,7 @@ export function existingMotif(): AdminMotifDetail {
     position: 0,
     images: [],
     designImageUrl: null,
+    previewPlacements: [],
     defaultColorId: null,
     description: "",
     ordersCount: 1,
@@ -61,6 +62,7 @@ export async function mockAdminCatalog(
         category: { id: category.id, name: category.name },
         images: [],
         designImageUrl: null,
+        previewPlacements: body.previewPlacements ?? [],
         defaultColorId:
           body.defaultColorId === undefined
             ? (source?.defaultColorId ?? null)

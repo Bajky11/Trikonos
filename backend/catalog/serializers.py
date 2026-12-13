@@ -59,7 +59,26 @@ class MotifImagesField(serializers.JSONField):
     """Document the existing JSON shape without changing its representation."""
 
 
+class MotifPreviewPlacementSerializer(serializers.Serializer):
+    product_type_id = serializers.UUIDField()
+    print_area_id = serializers.UUIDField(allow_null=True)
+    scale = serializers.FloatField(min_value=5, max_value=100000)
+    horizontal = serializers.FloatField(min_value=-100000, max_value=100000)
+    vertical = serializers.FloatField(min_value=-100000, max_value=100000)
+    relative_to_area = serializers.BooleanField(required=False)
+
+    def validate(self, attrs):
+        if any(field.required and name not in attrs for name, field in self.fields.items()):
+            raise serializers.ValidationError('Incomplete preview placement.')
+        if not attrs.get('relative_to_area') and (
+            attrs['scale'] > 100 or not 0 <= attrs['horizontal'] <= 100 or not 0 <= attrs['vertical'] <= 100
+        ):
+            raise serializers.ValidationError('Invalid preview placement.')
+        return attrs
+
+
 class MotifDetailSerializer(serializers.ModelSerializer):
+    preview_placements = MotifPreviewPlacementSerializer(many=True, read_only=True)
     default_color_id = serializers.UUIDField(read_only=True, allow_null=True)
     design_image_url = serializers.ImageField(source='design_image', read_only=True, allow_null=True)
     category = MotifCategoryRefSerializer(read_only=True)
@@ -69,7 +88,7 @@ class MotifDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Motif
-        fields = ['id', 'slug', 'name', 'description', 'price', 'currency', 'images', 'category', 'variants', 'design_image_url', 'default_color_id']
+        fields = ['id', 'slug', 'name', 'description', 'price', 'currency', 'images', 'category', 'variants', 'design_image_url', 'default_color_id', 'preview_placements']
 
     def get_currency(self, obj) -> str:
         return 'CZK'

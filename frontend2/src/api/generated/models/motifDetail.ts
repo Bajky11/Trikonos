@@ -3,6 +3,7 @@
  */
 import type { MotifCategoryRef } from "./motifCategoryRef.ts";
 import type { MotifImage } from "./motifImage.ts";
+import type { MotifPreviewPlacement } from "./motifPreviewPlacement.ts";
 import type { MotifVariantRef } from "./motifVariantRef.ts";
 
 export interface MotifDetail {
@@ -29,4 +30,5 @@ export interface MotifDetail {
   readonly designImageUrl: string | null;
   /** @nullable */
   readonly defaultColorId: string | null;
+  readonly previewPlacements: readonly MotifPreviewPlacement[];
 }

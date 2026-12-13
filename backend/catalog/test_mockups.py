@@ -18,6 +18,28 @@ def png(transparent=True):
     return SimpleUploadedFile('input.png', buffer.getvalue(), content_type='image/png')
 
 
+def test_motif_preview_placements(admin_api, motif, print_area):
+    path = f'/api/v1/admin/motifs/{motif.pk}'
+    placement = {
+        'productTypeId': str(print_area.product_type_id), 'printAreaId': str(print_area.pk),
+        'scale': 65, 'horizontal': 25, 'vertical': 75,
+    }
+    data = {'previewPlacements': [placement]}
+    response = admin_api.patch(path, data, format='json')
+    assert response.status_code == 200, response.json()
+    assert admin_api.get(path).json()['previewPlacements'] == [placement]
+    assert APIClient().get(f'/api/v1/motifs/{motif.slug}').json()['previewPlacements'] == [placement]
+    oversized = {**placement, 'relativeToArea': True, 'horizontal': -12.5, 'vertical': -10, 'scale': 125}
+    assert admin_api.patch(path, {'previewPlacements': [oversized]}, format='json').status_code == 200
+    assert admin_api.get(path).json()['previewPlacements'] == [oversized]
+    assert APIClient().get(f'/api/v1/motifs/{motif.slug}').json()['previewPlacements'] == [oversized]
+    for invalid in [[placement, placement], [{**placement, 'scale': 101}],
+                    [{**placement, 'printAreaId': str(motif.pk)}], [{}]]:
+        assert admin_api.patch(path, {'previewPlacements': invalid}, format='json').status_code == 400
+    assert admin_api.patch(path, {'previewPlacements': []}, format='json').status_code == 200
+    assert admin_api.get(path).json()['previewPlacements'] == []
+
+
 def test_design_upload_and_removal(admin_api, motif, settings, tmp_path, django_capture_on_commit_callbacks):
     settings.MEDIA_ROOT = tmp_path
     path = f'/api/v1/admin/motifs/{motif.pk}/design-image'

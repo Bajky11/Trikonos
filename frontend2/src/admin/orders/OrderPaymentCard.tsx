@@ -47,6 +47,7 @@ export function OrderPaymentCard({
       <div className="order-side-card-actions">
         {targets.map((target) => (
           <Button
+            variant="outlined"
             key={target}
             size="small"
             color={target === "FAILED" ? "error" : "primary"}

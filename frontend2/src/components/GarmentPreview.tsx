@@ -1,6 +1,7 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { apiBaseUrl } from "../api/http";
-import { printArea } from "./designGeometry";
+import type { DesignBox } from "./designGeometry";
+import { motifPlacement } from "./motifPlacement";
 
 export const garmentViewBox = "0 0 1131 1390";
 const mediaUrl = (src: string) => new URL(src, `${apiBaseUrl}/`).href;
@@ -28,28 +29,29 @@ export function GarmentLayer({ color, background }: { color?: string; background
 
 export function GarmentPreview({
   design,
+  box = motifPlacement().box,
+  children,
   color,
   background,
   label,
 }: {
   design?: string;
+  box?: DesignBox;
+  children?: ReactNode;
   color?: string;
   background?: string;
   label: string;
 }) {
   return (
-    <svg className="catalog-garment-preview" viewBox={garmentViewBox} role="img" aria-label={label}>
+    <svg
+      className="catalog-garment-preview"
+      viewBox={garmentViewBox}
+      role={children ? "group" : "img"}
+      aria-label={label}
+    >
       <GarmentLayer color={color} background={background} />
-      {design && (
-        <image
-          href={mediaUrl(design)}
-          x={printArea.x + printArea.width * 0.1}
-          y={printArea.y + printArea.height * 0.1}
-          width={printArea.width * 0.8}
-          height={printArea.height * 0.8}
-          preserveAspectRatio="xMidYMid meet"
-        />
-      )}
+      {design && <image href={mediaUrl(design)} {...box} preserveAspectRatio="xMidYMid meet" />}
+      {children}
     </svg>
   );
 }

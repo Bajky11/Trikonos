@@ -13,17 +13,22 @@ export function OrderCustomerCard({ customer }: { customer: CustomerRef }) {
       className="admin-panel order-side-card order-customer-card"
       aria-label="Zákazník"
     >
-      <Avatar className="order-customer-avatar" aria-hidden="true">
-        {initials}
-      </Avatar>
-      <div className="order-customer-details">
-        <strong>
-          {customer.firstName} {customer.lastName}
-        </strong>
-        <span className="data-table-secondary">{customer.email}</span>
-        {customer.phone && <span className="data-table-secondary">{customer.phone}</span>}
+      <header className="order-side-card-header">
+        <h3>Zákazník</h3>
+        <Link to={`/admin/klienti/${customer.id}`}>Profil →</Link>
+      </header>
+      <div>
+        <Avatar className="order-customer-avatar" aria-hidden="true">
+          {initials}
+        </Avatar>
+        <div className="order-customer-details">
+          <strong>
+            {customer.firstName} {customer.lastName}
+          </strong>
+          <a href={"mailto:" + customer.email}>{customer.email}</a>
+          {customer.phone && <span className="data-table-secondary">{customer.phone}</span>}
+        </div>
       </div>
-      <Link to={`/admin/klienti/${customer.id}`}>Profil →</Link>
     </Paper>
   );
 }

@@ -16,6 +16,7 @@ class Motif(SimpleLookup):
     # "colorId" refers to Color but is validated in clean(), not a real FK (JSONField can't do that).
     images = models.JSONField(default=list, blank=True)
     design_image = models.ImageField(upload_to='motif-designs', max_length=255, blank=True)
+    preview_placements = models.JSONField(default=list, blank=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='motifs')
     garment_exclusions = models.JSONField(default=list, blank=True)
     default_color = models.ForeignKey(Color, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')

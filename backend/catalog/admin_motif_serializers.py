@@ -7,7 +7,8 @@ from core.exceptions import FileTooLargeError
 from orders.models.choices import Size
 
 from .availability import VARIANT_FIELDS, offered_garments
-from .models import Category, Color, Cut, Motif, ProductType
+from .models import Category, Color, Cut, Motif, PrintArea, ProductType
+from .serializers import MotifPreviewPlacementSerializer
 
 MOTIF_IMAGE_MAX_SIZE = 10 * 1024 * 1024
 
@@ -61,6 +62,7 @@ class GarmentExclusionSerializer(serializers.Serializer):
 
 
 class AdminMotifDetailSerializer(serializers.ModelSerializer):
+    preview_placements = MotifPreviewPlacementSerializer(many=True, read_only=True)
     default_color_id = serializers.UUIDField(read_only=True, allow_null=True)
     design_image_url = serializers.ImageField(source='design_image', read_only=True, allow_null=True)
     images = AdminMotifImagesField(read_only=True)
@@ -73,11 +75,12 @@ class AdminMotifDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'name', 'slug', 'description', 'price', 'images', 'category',
             'position', 'is_active', 'orders_count', 'created_at', 'updated_at',
-            'garment_exclusions', 'design_image_url', 'default_color_id',
+            'garment_exclusions', 'design_image_url', 'default_color_id', 'preview_placements',
         ]
 
 
 class AdminMotifWriteSerializer(serializers.ModelSerializer):
+    preview_placements = MotifPreviewPlacementSerializer(many=True, required=False, max_length=200)
     default_color_id = serializers.PrimaryKeyRelatedField(
         source='default_color', queryset=Color.objects.all(), required=False, allow_null=True,
     )
@@ -90,9 +93,29 @@ class AdminMotifWriteSerializer(serializers.ModelSerializer):
         model = Motif
         fields = [
             'id', 'name', 'slug', 'description', 'price', 'category', 'position', 'is_active',
-            'garment_exclusions', 'copy_restrictions_from', 'default_color_id',
+            'garment_exclusions', 'copy_restrictions_from', 'default_color_id', 'preview_placements',
         ]
         extra_kwargs = {'slug': {'required': False}, 'description': {'required': False}}
+
+    def validate_preview_placements(self, placements):
+        types = set()
+        areas = {}
+        for placement in placements:
+            product = placement['product_type_id']
+            area = placement['print_area_id']
+            if product in types:
+                raise serializers.ValidationError(_('Duplicate garment type.'))
+            types.add(product)
+            if area:
+                areas[product] = area
+            placement['product_type_id'] = str(product)
+            placement['print_area_id'] = str(area) if area else None
+        if ProductType.objects.filter(pk__in=types).count() != len(types):
+            raise serializers.ValidationError(_('Unknown garment type.'))
+        pairs = set(PrintArea.objects.filter(pk__in=areas.values()).values_list('product_type_id', 'id'))
+        if not pairs.issuperset(areas.items()):
+            raise serializers.ValidationError(_('Print area does not match garment type.'))
+        return placements
 
     def validate(self, attrs):
         source = attrs.get('copy_restrictions_from')

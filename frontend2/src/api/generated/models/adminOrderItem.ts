@@ -4,6 +4,8 @@
 import type { AdminPlacement } from "./adminPlacement.ts";
 import type { ColorRef } from "./colorRef.ts";
 import type { CutRef } from "./cutRef.ts";
+import type { ExpectedStatusEnum } from "./expectedStatusEnum.ts";
+import type { MotifPreviewPlacement } from "./motifPreviewPlacement.ts";
 import type { MotifRef } from "./motifRef.ts";
 import type { ProductTypeRef } from "./productTypeRef.ts";
 import type { SizeEnum } from "./sizeEnum.ts";
@@ -36,4 +38,8 @@ export interface AdminOrderItem {
    */
   quantity?: number;
   readonly placements: readonly AdminPlacement[];
+  /** @nullable */
+  readonly designImageUrl: string | null;
+  readonly productionStatus: ExpectedStatusEnum;
+  readonly previewPlacement: MotifPreviewPlacement | null;
 }

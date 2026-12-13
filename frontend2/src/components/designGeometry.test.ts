@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { motifPlacement, placementFromBox } from "./motifPlacement";
 import {
   fitDesign,
   moveDesign,
@@ -9,6 +10,30 @@ import {
 } from "./designGeometry";
 
 describe("print editor geometry", () => {
+  it("round-trips catalog artwork across the guide at and above full size", () => {
+    const { area } = motifPlacement();
+    for (const factor of [1, 1.25]) {
+      const box = {
+        x: area.x - area.width / 10,
+        y: area.y - area.height / 5,
+        width: area.width * factor,
+        height: area.height * factor,
+      };
+      const saved = { productTypeId: "shirt", printAreaId: null, ...placementFromBox(box, area) };
+      expect(motifPlacement(undefined, saved).box).toEqual(box);
+    }
+  });
+  it("keeps the original alignment of previously saved catalog designs", () => {
+    const { area, box } = motifPlacement(undefined, {
+      productTypeId: "shirt",
+      printAreaId: null,
+      scale: 60,
+      horizontal: 100,
+      vertical: 0,
+    });
+    expect(box.x + box.width).toBe(area.x + area.width);
+    expect(box.y).toBe(area.y);
+  });
   it("fits portrait and landscape images inside the print area", () => {
     for (const [width, height] of [
       [200, 2000],

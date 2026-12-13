@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent } from "react";
+import { DesignToolbar, PrintGuides, DesignHandles } from "./DesignControls";
 import { useMutation } from "@tanstack/react-query";
 import {
   Alert,
@@ -27,12 +27,10 @@ import { CatalogFeedback, VariantChoice } from "./Products";
 import { GarmentLayer, garmentViewBox } from "./GarmentPreview";
 import {
   fitDesign,
-  moveDesign,
   placementInMm,
   placementToBox,
   previewArea,
   previewScale,
-  resizeDesign,
 } from "./designGeometry";
 import type { DesignBox } from "./designGeometry";
 
@@ -80,12 +78,8 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
   const [status, setStatus] = useState(initialHint);
   const filterId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
-  const svg = useRef<SVGSVGElement>(null);
   const sequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
-  const drag = useRef<{ mode: "move" | "resize"; x: number; y: number; box: DesignBox } | null>(
-    null,
-  );
   const type = types.find((type) => type.id === typeId) ?? types[0];
   const forType = options.garmentVariants.filter((variant) => variant.productTypeId === type?.id);
   const cuts = options.cuts.filter((cut) => forType.some((variant) => variant.cutId === cut.id));
@@ -136,7 +130,6 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
   const count = Number(quantity);
   const validQuantity = Number.isInteger(count) && count >= 1 && count <= 99;
   const resetPosition = () => {
-    drag.current = null;
     setPosition(null);
   };
   const upload = useMutation({
@@ -205,48 +198,6 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
       if (request === sequence.current) upload.reset();
     }
   };
-  const point = (event: PointerEvent<SVGElement>) => {
-    const matrix = svg.current?.getScreenCTM();
-    return matrix
-      ? new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
-      : { x: 0, y: 0 };
-  };
-  const startDrag = (event: PointerEvent<SVGRectElement>, mode: "move" | "resize") => {
-    if (!box || !event.isPrimary || event.button !== 0) return;
-    event.preventDefault();
-    const p = point(event);
-    drag.current = { mode, x: p.x, y: p.y, box };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-  const moveDrag = (event: PointerEvent<SVGRectElement>) => {
-    const start = drag.current;
-    if (!start || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const p = point(event);
-    const dx = p.x - start.x;
-    const dy = p.y - start.y;
-    const ratio = start.box.height / start.box.width;
-    setPosition({
-      areaKey,
-      box:
-        start.mode === "move"
-          ? moveDesign(start.box, dx, dy, snap, bounds)
-          : resizeDesign(start.box, (dx + dy * ratio) / (1 + ratio ** 2), bounds),
-    });
-  };
-  const keyMove = (event: KeyboardEvent<SVGRectElement>, mode: "move" | "resize") => {
-    if (!box || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
-    event.preventDefault();
-    const step = event.shiftKey ? 20 : 5;
-    const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
-    const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
-    setPosition({
-      areaKey,
-      box:
-        mode === "move"
-          ? moveDesign(box, dx, dy, false, bounds)
-          : resizeDesign(box, dx || -dy, bounds),
-    });
-  };
   return (
     <>
       {!ready && (
@@ -262,45 +213,19 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
           aria-label={`Schematický náhled tiskové plochy – ${color?.name ?? "bez barvy"}`}
         >
           <div className="shirt-preview-sticky">
-            <div className="preview-toolbar">
-              <Button
-                variant={controls ? "contained" : "outlined"}
-                aria-pressed={controls}
-                onClick={() => setControls((value) => !value)}
-              >
-                {controls ? "Skrýt" : "Zobrazit"} ovládací prvky
-              </Button>
-              {controls && (
-                <Button
-                  variant={snap ? "contained" : "outlined"}
-                  aria-pressed={snap}
-                  onClick={() => setSnap((value) => !value)}
-                >
-                  {snap ? "Vypnout" : "Zapnout"} centrování
-                </Button>
-              )}
-            </div>
+            <DesignToolbar
+              controls={controls}
+              setControls={setControls}
+              snap={snap}
+              setSnap={setSnap}
+            />
             <svg
-              ref={svg}
               className="shirt-art"
               viewBox={garmentViewBox}
               aria-label="Editor umístění potisku"
             >
               <GarmentLayer color={color?.hexValue} background={background} />
-              {controls && area && (
-                <>
-                  <rect className="print-area" {...bounds} />
-                  {snap && (
-                    <line
-                      className="print-center"
-                      x1={bounds.x + bounds.width / 2}
-                      x2={bounds.x + bounds.width / 2}
-                      y1={bounds.y}
-                      y2={bounds.y + bounds.height}
-                    />
-                  )}
-                </>
-              )}
+              {controls && area && <PrintGuides bounds={bounds} snap={snap} />}
               {area &&
                 placementsOnArea.map((item, index) => (
                   <image
@@ -318,43 +243,13 @@ export function CustomEditor({ options }: { options: CatalogOptionsResponse }) {
                     preserveAspectRatio="xMidYMid meet"
                   />
                   {controls && (
-                    <>
-                      <rect
-                        className="design-move"
-                        {...box}
-                        tabIndex={0}
-                        role="button"
-                        aria-label="Posunout potisk. Táhněte nebo použijte šipky."
-                        onPointerDown={(event) => startDrag(event, "move")}
-                        onPointerMove={moveDrag}
-                        onPointerUp={() => {
-                          drag.current = null;
-                        }}
-                        onLostPointerCapture={() => {
-                          drag.current = null;
-                        }}
-                        onKeyDown={(event) => keyMove(event, "move")}
-                      />
-                      <rect
-                        className="design-resize"
-                        x={box.x + box.width - Math.min(22, box.width / 4)}
-                        y={box.y + box.height - Math.min(22, box.height / 4)}
-                        width="44"
-                        height="44"
-                        tabIndex={0}
-                        role="button"
-                        aria-label="Změnit velikost potisku. Táhněte nebo použijte šipky."
-                        onPointerDown={(event) => startDrag(event, "resize")}
-                        onPointerMove={moveDrag}
-                        onPointerUp={() => {
-                          drag.current = null;
-                        }}
-                        onLostPointerCapture={() => {
-                          drag.current = null;
-                        }}
-                        onKeyDown={(event) => keyMove(event, "resize")}
-                      />
-                    </>
+                    <DesignHandles
+                      key={areaKey}
+                      box={box}
+                      bounds={bounds}
+                      snap={snap}
+                      onChange={(next) => setPosition({ areaKey, box: next })}
+                    />
                   )}
                 </g>
               )}

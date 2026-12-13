@@ -5,6 +5,7 @@ export interface DesignBox {
   height: number;
 }
 export const printArea = { x: 330, y: 330, width: 470, height: 650 };
+export const garmentCanvas = { x: 0, y: 0, width: 1131, height: 1390 };
 // The garment mockup image (garmentViewBox, 1131x1390px) is treated as a
 // fixed-size canvas depicting a garment roughly this wide in real life -
 // gives every product type the same px-per-mm ratio for explicitly
@@ -28,20 +29,26 @@ export function moveDesign(
   dy: number,
   snap = true,
   area = printArea,
+  bounds = area,
 ): DesignBox {
   const center = area.x + area.width / 2;
-  let x = clamp(box.x + dx, area.x, area.x + area.width - box.width);
+  let x = box.x + dx;
   if (snap && Math.abs(x + box.width / 2 - center) < 14) x = center - box.width / 2;
   return {
     ...box,
-    x,
-    y: clamp(box.y + dy, area.y, area.y + area.height - box.height),
+    x: clamp(x, bounds.x, bounds.x + bounds.width - box.width),
+    y: clamp(box.y + dy, bounds.y, bounds.y + bounds.height - box.height),
   };
 }
-export function resizeDesign(box: DesignBox, delta: number, area = printArea): DesignBox {
+export function resizeDesign(
+  box: DesignBox,
+  delta: number,
+  area = printArea,
+  minimum = (area.width * 70) / 470,
+): DesignBox {
   const ratio = box.height / box.width;
   const maximum = Math.min(area.x + area.width - box.x, (area.y + area.height - box.y) / ratio);
-  const width = clamp(box.width + delta, Math.min((area.width * 70) / 470, maximum), maximum);
+  const width = clamp(box.width + delta, Math.min(minimum, maximum), maximum);
   return { ...box, width, height: width * ratio };
 }
 

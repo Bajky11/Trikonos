@@ -22,6 +22,7 @@ import type { AdminMotifsCreateMutationBody } from "../../api/generated/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../api/http";
 import { MotifGarmentExclusions } from "./MotifGarmentExclusions";
+import { MotifPlacementEditor } from "./MotifPlacementEditor";
 import { ImageDropzone } from "../../components/ImageDropzone";
 import { ProductArt } from "../../components/Products";
 
@@ -51,6 +52,8 @@ export function MotifForm({
     ...(initial?.garmentExclusions ?? []),
   ]);
   const [rulesChanged, setRulesChanged] = useState(false);
+  const [placements, setPlacements] = useState([...(initial?.previewPlacements ?? [])]);
+  const [placementChanged, setPlacementChanged] = useState(false);
   const [defaultColor, setDefaultColor] = useState(initial?.defaultColorId ?? "");
   const persisted = useRef<AdminMotifDetail | undefined>(duplicate ? undefined : initial);
   const uploaded = useRef<string | null>(null);
@@ -133,6 +136,7 @@ export function MotifForm({
           isActive: data.get("isActive") === "on",
           ...(duplicate && initial ? { copyRestrictionsFrom: initial.id } : {}),
           ...(rulesChanged ? { garmentExclusions: rules } : {}),
+          ...(placementChanged || duplicate ? { previewPlacements: placements } : {}),
           ...(defaultColor !== (initial?.defaultColorId ?? "")
             ? { defaultColorId: defaultColor || null }
             : {}),
@@ -163,7 +167,9 @@ export function MotifForm({
         <form
           id={formId}
           aria-label="Nastavení motivu"
-          onChange={() => setChanged(true)}
+          onChange={(event) => {
+            if (!(event.target as Element).closest(".motif-placement")) setChanged(true);
+          }}
           onSubmit={(event) => void submit(event)}
         >
           <section className="motif-editor-section">
@@ -243,7 +249,7 @@ export function MotifForm({
             <div className="garment-mockup-body">
               <div className="garment-mockup-thumbnail">
                 <ProductArt
-                  src={designPreview ?? initial?.designImageUrl}
+                  src={designPreview ?? (existing ? initial.designImageUrl : undefined)}
                   name="Náhled samotného motivu"
                 />
               </div>
@@ -257,9 +263,20 @@ export function MotifForm({
                   setDesignPreview(file ? URL.createObjectURL(file) : undefined);
                   setChanged(true);
                 }}
-                helperText="Použij PNG s průhledným pozadím. Web ho vycentruje na oblečení ve vybrané barvě."
+                helperText="Nahrajte samostatný motiv jako PNG s průhledným pozadím. Umístění se použije v detailu produktu i v objednávkách."
               />
             </div>
+            <MotifPlacementEditor
+              design={designPreview ?? (existing ? initial.designImageUrl : undefined)}
+              defaultColor={defaultColor}
+              placements={placements}
+              disabled={disabled}
+              onChange={(next) => {
+                setPlacements(next);
+                setPlacementChanged(true);
+                setChanged(true);
+              }}
+            />
           </section>
           {!existing && (
             <section className="motif-editor-section">

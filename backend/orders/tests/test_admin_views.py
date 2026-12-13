@@ -902,12 +902,21 @@ def test_partial_update_editable_order_changes_address_and_carrier(admin_client,
 
 
 def test_retrieve_order_detail(admin_client, motif, product_type, cut, color, packeta_carrier):
+    motif.design_image = 'motif-designs/test.png'
+    motif.preview_placements = [{
+        'product_type_id': str(product_type.pk), 'print_area_id': None,
+        'scale': 60, 'horizontal': 20, 'vertical': 35,
+    }]
+    motif.save(update_fields=['design_image', 'preview_placements'])
     order = _order(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
 
     response = admin_client.get(f'/api/v1/admin/orders/{order.id}')
 
     assert response.status_code == 200
     assert response.data['order_number'] == order.order_number
+    assert response.data['items'][0]['design_image_url'].endswith('/motif-designs/test.png')
+    assert response.data['items'][0]['production_status'] == 'WAITING'
+    assert response.json()['items'][0]['previewPlacement']['scale'] == 60
 
 
 def test_partial_update_locked_fields_on_locked_order_return_409(admin_client, motif, product_type, cut, color, packeta_carrier):

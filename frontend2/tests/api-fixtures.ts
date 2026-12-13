@@ -166,6 +166,7 @@ async function mockCatalogApi(page: Page) {
       description: "Motiv z API",
       images: [],
       designImageUrl: null,
+      previewPlacements: [],
       defaultColorId: null,
       variants: [
         {

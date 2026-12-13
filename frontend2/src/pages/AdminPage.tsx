@@ -181,9 +181,18 @@ export function AdminLayout() {
           <div className="admin-workspace">
             <AdminSectionHeader
               className="admin-header"
-              title={title}
+              title={orderId ? undefined : title}
               level={1}
-              titleActions={<div className="admin-appbar-actions" ref={setAppBarActions} />}
+              titleActions={
+                <>
+                  {orderId && (
+                    <Button component={Link} to={`/admin/objednavky${location.search}`}>
+                      ← Objednávky
+                    </Button>
+                  )}
+                  <div className="admin-appbar-actions" ref={setAppBarActions} />
+                </>
+              }
               actions={
                 <>
                   <GlobalSearch />

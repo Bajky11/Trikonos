@@ -26,6 +26,81 @@ test.beforeEach(async ({ page }) => {
   await mockAuthApi(page, true);
 });
 
+test("saves separate preview positions for each garment type", async ({ page }) => {
+  const motif = { ...existingMotif(), designImageUrl: "/media/test.png" };
+  await mockAdminCatalog(page, [motif]);
+  const shirt = options.productTypes[0]!;
+  const back = { id: "back", name: "Záda", widthMm: 200, heightMm: 300, xMm: 100, yMm: 120 };
+  await page.route("**/api/v1/catalog/options", (route) =>
+    route.fulfill({
+      json: {
+        ...options,
+        productTypes: [
+          { ...shirt, printAreas: [back] },
+          { ...shirt, id: "hoodie", name: "Mikina" },
+        ],
+      },
+    }),
+  );
+  await page.goto("/admin/produkty?motiv=" + motif.id);
+  const editor = page.getByRole("dialog", { name: "Upravit motiv" });
+  await editor.getByRole("combobox", { name: "Tisková plocha motivu" }).click();
+  await page.getByRole("option", { name: /Záda/ }).click();
+  await expect(editor.getByRole("slider")).toHaveCount(0);
+  const drag = async (handle: Locator, dx: number, dy: number) => {
+    await handle.hover();
+    const rect = (await handle.boundingBox())!;
+    const startX = rect.x + rect.width / 2;
+    const startY = rect.y + rect.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + dx, startY + dy, { steps: 5 });
+    await page.mouse.up();
+  };
+  await drag(editor.getByRole("button", { name: /Posunout potisk/ }), -50, 0);
+  const image = editor
+    .getByRole("group", { name: "Náhled umístění motivu" })
+    .locator("image")
+    .last();
+  expect(Number(await image.getAttribute("x"))).toBeLessThan(188.5);
+  await drag(editor.getByRole("button", { name: /Změnit velikost potisku/ }), 65, 65);
+  expect(Number(await image.getAttribute("width"))).toBeGreaterThan(377);
+  await editor.getByRole("combobox", { name: "Oděv pro umístění" }).click();
+  await page.getByRole("option", { name: "Mikina" }).click();
+  await drag(editor.getByRole("button", { name: /Změnit velikost potisku/ }), -18, -18);
+  const move = editor.getByRole("button", { name: /Posunout potisk/ });
+  await move.press("ArrowRight");
+  await editor.getByRole("button", { name: "Skrýt ovládací prvky" }).click();
+  await expect(move).toHaveCount(0);
+  const request = page.waitForRequest(
+    (request) => request.method() === "PATCH" && request.url().endsWith("/motifs/" + motif.id),
+  );
+  await editor.getByRole("button", { name: "Uložit a zavřít" }).click();
+  const positions = (await request).postDataJSON().previewPlacements;
+  expect(positions).toEqual([
+    {
+      productTypeId: shirt.id,
+      printAreaId: "back",
+      horizontal: expect.any(Number),
+      vertical: 10,
+      scale: expect.any(Number),
+      relativeToArea: true,
+    },
+    {
+      productTypeId: "hoodie",
+      relativeToArea: true,
+      printAreaId: null,
+      horizontal: expect.any(Number),
+      vertical: expect.any(Number),
+      scale: expect.any(Number),
+    },
+  ]);
+  expect(positions[0].scale).toBeGreaterThan(100);
+  expect(positions[0].horizontal).toBeLessThan(0);
+  expect(positions[1].scale).toBeLessThan(80);
+  expect(positions[1].horizontal).toBeGreaterThan(positions[1].vertical);
+});
+
 test("keeps save visible on mobile and hides advanced settings by default", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await mockAdminCatalog(page, [existingMotif()]);

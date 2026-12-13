@@ -5,6 +5,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from catalog.models import Color, Cut, Motif, PrintArea, ProductType
+from catalog.serializers import MotifPreviewPlacementSerializer
 from customers.models import Customer
 from shipping.models import Carrier
 
@@ -63,6 +64,16 @@ class AdminPlacementSerializer(serializers.ModelSerializer):
 
 
 class AdminOrderItemSerializer(serializers.ModelSerializer):
+    preview_placement = serializers.SerializerMethodField()
+
+    @extend_schema_field(MotifPreviewPlacementSerializer(allow_null=True))
+    def get_preview_placement(self, item):
+        if not item.motif_id:
+            return None
+        return next((placement for placement in item.motif.preview_placements
+                     if placement['product_type_id'] == str(item.product_type_id)), None)
+
+    design_image_url = serializers.ImageField(source='motif.design_image', read_only=True, allow_null=True)
     motif = MotifRefSerializer(read_only=True, allow_null=True)
     product_type = ProductTypeRefSerializer(read_only=True)
     cut = CutRefSerializer(read_only=True)
@@ -73,8 +84,10 @@ class AdminOrderItemSerializer(serializers.ModelSerializer):
         model = OrderItem
         fields = [
             'id', 'is_custom', 'motif', 'custom_text', 'product_type', 'cut', 'color',
-            'size', 'item_label', 'unit_price', 'quantity', 'placements',
+            'size', 'item_label', 'unit_price', 'quantity', 'placements', 'design_image_url', 'production_status',
+            'preview_placement',
         ]
+        read_only_fields = ['production_status']
 
 
 class AdminOrderAddressSerializer(serializers.Serializer):

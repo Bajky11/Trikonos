@@ -117,7 +117,7 @@ export function OrderShipping({
           {order.carrierShipmentId}
         </p>
       )}
-      {!hasShipment && blockedReason && <p>{blockedReason}</p>}
+      {!hasShipment && blockedReason && <p className="order-shipping-note">{blockedReason}</p>}
       {!hasShipment && !canCreate && !blockedReason && (
         <p role="alert">
           Příjemce nebo firma v doručovací adrese se liší od kontaktu zákazníka. Současný backend
@@ -153,7 +153,7 @@ export function OrderShipping({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      {!hasShipment && (
+      {!hasShipment && order.deliveryType !== "PERSONAL_PICKUP" && (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -225,36 +225,38 @@ export function OrderShipping({
           </Button>
         </form>
       )}
-      <div className="order-side-card-actions">
-        <Button
-          size="small"
-          disabled={disabled || !hasShipment || !packeta}
-          onClick={() =>
-            save(async () => {
-              const blob = await adminOrdersShipmentLabelRetrieve(order.id, {
-                cache: "no-store",
-                headers: { Accept: "*/*" },
-              });
-              downloadLabel(blob, order.orderNumber);
-              return fresh();
-            }, "PDF štítek byl předán ke stažení. Stav zásilky byl znovu načtený.")
-          }
-        >
-          PDF štítek
-        </Button>
-        <Button
-          size="small"
-          disabled={disabled || !hasShipment || !packeta}
-          onClick={() =>
-            save(
-              () => adminOrdersShipmentStatusRetrieve(order.id, { cache: "no-store" }),
-              "Stav zásilky byl ověřený u Packety; hlavní stav objednávky se tím nemění.",
-            )
-          }
-        >
-          Ověřit stav
-        </Button>
-      </div>
+      {(hasShipment || order.deliveryType !== "PERSONAL_PICKUP") && (
+        <div className="order-side-card-actions">
+          <Button
+            size="small"
+            disabled={disabled || !hasShipment || !packeta}
+            onClick={() =>
+              save(async () => {
+                const blob = await adminOrdersShipmentLabelRetrieve(order.id, {
+                  cache: "no-store",
+                  headers: { Accept: "*/*" },
+                });
+                downloadLabel(blob, order.orderNumber);
+                return fresh();
+              }, "PDF štítek byl předán ke stažení. Stav zásilky byl znovu načtený.")
+            }
+          >
+            PDF štítek
+          </Button>
+          <Button
+            size="small"
+            disabled={disabled || !hasShipment || !packeta}
+            onClick={() =>
+              save(
+                () => adminOrdersShipmentStatusRetrieve(order.id, { cache: "no-store" }),
+                "Stav zásilky byl ověřený u Packety; hlavní stav objednávky se tím nemění.",
+              )
+            }
+          >
+            Ověřit stav
+          </Button>
+        </div>
+      )}
       {!!transitions.length && (
         <div>
           <h4>Ruční evidence zásilky</h4>
@@ -304,7 +306,7 @@ export function OrderShipping({
           defaultValue={order.trackingNumber}
           slotProps={{ htmlInput: { maxLength: 100 } }}
         />
-        <Button type="submit" size="small" disabled={disabled}>
+        <Button type="submit" variant="outlined" size="small" disabled={disabled}>
           Uložit
         </Button>
       </form>

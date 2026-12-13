@@ -4,6 +4,7 @@
 import type { AdminMotifCategoryRef } from "./adminMotifCategoryRef.ts";
 import type { AdminMotifImage } from "./adminMotifImage.ts";
 import type { GarmentExclusion } from "./garmentExclusion.ts";
+import type { MotifPreviewPlacement } from "./motifPreviewPlacement.ts";
 
 export interface AdminMotifDetail {
   readonly id: string;
@@ -37,4 +38,5 @@ export interface AdminMotifDetail {
   readonly designImageUrl: string | null;
   /** @nullable */
   readonly defaultColorId: string | null;
+  readonly previewPlacements: readonly MotifPreviewPlacement[];
 }

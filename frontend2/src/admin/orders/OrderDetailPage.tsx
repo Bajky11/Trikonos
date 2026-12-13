@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
 import { Button, Paper } from "@mui/material";
 import {
   adminOrdersStatusCreate,
@@ -28,7 +30,6 @@ import {
   orderStatuses,
   paymentMethods,
   paymentStatusLabels,
-  shipmentStatuses,
 } from "./labels";
 
 const needsSession = (error: unknown) =>
@@ -139,110 +140,119 @@ function OrderDetail({ orderId }: { orderId: string }) {
       save(() => adminOrdersStatusCreate(order.id, { status }), "Stav objednávky byl změněný.");
   };
   return (
-    <Paper className="admin-panel admin-panel-body admin-detail order-detail" variant="outlined">
-      <Button
-        component={Link}
-        to={`/admin/objednavky${location.search}`}
-        className="order-back-link"
-      >
-        ← Objednávky
-      </Button>
-      <div className="order-detail-header">
-        <div>
-          <div className="order-detail-title">
-            <h1>Objednávka {order.orderNumber}</h1>
-            <span className="orders-status" data-tone={statusTone[order.status ?? ""]}>
-              {(orderStatuses[order.status ?? ""] ?? order.status) + confirmedLabel}
-            </span>
-            <StatusBadge
-              value={order.paymentStatus ?? ""}
-              labels={paymentStatusLabels(order.paymentMethod)}
-            />
-            <span className="orders-status">
-              Zásilka {shipmentStatuses[order.shipmentStatus ?? ""] ?? order.shipmentStatus}
-            </span>
+    <div className="admin-detail order-detail">
+      <Paper className="admin-panel order-head" variant="outlined">
+        <div className="order-detail-header">
+          <div>
+            <div className="order-detail-title">
+              <h1>Objednávka {order.orderNumber}</h1>
+              <span className="orders-status" data-tone={statusTone[order.status ?? ""]}>
+                {(orderStatuses[order.status ?? ""] ?? order.status) + confirmedLabel}
+              </span>
+              <StatusBadge
+                value={order.paymentStatus ?? ""}
+                labels={paymentStatusLabels(order.paymentMethod)}
+              />
+              <span className="orders-status">
+                {deliveryTypes[order.deliveryType ?? ""] ?? "Doručení neurčeno"}
+              </span>
+            </div>
+            {order.isLocked && (
+              <p role="status">
+                Objednávka je uzamčená. Ceny, množství, adresy a dopravu nelze měnit; sledovací
+                číslo lze opravit.
+              </p>
+            )}
           </div>
-          <p className="data-table-secondary">
-            Vytvořeno {dateTime(order.createdAt)}
-            {order.confirmedAt && <> · Potvrzeno {dateTime(order.confirmedAt)}</>}
-            {" · "}
-            {paymentMethods[order.paymentMethod ?? ""] ?? "Platba neurčena"}
-            {" · "}
-            {deliveryTypes[order.deliveryType ?? ""] ?? "Doručení neurčeno"}
-          </p>
-          {order.isLocked && (
-            <p role="status">
-              Objednávka je uzamčená. Ceny, množství, adresy a dopravu nelze měnit; sledovací číslo
-              lze opravit.
-            </p>
-          )}
-        </div>
-        <div className="order-detail-header-actions">
-          <Button
-            variant="outlined"
-            disabled={writing || detail.isFetching}
-            onClick={() => {
-              if (!window.confirm("Načíst aktuální stav? Neuložené úpravy mohou být ztraceny."))
-                return;
-              void detail.refetch().then((result) => {
-                if (result.isSuccess) {
-                  setUncertain(false);
-                  setError("");
-                  setMessage("Aktuální stav byl načtený.");
-                }
-              });
-            }}
-          >
-            Načíst aktuální stav
-          </Button>
-          <Button variant="outlined" component={Link} to={`/admin/objednavky/${order.id}/tisk`}>
-            Výrobní list
-          </Button>
-        </div>
-      </div>
-      <OrderStatusTimeline status={order.status} confirmedAt={order.confirmedAt} />
-      {!!(otherTransitions.length || cancelAllowed) && (
-        <div className="order-status-actions">
-          <span>Změnit stav:</span>
-          <div className="order-status-buttons">
-            {otherTransitions.map((status, index) => (
-              <Button
-                key={status}
-                variant={index === 0 ? "contained" : "outlined"}
-                disabled={disabled}
-                onClick={() => changeStatus(status)}
-              >
-                {transitionLabel(status)}
-              </Button>
-            ))}
-          </div>
-          {cancelAllowed && (
+          <div className="order-detail-header-actions">
             <Button
               variant="outlined"
-              color="error"
-              className="order-cancel-button"
-              disabled={disabled}
-              onClick={() => changeStatus("CANCELLED")}
+              startIcon={<RefreshIcon />}
+              disabled={writing || detail.isFetching}
+              onClick={() => {
+                if (!window.confirm("Načíst aktuální stav? Neuložené úpravy mohou být ztraceny."))
+                  return;
+                void detail.refetch().then((result) => {
+                  if (result.isSuccess) {
+                    setUncertain(false);
+                    setError("");
+                    setMessage("Aktuální stav byl načtený.");
+                  }
+                });
+              }}
             >
-              Zrušit objednávku
+              Načíst aktuální stav
             </Button>
-          )}
+            <Button
+              variant="outlined"
+              startIcon={<DescriptionOutlined />}
+              component={Link}
+              to={`/admin/objednavky/${order.id}/tisk`}
+            >
+              Výrobní list
+            </Button>
+          </div>
         </div>
-      )}
-      <p className="data-table-secondary">
-        Nabízené přechody vrací backend. Zrušení a odeslání mohou odeslat e-mail zákazníkovi.
-      </p>
+        <OrderStatusTimeline status={order.status} confirmedAt={order.confirmedAt} />
+        {!!(otherTransitions.length || cancelAllowed) && (
+          <div className="order-status-actions">
+            <span>Změnit stav:</span>
+            <div className="order-status-buttons">
+              {otherTransitions.map((status, index) => (
+                <Button
+                  key={status}
+                  variant={index === 0 ? "contained" : "outlined"}
+                  disabled={disabled}
+                  onClick={() => changeStatus(status)}
+                >
+                  {transitionLabel(status)}
+                </Button>
+              ))}
+            </div>
+            <small>Zrušení a odeslání mohou odeslat e-mail zákazníkovi.</small>
+            {cancelAllowed && (
+              <Button
+                variant="outlined"
+                color="error"
+                className="order-cancel-button"
+                disabled={disabled}
+                onClick={() => changeStatus("CANCELLED")}
+              >
+                Zrušit objednávku
+              </Button>
+            )}
+          </div>
+        )}
+      </Paper>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="order-detail-grid">
         <div className="order-detail-main">
           <OrderPricing order={order} disabled={disabled} save={save} />
-          <OrderEditor
-            key={`${order.id}-${order.updatedAt}`}
-            order={order}
-            disabled={disabled}
-            save={save}
-          />
+          <details className="order-data">
+            <summary>
+              <strong>Údaje objednávky</strong>
+              <span>
+                {order.customer.firstName} {order.customer.lastName} ·{" "}
+                {deliveryTypes[order.deliveryType ?? ""]} ·{" "}
+                {paymentMethods[order.paymentMethod ?? ""]}
+              </span>
+            </summary>
+            <p className="data-table-secondary">
+              Vytvořeno {dateTime(order.createdAt)}
+              {order.confirmedAt && <> · Potvrzeno {dateTime(order.confirmedAt)}</>}
+              {" · "}
+              {paymentMethods[order.paymentMethod ?? ""] ?? "Platba neurčena"}
+              {" · "}
+              {deliveryTypes[order.deliveryType ?? ""] ?? "Doručení neurčeno"}
+            </p>
+            <OrderEditor
+              key={`${order.id}-${order.updatedAt}`}
+              order={order}
+              disabled={disabled}
+              save={save}
+            />
+          </details>
         </div>
         <div className="order-detail-side">
           <OrderCustomerCard customer={order.customer} />
@@ -252,6 +262,6 @@ function OrderDetail({ orderId }: { orderId: string }) {
           <OrderCommunicationCard order={order} disabled={disabled} save={save} />
         </div>
       </div>
-    </Paper>
+    </div>
   );
 }

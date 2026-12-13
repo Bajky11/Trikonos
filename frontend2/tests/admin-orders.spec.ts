@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { mockAuthApi, mockStoreApi } from "./api-fixtures";
+import { mockAuthApi, mockStoreApi, options } from "./api-fixtures";
 import { adminItemId, adminOrderId, mockAdminOrders } from "./admin-orders-fixtures";
 
 test.beforeEach(async ({ page }) => {
@@ -26,6 +26,7 @@ test("filters and paginates server orders, prices an item missing a price, recon
   await expect.poll(() => state.lists.at(-1)?.get("page")).toBe("1");
   await page.getByRole("link", { name: "TRK-2026-0042", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Objednávka TRK-2026-0042" })).toBeVisible();
+  await page.getByText("Údaje objednávky", { exact: true }).first().click();
   await page
     .getByRole("group", { name: "Fakturační adresa", exact: true })
     .getByRole("textbox", { name: "Ulice a číslo", exact: true })
@@ -426,10 +427,99 @@ test("shows one garment preview per print area instead of one per motif, with a 
   ];
   await page.goto(`/admin/objednavky/${adminOrderId}`);
   const section = page.getByRole("region", { name: "Vlastní týmový potisk" });
-  await expect(section.getByText(/1 ks oblečení, potisk na 2 stranách/)).toBeVisible();
+  await expect(section.getByText(/Potisk na 2 stranách · 3 motivy/)).toBeVisible();
   await expect(section.getByRole("img", { name: /Přední strana/ })).toHaveCount(1);
   await expect(section.getByRole("img", { name: /Záda/ })).toHaveCount(1);
   await expect(section.getByText(/Přední strana – 2 motivy/)).toBeVisible();
   await expect(section.getByRole("link", { name: /Zobrazit podklad \(200/ })).toBeVisible();
   await expect(section.getByRole("link", { name: /Zobrazit podklad \(80/ })).toBeVisible();
+});
+
+test("groups catalog variants and renders their print without custom placements", async ({
+  page,
+}) => {
+  const state = await mockAdminOrders(page);
+  await page.route("**/media/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="orange"/></svg>',
+    }),
+  );
+  const custom = state.order.items[0]!;
+  const area = { id: "back", name: "Záda", widthMm: 200, heightMm: 300, xMm: 100, yMm: 120 };
+  await page.route("**/api/v1/catalog/options", (route) =>
+    route.fulfill({
+      json: {
+        ...options,
+        productTypes: [{ ...options.productTypes[0], printAreas: [area] }],
+        garmentMockups: [
+          {
+            productTypeId: custom.productType.id,
+            cutId: custom.cut.id,
+            printAreaId: area.id,
+            url: "/media/back.png",
+          },
+        ],
+      },
+    }),
+  );
+  const catalog = {
+    ...custom,
+    id: "catalog",
+    isCustom: false,
+    motif: { id: "bitcoin", slug: "bitcoin", name: "Bitcoin" },
+    designImageUrl: "/media/bitcoin.png",
+    previewPlacement: {
+      productTypeId: custom.productType.id,
+      printAreaId: area.id,
+      scale: 50,
+      horizontal: 0,
+      vertical: 50,
+    },
+    customText: "",
+    placements: [],
+    itemLabel: "Bitcoin M",
+    size: "M" as const,
+    unitPrice: 59900,
+  };
+  state.order.items = [
+    custom,
+    catalog,
+    { ...catalog, id: "catalog2", itemLabel: "Bitcoin S", size: "S", productionStatus: "DONE" },
+  ];
+  await page.goto(`/admin/objednavky/${adminOrderId}`);
+  const group = page.getByRole("region", { name: "Bitcoin M" });
+  await expect(group.getByRole("row")).toHaveCount(3);
+  await expect(group.locator("svg image").nth(1)).toHaveAttribute("href", /bitcoin\.png$/);
+  await expect(group.getByText("Hotovo")).toBeVisible();
+  await expect(group.locator("svg image").first()).toHaveAttribute("href", /back\.png$/);
+  await expect(group.locator("svg image").nth(1)).toHaveAttribute("x", "188.5");
+  await expect(group.locator("svg image").nth(1)).toHaveAttribute("width", "188.5");
+  await group.getByRole("button", { name: /Zvětšit náhled – Záda/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Všechny položky" }).click();
+  await expect(page.getByRole("region", { name: "Bitcoin S" })).toBeVisible();
+});
+test("combines custom sizes only when the artwork and print position match", async ({ page }) => {
+  const state = await mockAdminOrders(page);
+  const item = state.order.items[0]!;
+  const placement = item.placements[0]!;
+  state.order.items = [
+    item,
+    { ...item, id: "second", size: "S", placements: [{ ...placement, id: "other" }] },
+    {
+      ...item,
+      id: "third",
+      itemLabel: "Posunutý potisk",
+      placements: [{ ...placement, id: "shift", x: 20 }],
+    },
+  ];
+  await page.goto(`/admin/objednavky/${adminOrderId}`);
+  await expect(page.getByRole("region", { name: item.itemLabel }).getByRole("row")).toHaveCount(3);
+  await expect(page.getByRole("region", { name: "Posunutý potisk" }).getByRole("row")).toHaveCount(
+    2,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
