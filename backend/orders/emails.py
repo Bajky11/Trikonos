@@ -1,6 +1,8 @@
 """Every order-lifecycle notification from chapter 6 of the API guide,
 rendered through templates/emails/ via core.emails.send_templated_email.
 """
+from decimal import Decimal
+
 from django.conf import settings
 
 from core.emails import send_templated_email
@@ -44,15 +46,21 @@ def send_shop_notification_email(order):
     )
 
 
+def _format_price(halere):
+    if halere is None:
+        return None
+    return f'{Decimal(halere) / 100:.2f}'.replace('.', ',')
+
+
 def send_order_confirmed_email(order, message=None):
     variable_symbol = ''.join(ch for ch in order.order_number if ch.isdigit())
     send_templated_email(
         'order_confirmed',
         {
             'order_number': order.order_number,
-            'total': order.total,
-            'shipping_cost': order.shipping_cost,
-            'currency': order.currency,
+            'total': _format_price(order.total),
+            'shipping_cost': _format_price(order.shipping_cost),
+            'currency': 'Kč' if order.currency == 'CZK' else order.currency,
             'bank_account': settings.SHOP_CONFIG['BANK_ACCOUNT'] if order.payment_method == PaymentMethod.BANK_TRANSFER else '',
             'variable_symbol': variable_symbol,
             'message': message,
