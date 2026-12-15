@@ -170,3 +170,71 @@ def test_comgate_settings(card_body, settings, tmp_path):
         assert ComgatePayment.objects.get().state == 'PENDING'
     assert client.put(CONFIG, {**data, 'mode': 'OFF'}, format='json').status_code == 200
     assert public.get(url).status_code == 404
+
+
+def enable_live():
+    from accounts.models import User
+
+    admin = APIClient()
+    admin.force_authenticate(user=User.objects.create_user(email='live@example.cz', name='Admin', password='x'))
+    data = {'mode': 'LIVE', 'merchant': '555'}
+    assert admin.put(CONFIG, data, format='json').status_code == 400
+    result = admin.put(CONFIG, {**data, 'secret': 'mock-live'}, format='json')
+    assert result.status_code == 200 and result.data['mode'] == 'LIVE'
+    return admin
+
+
+def test_switch_to_live_cannot_charge_old_test_order(card_body):
+    client = APIClient()
+    url, order = create_order(client, card_body)
+    enable_live()
+    with patch('orders.comgate.requests.post') as post:
+        assert client.post(url).status_code == 404
+        post.assert_not_called()
+    assert not order.card_live
+
+
+@pytest.mark.parametrize('state,changed', [('PAID', False), ('CANCELLED', False), ('PAID', True)])
+def test_live_settlement_after_disabling_checkout(card_body, state, changed):
+    admin = enable_live()
+    client = APIClient()
+    assert client.get('/api/v1/config').json()['cardLive']
+    assert client.post('/api/v1/orders', card_body, format='json').status_code == 400
+    url, order = create_order(client, {**card_body, 'cardLive': True})
+    assert order.card_live and client.get(url).json()['live']
+    assert client.post(url + '/demo', {'result': 'PAID'}, format='json').status_code == 404
+
+    def push(test='false'):
+        body = urlencode({'transId': TX, 'merchant': '555', 'test': test, 'secret': 'mock-live', 'status': 'PAID'})
+        return client.post(PUSH, body, content_type='application/x-www-form-urlencoded')
+
+    with patch('orders.comgate.requests.post') as post:
+        post.return_value.status_code = 201
+        post.return_value.content = f'code=0&transId={TX}&redirect={REDIRECT}'.encode()
+        assert client.post(url).json()['redirectUrl'] == REDIRECT
+        assert post.call_args.kwargs['data']['test'] == 'false'
+        assert ComgatePayment.objects.get().live
+        assert push('true').status_code == 403
+        post.return_value.status_code = 200
+        post.return_value.content = (
+            f'code=0&merchant=555&test=true&curr=CZK&refId={order.order_number}&transId={TX}'
+            f'&status={state}&price={order.total}'
+        ).encode()
+        assert push().status_code == 503
+        order.refresh_from_db()
+        assert order.payment_status == 'PENDING'
+        if changed:
+            Order.objects.filter(pk=order.pk).update(total=order.total + 100)
+        assert admin.put(CONFIG, {'mode': 'OFF', 'merchant': '555'}, format='json').status_code == 200
+        post.return_value.content = post.return_value.content.replace(b'test=true', b'test=false')
+        assert push().status_code == 204
+        assert push().status_code == 204
+        assert post.call_count == 3
+    order.refresh_from_db()
+    assert ComgatePayment.objects.get().state == state
+    if changed:
+        assert (order.status, order.payment_status) == ('NEW', 'PENDING')
+    elif state == 'PAID':
+        assert (order.status, order.payment_status) == ('PAID', 'PAID')
+    else:
+        assert (order.status, order.payment_status) == ('NEW', 'FAILED')

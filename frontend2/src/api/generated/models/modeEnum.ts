@@ -6,6 +6,7 @@
  * * `OFF` - Vypnuto
  * * `DEMO` - Místní simulace
  * * `TEST` - Testovací brána
+ * * `LIVE` - Ostrá brána
  */
 export type ModeEnum = (typeof ModeEnum)[keyof typeof ModeEnum];
 
@@ -13,4 +14,5 @@ export const ModeEnum = {
   OFF: "OFF",
   DEMO: "DEMO",
   TEST: "TEST",
+  LIVE: "LIVE",
 } as const;

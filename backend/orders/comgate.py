@@ -1,11 +1,16 @@
-"""Comgate HTTP POST v1.0. This pilot never creates a live payment."""
+"""Comgate HTTP POST v1.0. Hosted card payments."""
+import logging
 from urllib.parse import parse_qsl, urlsplit
 
 import requests
 from django.db import transaction
 from rest_framework.exceptions import APIException, ValidationError
 
+from . import services
 from .models import ComgatePayment, Order, OrderStatus, PaymentMethod, PaymentStatus
+
+
+logger = logging.getLogger(__name__)
 
 
 class GatewayUnavailable(APIException):
@@ -59,18 +64,20 @@ def start(order, gateway):
     # result is ambiguous, the row remains UNKNOWN and is never retried blindly.
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order.pk)
+        if not gateway.enabled or order.card_live != gateway.live:
+            raise GatewayUnavailable()
         if not payable(order) or (not gateway.demo and order.items.filter(is_custom=True).exists()):
             raise ValidationError('Objednávka není připravena k platbě kartou.')
         payment, created = ComgatePayment.objects.get_or_create(order=order, defaults={
-            'merchant': gateway.payment_merchant, 'amount': order.total,
+            'merchant': gateway.payment_merchant, 'amount': order.total, 'live': gateway.live,
             'state': ComgatePayment.State.PENDING if gateway.demo else ComgatePayment.State.UNKNOWN,
         })
-    if payment.merchant != gateway.payment_merchant or payment.amount != order.total:
+    if payment.live != gateway.live or payment.merchant != gateway.payment_merchant or payment.amount != order.total:
         raise GatewayUnavailable()
     if not created or gateway.demo:
         return payment
     fields = _post(
-        gateway, 'create', test='true', prepareOnly='true', price=payment.amount, curr='CZK', country='CZ',
+        gateway, 'create', test='false' if payment.live else 'true', prepareOnly='true', price=payment.amount, curr='CZK', country='CZ',
         label='Trikonos', refId=order.order_number, method='CARD_ALL',
         enableApplePayGooglePay='false', email=order.customer.email, fullName=order.billing_full_name,
         category='PHYSICAL_GOODS_ONLY',
@@ -88,13 +95,13 @@ def start(order, gateway):
 
 
 def verify(payment, gateway):
-    if payment.merchant != gateway.payment_merchant:
+    if payment.live != gateway.live or payment.merchant != gateway.payment_merchant:
         raise GatewayUnavailable()
     if gateway.demo or payment.state != ComgatePayment.State.PENDING:
         return payment
     fields = _post(gateway, 'status', transId=payment.transaction_id)
     expected = {
-        'merchant': payment.merchant, 'test': 'true', 'price': str(payment.amount), 'curr': 'CZK',
+        'merchant': payment.merchant, 'test': 'false' if payment.live else 'true', 'price': str(payment.amount), 'curr': 'CZK',
         'refId': payment.order.order_number, 'transId': payment.transaction_id,
     }
     state = fields.get('status')
@@ -102,8 +109,21 @@ def verify(payment, gateway):
         ComgatePayment.State.PENDING, ComgatePayment.State.PAID, ComgatePayment.State.CANCELLED,
     ):
         raise GatewayUnavailable()
-    if state != ComgatePayment.State.PENDING:
-        ComgatePayment.objects.filter(pk=payment.pk, state=ComgatePayment.State.PENDING).update(state=state)
-    payment.refresh_from_db()
-    # Even a successful test transaction must never unlock fulfillment.
+    if state == ComgatePayment.State.PENDING:
+        return payment
+    # Lock only after the network round trip. A return and a push can race.
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=payment.order_id)
+        payment = ComgatePayment.objects.select_for_update().get(pk=payment.pk)
+        if payment.state != ComgatePayment.State.PENDING:
+            return payment
+        payment.state = state
+        payment.save(update_fields=['state'])
+        if payment.live:
+            if not (order.card_live and payable(order) and order.total == payment.amount):
+                logger.warning('Comgate %s for changed order %s requires review', state, order.pk)
+            elif state == ComgatePayment.State.PAID:
+                services.transition_order_status(order, OrderStatus.PAID)
+            else:
+                services.transition_payment_status(order, PaymentStatus.FAILED)
     return payment

@@ -13,6 +13,7 @@ export interface ConfigResponse {
   /** URL schválených obchodních podmínek; prázdná hodnota blokuje checkout ve frontendu. */
   termsUrl: string;
   topbarText: string;
+  cardLive?: boolean;
   cardDemo?: boolean;
   paymentMethods: ChoiceOption[];
   deliveryTypes: ChoiceOption[];

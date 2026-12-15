@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from django.core import signing
 from django.utils.crypto import constant_time_compare
 from django.utils.decorators import method_decorator
@@ -13,12 +15,13 @@ from rest_framework.views import APIView
 from core.tokens import resolve_order_access_token
 
 from . import comgate
-from .comgate_config import DEMO_MERCHANT, configuration
+from .comgate_config import DEMO_MERCHANT, Mode, configuration
 from .models import ComgatePayment, Order, PaymentMethod
 
 
 class CardPaymentResponseSerializer(serializers.Serializer):
     state = serializers.ChoiceField(choices=['NOT_STARTED', *ComgatePayment.State.values])
+    live = serializers.BooleanField(required=False)
     demo = serializers.BooleanField(required=False)
     redirect_url = serializers.URLField(required=False)
 
@@ -32,13 +35,15 @@ def _card_order(token):
     except signing.BadSignature:
         raise NotFound() from None
     order = Order.objects.filter(pk=order_id, payment_method=PaymentMethod.CARD_ONLINE).first()
-    if order is None:
+    if order is None or order.card_live != gateway.live:
         raise NotFound()
     return order, gateway
 
 
 def _result(order, payment, gateway):
     data = {'state': payment.state if payment else 'NOT_STARTED'}
+    if gateway.live:
+        data['live'] = True
     if gateway.demo:
         data['demo'] = True
     elif (payment and comgate.payable(order) and payment.state == ComgatePayment.State.PENDING and payment.amount == order.total
@@ -52,7 +57,7 @@ class CardPaymentView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = 'public-write'
 
-    @extend_schema(tags=['Checkout'], summary='Ověřit stav testovací platby kartou', responses=CardPaymentResponseSerializer)
+    @extend_schema(tags=['Checkout'], summary='Ověřit stav platby kartou', responses=CardPaymentResponseSerializer)
     def get(self, request, access_token):
         order, gateway = _card_order(access_token)
         payment = ComgatePayment.objects.filter(order=order).first()
@@ -60,7 +65,7 @@ class CardPaymentView(APIView):
             payment = comgate.verify(payment, gateway)
         return _result(order, payment, gateway)
 
-    @extend_schema(tags=['Checkout'], summary='Založit testovací platbu kartou', request=None, responses=CardPaymentResponseSerializer)
+    @extend_schema(tags=['Checkout'], summary='Založit platbu kartou', request=None, responses=CardPaymentResponseSerializer)
     def post(self, request, access_token):
         order, gateway = _card_order(access_token)
         payment = comgate.start(order, gateway)
@@ -101,11 +106,11 @@ class ComgatePushView(APIView):
     @extend_schema(exclude=True)
     def post(self, request):
         gateway = configuration()
-        if not gateway.enabled or gateway.demo:
+        if not gateway.secret or not gateway.merchant:
             raise NotFound()
         fields = request.data
         if (not constant_time_compare(fields.get('secret', ''), gateway.secret)
-                or fields.get('merchant') != gateway.merchant or fields.get('test') != 'true'):
+                or fields.get('merchant') != gateway.merchant):
             raise PermissionDenied()
         transaction_id = fields.get('transId')
         if not transaction_id or len(transaction_id) > 128:
@@ -113,6 +118,10 @@ class ComgatePushView(APIView):
         payment = ComgatePayment.objects.filter(transaction_id=transaction_id, merchant=gateway.merchant).first()
         if payment is None:
             raise NotFound()
+        if fields.get('test') != ('false' if payment.live else 'true'):
+            raise PermissionDenied()
+        # Switching off new sales must not lose a pending live settlement.
+        gateway = replace(gateway, mode=Mode.LIVE if payment.live else Mode.TEST)
         if comgate.verify(payment, gateway).state == ComgatePayment.State.PENDING:
             # Status can lag behind the notification; ask Comgate to retry.
             raise comgate.GatewayUnavailable()

@@ -167,6 +167,7 @@ class OrderCreateSerializer(serializers.Serializer):
     # of creating a duplicate. Optional: omitting it just means no
     # double-submit protection for that request.
     order_id = serializers.UUIDField(required=False)
+    card_live = serializers.BooleanField(required=False, default=False)
     expected_total = serializers.IntegerField(required=False, allow_null=True, min_value=0, help_text='Poslední zákazníkem odsouhlasená celková cena v haléřích; nesoulad vrátí PRICE_CHANGED bez vytvoření objednávky.')
     expected_shipping_cost = serializers.IntegerField(required=False, allow_null=True, min_value=0, help_text='Odsouhlasená doprava v haléřích.')
 
@@ -233,8 +234,8 @@ class OrderCreateSerializer(serializers.Serializer):
             from .comgate_config import configuration
 
             gateway = configuration()
-            if is_admin or not gateway.enabled:
-                raise serializers.ValidationError({'payment_method': 'Testovací platba kartou není dostupná.'})
+            if is_admin or not gateway.enabled or gateway.live != validated_data['card_live']:
+                raise serializers.ValidationError({'payment_method': 'Platba kartou není dostupná. Obnovte stránku a zkontrolujte způsob platby.'})
             if not gateway.demo and any(item['is_custom'] for item in validated_data['items']):
                 raise serializers.ValidationError({'payment_method': 'Platbu kartou nelze použít u objednávky s vlastním potiskem.'})
             if not comgate.valid_amount(validated_data.get('expected_total')):
@@ -278,6 +279,7 @@ class OrderCreateSerializer(serializers.Serializer):
                 shipping_data=validated_data['_shipping_resolved'],
                 delivery_data=delivery_data,
                 payment_method=validated_data['payment_method'],
+                card_live=card_online and gateway.live,
                 note=validated_data.get('note', ''),
                 items_data=items_data,
                 order_id=order_id,

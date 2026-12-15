@@ -350,6 +350,12 @@ class AdminShipmentStatusSerializer(serializers.Serializer):
     tracking_number = serializers.CharField(required=False, allow_blank=True)
 
 
+class AdminOrderMessageSerializer(serializers.Serializer):
+    expected_email = serializers.EmailField()
+    subject = serializers.RegexField(r'^[^\r\n]+\Z', max_length=180)
+    message = serializers.CharField(max_length=10000)
+
+
 class AdminResendEmailSerializer(serializers.Serializer):
     type = serializers.ChoiceField(choices=[
         'ORDER_RECEIVED', 'ORDER_CONFIRMED', 'ORDER_SHIPPED', 'ORDER_CANCELLED',

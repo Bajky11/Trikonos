@@ -21,7 +21,7 @@ export function paymentStatusLabels(paymentMethod?: string | null): Record<strin
 }
 export const paymentMethods: Record<string, string> = {
   BANK_TRANSFER: "Převodem",
-  CARD_ONLINE: "Kartou online (test)",
+  CARD_ONLINE: "Kartou online",
   CASH_ON_DELIVERY: "Při převzetí / dobírka",
   INVOICE: "Faktura se splatností",
 };

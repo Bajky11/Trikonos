@@ -5,7 +5,7 @@
 /**
  * * `CASH_ON_DELIVERY` - Cash on delivery
  * * `BANK_TRANSFER` - Bank transfer
- * * `CARD_ONLINE` - Kartou online (test)
+ * * `CARD_ONLINE` - Kartou online
  * * `INVOICE` - Invoice
  */
 export type PaymentMethodEnum = (typeof PaymentMethodEnum)[keyof typeof PaymentMethodEnum];

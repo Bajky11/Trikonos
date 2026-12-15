@@ -54,6 +54,7 @@ class Order(UUIDModel):
     shipment_status = models.CharField(max_length=20, choices=ShipmentStatus.choices, default=ShipmentStatus.CREATED)
 
     # Payment
+    card_live = models.BooleanField(default=False)
     payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices, null=True, blank=True)
     payment_status = models.CharField(max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.PENDING)
 

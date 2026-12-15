@@ -1311,3 +1311,27 @@ def test_admin_can_update_custom_print_price(admin_client):
 def test_custom_print_price_requires_admin_login():
     response = APIClient().get('/api/v1/admin/custom-print-price')
     assert response.status_code in (401, 403)
+
+
+def test_order_message_only_to_customer_without_order_changes(
+    admin_client, motif, product_type, cut, color, packeta_carrier, settings,
+):
+    settings.SHOP_CONFIG = {**settings.SHOP_CONFIG, 'CONTACT_EMAIL': 'shop@example.cz'}
+    order = _order(motif=motif, product_type=product_type, cut=cut, color=color,
+                   packeta_carrier=packeta_carrier, status=OrderStatus.PROCESSING)
+    url = f'/api/v1/admin/orders/{order.pk}/message'
+    data = {'subject': 'Úprava motivu', 'message': 'Dobrý den,\nA & B <test>', 'expectedEmail': order.customer.email}
+    assert APIClient().post(url, data, format='json').status_code in (401, 403)
+    for invalid in ({'expectedEmail': 'other@example.cz'}, {'message': ' '}, {'subject': 'A\nB'}):
+        assert admin_client.post(url, {**data, **invalid}, format='json').status_code == 400
+    assert not mail.outbox
+    assert admin_client.post(url, data, format='json').status_code == 204
+    sent, = mail.outbox
+    assert sent.to == [order.customer.email]
+    assert sent.reply_to == ['shop@example.cz']
+    assert sent.subject == data['subject']
+    assert data['message'] in sent.body and order.order_number in sent.body
+    assert 'A &amp; B &lt;test&gt;' in sent.alternatives[0].content
+    assert Order.objects.get(pk=order.pk).updated_at == order.updated_at
+    with patch('core.emails.EmailMultiAlternatives.send', return_value=0):
+        assert admin_client.post(url, data, format='json').status_code == 503

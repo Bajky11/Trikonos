@@ -5,10 +5,10 @@ class ComgatePayment(models.Model):
     class State(models.TextChoices):
         UNKNOWN = 'UNKNOWN', 'Creation not confirmed'
         PENDING = 'PENDING', 'Pending'
-        PAID = 'PAID', 'Test payment completed'
+        PAID = 'PAID', 'Payment completed'
         CANCELLED = 'CANCELLED', 'Cancelled'
 
-    # The pilot deliberately allows only one gateway transaction per order.
+    live = models.BooleanField(default=False)
     order = models.OneToOneField('Order', on_delete=models.PROTECT, related_name='comgate_payment')
     merchant = models.CharField(max_length=64)
     amount = models.PositiveIntegerField()
@@ -23,6 +23,7 @@ class ComgateConfig(models.Model):
         OFF = 'OFF', 'Vypnuto'
         DEMO = 'DEMO', 'Místní simulace'
         TEST = 'TEST', 'Testovací brána'
+        LIVE = 'LIVE', 'Ostrá brána'
 
     mode = models.CharField(max_length=8, choices=Mode.choices, default=Mode.OFF)
     merchant = models.CharField(max_length=64, blank=True)

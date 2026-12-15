@@ -398,3 +398,58 @@ test("persists an ambiguous carrier creation across refresh and reload without r
   expect(marker).toMatch(/^\d+$/);
   expect(marker).not.toContain("jana");
 });
+
+test("print sheet shows catalog artwork, fallback photos and custom placement images", async ({
+  page,
+}) => {
+  const { order } = await mockAdminOrders(page);
+  const custom = order.items[0]!;
+  const catalog = {
+    ...custom,
+    id: "catalog",
+    isCustom: false,
+    customText: "",
+    motif: { id: "tree", slug: "tree", name: "Strom" },
+    itemLabel: "Strom / L",
+    designImageUrl: "/media/tree.png",
+    placements: [],
+  };
+  order.items = [
+    custom,
+    catalog,
+    {
+      ...catalog,
+      id: "photo",
+      motif: { id: "hill", slug: "hill", name: "Hora" },
+      itemLabel: "Hora / L",
+      designImageUrl: null,
+    },
+  ];
+  await page.route("**/api/v1/admin/motifs/hill", (route) =>
+    route.fulfill({ json: { images: [{ url: "/media/hill.png", altText: "Hora na tričku" }] } }),
+  );
+  await page.route("**/media/**", (route) =>
+    route.fulfill({ path: "public/assets/logo-main.png", contentType: "image/png" }),
+  );
+  await page.goto(`/admin/objednavky/${adminOrderId}/tisk`);
+  for (const media of ["screen", "print"] as const) {
+    await page.emulateMedia({ media });
+    const artwork = page.locator(".print-artwork");
+    await expect(artwork).toHaveCount(3);
+    await expect(artwork.nth(0).locator("svg image").last()).toHaveAttribute("href", /team.png$/);
+    await expect(artwork.nth(1).locator("svg image").last()).toHaveAttribute("href", /tree.png$/);
+    await expect(artwork.nth(2).getByAltText("Hora na tričku")).toBeVisible();
+    await expect(page.locator(".print-artwork img")).toHaveCount(3);
+    await expect
+      .poll(() =>
+        page
+          .locator(".print-artwork img")
+          .evaluateAll((images) =>
+            images.every((img) => (img as HTMLImageElement).naturalWidth > 0),
+          ),
+      )
+      .toBe(true);
+    for (const img of await page.locator(".print-artwork img, .print-artwork svg").all())
+      await expect(img).toBeVisible();
+  }
+});

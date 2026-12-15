@@ -152,6 +152,14 @@ export function OrderReceiptPage() {
                       .join(" · ")
                   : `${detail.data.carrierName ?? "Na adresu"} · ${detail.data.shipping.street}, ${detail.data.shipping.city}`}
             </Typography>
+            {detail.data.paymentMethod === "CARD_ONLINE" &&
+              detail.data.paymentStatus === "FAILED" &&
+              !inactive && (
+                <Alert severity="warning">
+                  Platba kartou nebyla dokončena. Pro další postup nás kontaktujte s číslem
+                  objednávky.
+                </Alert>
+              )}
             {detail.data.paymentStatus === "PAID" && <p>Platba je evidovaná jako uhrazená.</p>}
             {detail.data.paymentStatus === "PENDING" &&
               !["CANCELLED", "REFUNDED"].includes(detail.data.status) && (

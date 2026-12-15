@@ -20,7 +20,7 @@ class DeliveryType(models.TextChoices):
 class PaymentMethod(models.TextChoices):
     CASH_ON_DELIVERY = 'CASH_ON_DELIVERY', 'Cash on delivery'
     BANK_TRANSFER = 'BANK_TRANSFER', 'Bank transfer'
-    CARD_ONLINE = 'CARD_ONLINE', 'Kartou online (test)'
+    CARD_ONLINE = 'CARD_ONLINE', 'Kartou online'
     INVOICE = 'INVOICE', 'Invoice'
 
 

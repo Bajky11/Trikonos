@@ -35,6 +35,7 @@ export * from "./adminOrderDetail.ts";
 export * from "./adminOrderItem.ts";
 export * from "./adminOrderList.ts";
 export * from "./adminOrderListItem.ts";
+export * from "./adminOrderMessage.ts";
 export * from "./adminOrdersExportRetrieveParams.ts";
 export * from "./adminOrdersListParams.ts";
 export * from "./adminOrderStatus.ts";

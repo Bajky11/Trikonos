@@ -40,6 +40,7 @@ import type {
   AdminMotifWrite,
   AdminMotifsListParams,
   AdminOrderDetail,
+  AdminOrderMessage,
   AdminOrderStatus,
   AdminOrdersExportRetrieveParams,
   AdminOrdersListParams,
@@ -4144,7 +4145,7 @@ export const getAdminDashboardRetrieveUrl = () => {
 };
 
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet objednávek čekajících na platbu (bez dobírky, storen a refundací). Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export const adminDashboardRetrieve = async (
@@ -4189,7 +4190,7 @@ export type AdminDashboardRetrieveQueryResult = NonNullable<
 export type AdminDashboardRetrieveQueryError = ErrorType<unknown>;
 
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet objednávek čekajících na platbu (bez dobírky, storen a refundací). Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export function useAdminDashboardRetrieve<
@@ -4213,7 +4214,7 @@ export function useAdminDashboardRetrieve<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet objednávek čekajících na platbu (bez dobírky, storen a refundací). Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export function useAdminDashboardRetrieve<
@@ -4237,7 +4238,7 @@ export function useAdminDashboardRetrieve<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet objednávek čekajících na platbu (bez dobírky, storen a refundací). Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export function useAdminDashboardRetrieve<
@@ -4253,7 +4254,7 @@ export function useAdminDashboardRetrieve<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
+ * Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a včera, noví zákazníci za posledních 7 dní, počet objednávek k vyřízení (`NEW`+`PAID`+`PROCESSING`), počet objednávek čekajících na platbu (bez dobírky, storen a refundací). Plus posledních 10 objednávek (číslo, zákazník, datum, total, status).
  * @summary Dashboard: karty s přehledem a posledních 10 objednávek
  */
 export function useAdminDashboardRetrieve<
@@ -5813,7 +5814,7 @@ export const getAdminOrdersListUrl = (params?: AdminOrdersListParams) => {
 };
 
 /**
- * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus`, `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
+ * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus` (PENDING bez dobírky, storen a refundací), `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
  * @summary Seznam objednávek
  */
 export const adminOrdersList = async (
@@ -5858,7 +5859,7 @@ export type AdminOrdersListQueryResult = NonNullable<Awaited<ReturnType<typeof a
 export type AdminOrdersListQueryError = ErrorType<unknown>;
 
 /**
- * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus`, `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
+ * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus` (PENDING bez dobírky, storen a refundací), `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
  * @summary Seznam objednávek
  */
 export function useAdminOrdersList<
@@ -5881,7 +5882,7 @@ export function useAdminOrdersList<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus`, `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
+ * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus` (PENDING bez dobírky, storen a refundací), `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
  * @summary Seznam objednávek
  */
 export function useAdminOrdersList<
@@ -5904,7 +5905,7 @@ export function useAdminOrdersList<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus`, `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
+ * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus` (PENDING bez dobírky, storen a refundací), `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
  * @summary Seznam objednávek
  */
 export function useAdminOrdersList<
@@ -5919,7 +5920,7 @@ export function useAdminOrdersList<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus`, `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
+ * Filtry: `status` (víc hodnot oddělených čárkou, např. `NEW,PAID,PROCESSING`), `paymentStatus` (PENDING bez dobírky, storen a refundací), `shipmentStatus`, `paymentMethod`, `carrier` (id dopravce), `customer` (id zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), `hasCustom` (true/false - jen objednávky s/bez vlastního potisku), `createdFrom`/`createdTo` (ISO datum), `q` (fulltext: číslo objednávky, e-mail a jméno zákazníka, sledovací číslo). Řazení `ordering`: `-createdAt` (výchozí), `total`, `orderNumber` (a jejich varianty s/bez pomlčky). Řádek obsahuje `itemCount` a `hasCustom` jako anotace z databáze (ne N+1).
  * @summary Seznam objednávek
  */
 export function useAdminOrdersList<
@@ -6472,6 +6473,96 @@ export const useAdminOrdersItemsPartialUpdate = <TError = ErrorType<void>, TCont
   TContext
 > => {
   return useMutation(getAdminOrdersItemsPartialUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminOrdersMessageCreateUrl = (id: string) => {
+  return `/api/v1/admin/orders/${id}/message`;
+};
+
+/**
+ * Objednávky - jádro administrace. Nikdy se nemažou, zrušení = status CANCELLED.
+ * @summary Odeslat vlastní zprávu zákazníkovi bez změny objednávky
+ */
+export const adminOrdersMessageCreate = async (
+  id: string,
+  adminOrderMessage: AdminOrderMessage,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminOrdersMessageCreateUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(adminOrderMessage),
+  });
+};
+
+export const getAdminOrdersMessageCreateMutationKey = () => ["adminOrdersMessageCreate"] as const;
+
+export const getAdminOrdersMessageCreateMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminOrdersMessageCreate>>,
+    TError,
+    AdminOrdersMessageCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminOrdersMessageCreate>>,
+  TError,
+  AdminOrdersMessageCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminOrdersMessageCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminOrdersMessageCreate>>,
+    AdminOrdersMessageCreateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminOrdersMessageCreate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminOrdersMessageCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminOrdersMessageCreate>>
+>;
+export type AdminOrdersMessageCreateMutationBody = AdminOrderMessage;
+export type AdminOrdersMessageCreateMutationError = ErrorType<void>;
+export type AdminOrdersMessageCreateMutationVariables = { id: string; data: AdminOrderMessage };
+
+/**
+ * Objednávky - jádro administrace. Nikdy se nemažou, zrušení = status CANCELLED.
+ * @summary Odeslat vlastní zprávu zákazníkovi bez změny objednávky
+ */
+export const useAdminOrdersMessageCreate = <TError = ErrorType<void>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminOrdersMessageCreate>>,
+      TError,
+      AdminOrdersMessageCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminOrdersMessageCreate>>,
+  TError,
+  AdminOrdersMessageCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminOrdersMessageCreateMutationOptions(options), queryClient);
 };
 
 export const getAdminOrdersPaymentStatusPartialUpdateUrl = (id: string) => {
@@ -13942,7 +14033,7 @@ export const getOrdersAccessCardPaymentRetrieveUrl = (accessToken: string) => {
 };
 
 /**
- * @summary Ověřit stav testovací platby kartou
+ * @summary Ověřit stav platby kartou
  */
 export const ordersAccessCardPaymentRetrieve = async (
   accessToken: string,
@@ -13996,7 +14087,7 @@ export type OrdersAccessCardPaymentRetrieveQueryResult = NonNullable<
 >;
 export type OrdersAccessCardPaymentRetrieveQueryError = ErrorType<unknown>;
 
-/** @summary Ověřit stav testovací platby kartou */
+/** @summary Ověřit stav platby kartou */
 export function useOrdersAccessCardPaymentRetrieve<
   TData = Awaited<ReturnType<typeof ordersAccessCardPaymentRetrieve>>,
   TError = ErrorType<unknown>,
@@ -14018,7 +14109,7 @@ export function useOrdersAccessCardPaymentRetrieve<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Ověřit stav testovací platby kartou */
+/** @summary Ověřit stav platby kartou */
 export function useOrdersAccessCardPaymentRetrieve<
   TData = Awaited<ReturnType<typeof ordersAccessCardPaymentRetrieve>>,
   TError = ErrorType<unknown>,
@@ -14040,7 +14131,7 @@ export function useOrdersAccessCardPaymentRetrieve<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Ověřit stav testovací platby kartou */
+/** @summary Ověřit stav platby kartou */
 export function useOrdersAccessCardPaymentRetrieve<
   TData = Awaited<ReturnType<typeof ordersAccessCardPaymentRetrieve>>,
   TError = ErrorType<unknown>,
@@ -14054,7 +14145,7 @@ export function useOrdersAccessCardPaymentRetrieve<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Ověřit stav testovací platby kartou */
+/** @summary Ověřit stav platby kartou */
 export function useOrdersAccessCardPaymentRetrieve<
   TData = Awaited<ReturnType<typeof ordersAccessCardPaymentRetrieve>>,
   TError = ErrorType<unknown>,
@@ -14082,7 +14173,7 @@ export const getOrdersAccessCardPaymentCreateUrl = (accessToken: string) => {
 };
 
 /**
- * @summary Založit testovací platbu kartou
+ * @summary Založit platbu kartou
  */
 export const ordersAccessCardPaymentCreate = async (
   accessToken: string,
@@ -14140,7 +14231,7 @@ export type OrdersAccessCardPaymentCreateMutationResult = NonNullable<
 export type OrdersAccessCardPaymentCreateMutationError = ErrorType<unknown>;
 export type OrdersAccessCardPaymentCreateMutationVariables = { accessToken: string };
 
-/** @summary Založit testovací platbu kartou */
+/** @summary Založit platbu kartou */
 export const useOrdersAccessCardPaymentCreate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<

@@ -329,7 +329,7 @@ def _apply_automatic_shipping_cost(order, *, total_quantity):
 @transaction.atomic
 def create_order(
     *, customer_data, billing_data, shipping_data, delivery_data, payment_method, note, items_data,
-    order_id=None, is_admin=False,
+    order_id=None, is_admin=False, card_live=False,
 ):
     """`order_id`, if given, becomes the order's primary key instead of a
     random UUID - lets a caller make creation idempotent (see
@@ -351,6 +351,7 @@ def create_order(
         status=OrderStatus.NEW,
         currency='CZK',
         payment_method=payment_method,
+        card_live=card_live,
         note=note or '',
         **order_kwargs,
         **billing_data,

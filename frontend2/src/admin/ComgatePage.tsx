@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Alert, Button, MenuItem, Paper, Stack, TextField } from "@mui/material";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  FormControlLabel,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+} from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   adminComgateConfigUpdate,
@@ -18,6 +27,8 @@ function SettingsForm({ config }: { config: ComgateSettings }) {
   const [merchant, setMerchant] = useState(config.merchant);
   const [status, setStatus] = useState<"saving" | "saved" | "error" | "idle">("idle");
   const savedSecret = config.secretSet && merchant === config.merchant;
+  const live = mode === "LIVE";
+  const needsCredentials = live || mode === "TEST";
   const busy = status === "saving";
   return (
     <Stack
@@ -55,8 +66,21 @@ function SettingsForm({ config }: { config: ComgateSettings }) {
         <MenuItem value="OFF">Vypnuto</MenuItem>
         {config.demoAvailable && <MenuItem value="DEMO">Místní simulace bez přístupů</MenuItem>}
         <MenuItem value="TEST">Testovací brána Comgate</MenuItem>
+        <MenuItem value="LIVE">Ostrá brána Comgate</MenuItem>
       </TextField>
-      {mode !== "OFF" && (
+      {live && (
+        <Alert severity="warning">
+          Zákazníci budou za katalogové zboží platit skutečnými penězi. Ověřte, že Comgate schválila
+          ostrý provoz a předává výsledky na /api/v1/payments/comgate/push.
+          {config.mode !== "LIVE" && (
+            <FormControlLabel
+              control={<Checkbox required disabled={busy} />}
+              label="Chci zapnout skutečné platby kartou"
+            />
+          )}
+        </Alert>
+      )}
+      {!live && mode !== "OFF" && (
         <Alert severity="info">
           {mode === "DEMO"
             ? "Výsledek platby zvolíte po objednání. Simulace nekomunikuje s Comgate. Přístupy můžete nechat prázdné."
@@ -68,7 +92,7 @@ function SettingsForm({ config }: { config: ComgateSettings }) {
         label="ID obchodu (Merchant ID)"
         value={merchant}
         disabled={busy}
-        required={mode === "TEST"}
+        required={needsCredentials}
         onChange={(event) => setMerchant(event.target.value)}
         slotProps={{ htmlInput: { pattern: "[0-9]+", maxLength: 64, inputMode: "numeric" } }}
       />
@@ -78,7 +102,7 @@ function SettingsForm({ config }: { config: ComgateSettings }) {
         type="password"
         autoComplete="new-password"
         disabled={busy}
-        required={mode === "TEST" && !savedSecret}
+        required={needsCredentials && !savedSecret}
         slotProps={{ htmlInput: { maxLength: 512 } }}
         helperText={
           savedSecret

@@ -4,8 +4,9 @@ import { Button } from "@mui/material";
 import { useAdminOrdersPrintSheetRetrieve } from "../../api/generated/api";
 import { CatalogFeedback } from "../../components/Products";
 import { amount } from "./OrderPricing";
-import { orderAssetUrl } from "./files";
-import { dateTime, deliveryTypes, orderStatuses, paymentMethods } from "./labels";
+import { PrintDesignPreviews } from "./DesignPreviews";
+import "./OrderPrintPage.css";
+import { deliveryTypes, orderStatuses, paymentMethods, paymentStatusLabels } from "./labels";
 
 export function OrderPrintPage() {
   const { orderId = "" } = useParams();
@@ -14,13 +15,19 @@ export function OrderPrintPage() {
     query: { retry: false, refetchOnWindowFocus: false, staleTime: 0 },
     request: { cache: "no-store" },
   });
+  const order = query.data;
+  const pieces = order?.items.reduce((sum, item) => sum + (item.quantity ?? 1), 0);
   return (
     <main className="shell page-main order-print-sheet">
       <div className="print-controls">
         <Button component={Link} to={`/admin/objednavky/${orderId}`}>
           Zpět na detail objednávky
         </Button>
-        <Button disabled={!query.isSuccess || query.isFetching} onClick={() => window.print()}>
+        <Button
+          variant="contained"
+          disabled={!query.isSuccess || query.isFetching}
+          onClick={() => window.print()}
+        >
           Vytisknout výrobní list
         </Button>
         <p>
@@ -31,73 +38,105 @@ export function OrderPrintPage() {
       <CatalogFeedback query={query} label="Výrobní list" />
       {imageFailed && (
         <p role="alert" className="print-controls">
-          Některý podklad se nepodařilo zobrazit. Před tiskem jej ověřte přes odkaz na originál.
+          Některý podklad se nepodařilo zobrazit. Před tiskem zkontrolujte podklady v detailu
+          objednávky.
         </p>
       )}
-      {query.isSuccess && (
-        <article>
-          <h1>Výrobní list — {query.data.orderNumber}</h1>
-          <p>
-            Vytvořeno: {dateTime(query.data.createdAt)} · Stav:{" "}
-            {orderStatuses[query.data.status || ""] ?? query.data.status}
-          </p>
-          <p>
-            Zákazník: {query.data.customer.firstName} {query.data.customer.lastName} ·{" "}
-            {query.data.customer.email} · {query.data.customer.phone}
-          </p>
-          <h2>Doručení</h2>
-          <p>
-            {deliveryTypes[query.data.deliveryType || ""] ?? "Neurčeno"} ·{" "}
-            {query.data.carrier?.name} · {query.data.pickupPointName}
-          </p>
-          <p>
-            {query.data.shipping.fullName}
-            <br />
-            {query.data.shipping.companyName}
-            <br />
-            {query.data.shipping.street}
-            <br />
-            {query.data.shipping.zip} {query.data.shipping.city}, {query.data.shipping.country}
-          </p>
-          {query.data.note && <p>Poznámka: {query.data.note}</p>}
-          <p>
-            Platba: {paymentMethods[query.data.paymentMethod || ""] ?? "Neurčena"} · Celkem:{" "}
-            {amount(query.data.total)}
-          </p>
-          <h2>Položky</h2>
-          {query.data.items.map((item) => (
+      {order && (
+        <article className="work-sheet" onErrorCapture={() => setImageFailed(true)}>
+          <header className="sheet-heading">
+            <div>
+              <h1>Výrobní list — {order.orderNumber}</h1>
+              <div>
+                {new Date(order.createdAt).toLocaleString("cs-CZ", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                  timeZone: "Europe/Prague",
+                })}{" "}
+                · {orderStatuses[order.status || ""] ?? order.status}
+              </div>
+            </div>
+            <img src="/assets/logo-main.png" alt="Trikonoš" />
+          </header>
+          <div className="sheet-summary">
+            <section>
+              <h2>Zákazník</h2>
+              <strong>
+                {order.customer.firstName} {order.customer.lastName}
+              </strong>
+              <div>{order.customer.phone}</div>
+              <div>{order.customer.email}</div>
+            </section>
+            <section>
+              <h2>Doručení</h2>
+              <strong>
+                {[deliveryTypes[order.deliveryType || ""] ?? "Neurčeno", order.carrier?.name]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </strong>
+              {order.pickupPointName && <div>{order.pickupPointName}</div>}
+              <div>
+                {[order.shipping.fullName, order.shipping.companyName].filter(Boolean).join(", ")}
+              </div>
+              <div>
+                {[
+                  order.shipping.street,
+                  [order.shipping.zip, order.shipping.city].filter(Boolean).join(" "),
+                  order.shipping.country,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </div>
+            </section>
+            <section>
+              <h2>Platba</h2>
+              <strong>{amount(order.total)}</strong>
+              <div>{paymentMethods[order.paymentMethod || ""] ?? "Neurčena"}</div>
+              {order.paymentStatus && order.paymentMethod !== "CASH_ON_DELIVERY" && (
+                <div>{paymentStatusLabels(order.paymentMethod)[order.paymentStatus]}</div>
+              )}
+            </section>
+          </div>
+          {order.note && (
+            <p className="sheet-note">
+              <b>Poznámka</b> {order.note}
+            </p>
+          )}
+          <div className="sheet-total">
+            <h2>Položky k výrobě</h2>
+            <strong>Celkem {pieces} ks</strong>
+          </div>
+          {order.items.map((item, index) => (
             <section key={item.id} className="print-item">
-              <h3>
-                {item.quantity} ks — {item.itemLabel}
-              </h3>
-              <p>
-                {item.productType?.name} · {item.cut?.name} · {item.color?.name} · {item.size}
-              </p>
-              {item.customText && <p>{item.customText}</p>}
-              {item.placements.map((placement) => (
-                <div key={placement.id}>
-                  <p>
-                    {placement.printArea.name} ({placement.printArea.widthMm} ×{" "}
-                    {placement.printArea.heightMm} mm): {placement.width} × {placement.height} mm;
-                    x={placement.x}, y={placement.y} mm; rotace {placement.rotationDeg}°
-                  </p>
-                  {orderAssetUrl(placement.url) && (
-                    <>
-                      <a href={orderAssetUrl(placement.url)} target="_blank" rel="noreferrer">
-                        Originální podklad
-                      </a>
-                      <img
-                        src={orderAssetUrl(placement.url)}
-                        alt={`Podklad: ${item.itemLabel}, ${placement.printArea.name}`}
-                        className="print-design"
-                        onError={() => setImageFailed(true)}
-                      />
-                    </>
-                  )}
+              <header>
+                <span className="sheet-index">{String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <h3>{item.isCustom ? "Vlastní potisk" : (item.motif?.name ?? item.itemLabel)}</h3>
+                  <div>
+                    {[item.productType?.name, item.cut?.name, item.color?.name]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
                 </div>
-              ))}
+                <small className="sheet-reference">{order.orderNumber}</small>
+                <div className="sheet-value">
+                  <small>Velikost</small>
+                  {item.size}
+                </div>
+                <div className="sheet-value">
+                  <small>Počet</small>
+                  {item.quantity ?? 1} ks
+                </div>
+              </header>
+              {item.customText && (
+                <p className="sheet-instructions">
+                  <b>Pokyny k potisku</b> {item.customText}
+                </p>
+              )}
+              <PrintDesignPreviews item={item} />
             </section>
           ))}
+          <footer>Náhledy znázorňují umístění potisku. Rozměry jsou uvedeny v milimetrech.</footer>
         </article>
       )}
     </main>

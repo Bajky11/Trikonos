@@ -25,6 +25,7 @@ export interface OrderCreate {
   /** @nullable */
   shippingCost?: number | null;
   orderId?: string;
+  cardLive?: boolean;
   /**
    * Poslední zákazníkem odsouhlasená celková cena v haléřích; nesoulad vrátí PRICE_CHANGED bez vytvoření objednávky.
    * @minimum 0

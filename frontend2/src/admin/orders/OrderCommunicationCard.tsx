@@ -9,6 +9,7 @@ import type { AdminOrderDetail, AdminResendEmail } from "../../api/generated/mod
 import { formText } from "../catalog/forms";
 import type { SaveOrder } from "./OrderEditor";
 import { amount } from "./OrderPricing";
+import { OrderMessage } from "./OrderMessage";
 
 const emailTypes: [AdminResendEmail["type"], string][] = [
   ["ORDER_RECEIVED", "Přijetí objednávky"],
@@ -46,33 +47,27 @@ export function OrderCommunicationCard({
       aria-label="Komunikace se zákazníkem"
     >
       <h3>Komunikace se zákazníkem</h3>
-      <form
-        key={`confirm-${order.updatedAt}`}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (disabled || !canConfirm) return;
-          const message = formText(new FormData(event.currentTarget), "message");
-          if (
-            window.confirm(
-              `Potvrdit objednávku ${order.orderNumber} za ${amount(order.total)} a odeslat zákazníkovi e-mail${order.confirmedAt ? " znovu" : ""}?`,
+      <OrderMessage key={order.customer.email} order={order} disabled={disabled} />
+      <div className="checkout-fields">
+        <Button
+          variant="contained"
+          disabled={disabled || !canConfirm}
+          onClick={() => {
+            if (
+              window.confirm(
+                `Potvrdit objednávku ${order.orderNumber} za ${amount(order.total)} a odeslat zákazníkovi e-mail${order.confirmedAt ? " znovu" : ""}?`,
+              )
             )
-          )
-            save(
-              () => adminOrdersConfirmCreate(order.id, { message }),
-              "Objednávka byla potvrzená a byla vyvolána e-mailová notifikace.",
-            );
-        }}
-      >
-        <fieldset disabled={disabled || !canConfirm} className="checkout-fields">
-          <TextField label="Zpráva k potvrzení (nepovinná)" name="message" multiline />
-          <Button type="submit" variant="contained">
-            {order.confirmedAt ? "Znovu potvrdit a odeslat e-mail" : "Potvrdit a odeslat cenu"}
-          </Button>
-          <p className="data-table-secondary">
-            Pošle aktuální cenu a platební instrukce. Nejde o souhlas zákazníka s nabídkou.
-          </p>
-        </fieldset>
-      </form>
+              save(
+                () => adminOrdersConfirmCreate(order.id, {}),
+                "Objednávka byla potvrzená a byla vyvolána e-mailová notifikace.",
+              );
+          }}
+        >
+          {order.confirmedAt ? "Znovu potvrdit a odeslat e-mail" : "Potvrdit a odeslat cenu"}
+        </Button>
+        <p className="data-table-secondary">Pošle aktuální cenu a platební instrukce.</p>
+      </div>
       <form
         onSubmit={(event) => {
           event.preventDefault();

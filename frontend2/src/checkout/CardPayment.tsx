@@ -39,13 +39,16 @@ export function CardPayment({ token }: { token: string }) {
     },
     onError: () => void payment.refetch(),
   });
+  const live = payment.data?.live;
   const demo = payment.data?.demo;
   const state = payment.data?.state;
   const redirect = payment.data?.redirectUrl;
 
   return (
-    <section aria-label="Testovací platba Comgate">
-      <Alert severity="info">Testovací platba. Skutečná částka se nestrhne.</Alert>
+    <section aria-label={live ? "Platba Comgate" : "Testovací platba Comgate"}>
+      {payment.data && !live && (
+        <Alert severity="info">Testovací platba. Skutečná částka se nestrhne.</Alert>
+      )}
       {state === "NOT_STARTED" && !payment.isError && (
         <Button
           variant="contained"
@@ -56,7 +59,9 @@ export function CardPayment({ token }: { token: string }) {
             ? "Spustit simulaci platby"
             : start.isPending
               ? "Připojujeme se k Comgate…"
-              : "Přejít na testovací platbu Comgate"}
+              : live
+                ? "Zaplatit kartou přes Comgate"
+                : "Přejít na testovací platbu Comgate"}
         </Button>
       )}
       {demo && state === "PENDING" && (
@@ -77,7 +82,7 @@ export function CardPayment({ token }: { token: string }) {
           </Button>
         </div>
       )}
-      {!demo && state === "PENDING" && <p>Comgate zatím nepotvrdila výsledek testovací platby.</p>}
+      {!demo && state === "PENDING" && <p>Comgate zatím nepotvrdila výsledek platby.</p>}
       {state === "PENDING" && redirect && !payment.isError && (
         <Button href={redirect} rel="noreferrer">
           Pokračovat na existující platbu
@@ -85,11 +90,17 @@ export function CardPayment({ token }: { token: string }) {
       )}
       {state === "PAID" && (
         <Alert severity="success">
-          Testovací platba se zdařila. Objednávka nebyla skutečně uhrazena.
+          {live
+            ? "Comgate potvrdila úhradu."
+            : "Testovací platba se zdařila. Objednávka nebyla skutečně uhrazena."}
         </Alert>
       )}
       {state === "CANCELLED" && (
-        <Alert severity="warning">Testovací platba nebyla dokončena.</Alert>
+        <Alert severity="warning">
+          {live
+            ? "Platba nebyla dokončena. Kontaktujte nás s číslem objednávky."
+            : "Testovací platba nebyla dokončena."}
+        </Alert>
       )}
       {state === "UNKNOWN" && (
         <Alert severity="warning">
@@ -99,10 +110,10 @@ export function CardPayment({ token }: { token: string }) {
       )}
       {(payment.isError || start.isError || simulate.isError) && (
         <Alert severity="warning">
-          Testovací platbu se nepodařilo ověřit. Objednávka už byla přijata, neposílejte ji znovu.
+          Platbu se nepodařilo ověřit. Objednávka už byla přijata, neposílejte ji znovu.
         </Alert>
       )}
-      {payment.isFetching && <p role="status">Ověřujeme stav testovací platby…</p>}
+      {payment.isFetching && <p role="status">Ověřujeme stav platby…</p>}
       {(payment.isError || (!demo && state === "PENDING") || state === "UNKNOWN") && (
         <Button
           disabled={payment.isFetching || start.isPending}

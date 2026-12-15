@@ -59,6 +59,7 @@ export default defineConfig({
           "adminOrdersShipmentLabelRetrieve",
           "adminOrdersShipmentStatusRetrieve",
           "adminOrdersShipmentStatusPartialUpdate",
+          "adminOrdersMessageCreate",
           "adminOrdersResendEmailCreate",
           "adminProductionSummaryList",
           "adminProductionPlacementsList",

@@ -60,6 +60,8 @@ test("filters and paginates server orders, prices an item missing a price, recon
   await expect(page.getByRole("button", { name: "Znovu potvrdit a odeslat e-mail" })).toBeEnabled();
   expect(state.order.status).toBe("NEW");
   expect(state.confirms).toBe(1);
+  await expect(page.getByLabel(/Zpráva k potvrzení/)).toHaveCount(0);
+  expect(state.writes.find((write) => write.path.endsWith("/confirm"))?.body).toEqual({});
   await page.getByRole("textbox", { name: "Cena dopravy (Kč)", exact: true }).fill("79,50");
   await page.getByRole("button", { name: "Nastavit ručně" }).click();
   await expect(
@@ -522,4 +524,38 @@ test("combines custom sizes only when the artwork and print position match", asy
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test("writes a custom customer email independently of confirmation and retains the draft on failure", async ({
+  page,
+}) => {
+  const state = await mockAdminOrders(page);
+  state.order.isLocked = true;
+  let calls = 0;
+  await page.route(`**/api/v1/admin/orders/${adminOrderId}/message`, (route) => {
+    expect(route.request().headers()["x-csrftoken"]).toBe("bootstrap-token");
+    expect(route.request().postDataJSON()).toEqual({
+      expectedEmail: state.order.customer.email,
+      subject: "Změna potisku",
+      message: "Je možné změnit barvu?",
+    });
+    calls++;
+    return route.fulfill({ status: calls === 1 ? 503 : 204 });
+  });
+  await page.goto(`/admin/objednavky/${adminOrderId}`);
+  await page.getByRole("button", { name: "Napsat zákazníkovi" }).click();
+  const dialog = page.getByRole("dialog", { name: "Napsat zákazníkovi" });
+  await expect(dialog).toContainText(state.order.customer.email);
+  const send = dialog.getByRole("button", { name: "Odeslat zprávu" });
+  await expect(send).toBeDisabled();
+  await dialog.getByLabel("Předmět").fill("Změna potisku");
+  const body = dialog.getByRole("textbox", { name: /Zpráva/ });
+  await body.fill("Je možné změnit barvu?");
+  await send.click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(body).toHaveValue("Je možné změnit barvu?");
+  await send.click();
+  await expect(page.getByText(/byl předán k odeslání/)).toBeVisible();
+  expect(calls).toBe(2);
+  expect(state.writes).toEqual([]);
 });

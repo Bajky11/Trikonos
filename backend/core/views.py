@@ -35,6 +35,7 @@ class ConfigResponseSerializer(serializers.Serializer):
     bank_account = serializers.CharField()
     terms_url = serializers.CharField(allow_blank=True, help_text='URL schválených obchodních podmínek; prázdná hodnota blokuje checkout ve frontendu.')
     topbar_text = serializers.CharField()
+    card_live = serializers.BooleanField(required=False)
     card_demo = serializers.BooleanField(required=False)
     payment_methods = ChoiceOptionSerializer(many=True)
     delivery_types = ChoiceOptionSerializer(many=True)
@@ -78,6 +79,8 @@ class ConfigView(APIView):
                 {'value': value, 'label': label} for value, label in DeliveryType.choices
             ],
         }
+        if gateway.live and gateway.enabled:
+            config['card_live'] = True
         if gateway.demo:
             config['card_demo'] = True
         packeta = PacketaConfig.objects.only('widget_api_key', 'home_delivery_address_id').filter(pk=1).first()

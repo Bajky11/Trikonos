@@ -8,6 +8,7 @@ export function usePaymentOptions(
   delivery: DeliveryTypeEnum | "",
 ) {
   const shop = useShop();
+  const live = config?.cardLive === true;
   const demo = config?.cardDemo;
   const choices = (config?.paymentMethods ?? []).flatMap(({ value }) => {
     if (value === "BANK_TRANSFER") return [{ value, label: "Bankovní převod" }];
@@ -16,12 +17,21 @@ export function usePaymentOptions(
         { value, label: delivery === "PERSONAL_PICKUP" ? "Při převzetí na prodejně" : "Dobírkou" },
       ];
     if (value === "CARD_ONLINE" && (demo || shop.items.every((item) => item.kind === "catalog")))
-      return [{ value, label: demo ? "Kartou online (simulace Comgate)" : "Kartou online (test)" }];
+      return [
+        {
+          value,
+          label: live
+            ? "Kartou online"
+            : demo
+              ? "Kartou online (simulace Comgate)"
+              : "Kartou online (test)",
+        },
+      ];
     return [];
   });
   const selected = choices.find((choice) => choice.value === shop.paymentSelection);
   const payment: PaymentMethodEnum | "" = selected ? shop.paymentSelection : "";
-  return { choices, payment, label: selected?.label, demo, select: shop.selectPayment };
+  return { choices, payment, label: selected?.label, demo, live, select: shop.selectPayment };
 }
 
 export function PaymentChoices({
@@ -51,9 +61,11 @@ export function PaymentChoices({
       />
       {options.payment === "CARD_ONLINE" && (
         <Alert severity="info">
-          {options.demo
-            ? "Po odeslání objednávky si vyberete, jestli platba uspěje, nebo ji zrušíte. Objednávka se uloží a může přijít potvrzovací e-mail. Peníze se nestrhnou."
-            : "Po odeslání objednávky můžete pokračovat na testovací bránu Comgate. Platba je jen na zkoušku. Nezadávejte údaje své karty."}
+          {options.live
+            ? "Po odeslání objednávky zaplatíte kartou na zabezpečené bráně Comgate."
+            : options.demo
+              ? "Po odeslání objednávky si vyberete, jestli platba uspěje, nebo ji zrušíte. Objednávka se uloží a může přijít potvrzovací e-mail. Peníze se nestrhnou."
+              : "Po odeslání objednávky můžete pokračovat na testovací bránu Comgate. Platba je jen na zkoušku. Nezadávejte údaje své karty."}
         </Alert>
       )}
     </>

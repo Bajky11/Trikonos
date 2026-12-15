@@ -11,6 +11,7 @@ from rest_framework.exceptions import MethodNotAllowed, NotFound
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
+from core.exceptions import ContactUnavailableError
 from core.pagination import AdminPagination
 from shipping.models import CourierPickupPacket
 
@@ -24,6 +25,7 @@ from .admin_serializers import (
     AdminOrderDetailSerializer,
     AdminOrderItemPriceSerializer,
     AdminOrderListSerializer,
+    AdminOrderMessageSerializer,
     AdminOrderStatusSerializer,
     AdminOrderUpdateSerializer,
     AdminPaymentStatusSerializer,
@@ -841,6 +843,31 @@ class AdminOrderViewSet(viewsets.ModelViewSet):
         services.transition_shipment_status(order, value)
         order.refresh_from_db()
         return Response(AdminOrderDetailSerializer(order, context=self.get_serializer_context()).data)
+
+    @extend_schema(
+        tags=_TAG,
+        summary='Odeslat vlastní zprávu zákazníkovi bez změny objednávky',
+        request=AdminOrderMessageSerializer,
+        responses={
+            204: OpenApiResponse(description='E-mail přijat k odeslání.'),
+            503: OpenApiResponse(description='Odeslání se nepodařilo potvrdit.'),
+        },
+    )
+    @action(detail=True, methods=['post'], url_path='message')
+    def message(self, request, pk=None):
+        from .emails import send_order_message
+
+        order = self.get_object()
+        serializer = AdminOrderMessageSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        if data['expected_email'] != order.customer.email:
+            raise serializers.ValidationError({'expected_email': 'Adresa zákazníka se změnila. Obnovte objednávku.'})
+        try:
+            send_order_message(order, data['subject'], data['message'])
+        except Exception as exc:
+            raise ContactUnavailableError() from exc
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(
         tags=_TAG,

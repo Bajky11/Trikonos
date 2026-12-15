@@ -17,6 +17,18 @@ def _order_access_url(order):
     return f"{settings.FRONTEND_URL.rstrip('/')}/objednavka#pristup={quote(sign_order_access_token(order.id), safe='')}"
 
 
+def send_order_message(order, subject, message):
+    contact = settings.SHOP_CONFIG['CONTACT_EMAIL']
+    send_templated_email(
+        'order_message',
+        {'order_number': order.order_number, 'message': message},
+        subject=subject,
+        recipient_list=[order.customer.email],
+        reply_to=[contact] if contact else None,
+        raise_on_failure=True,
+    )
+
+
 def send_order_received_email(order):
     send_templated_email(
         'order_received',

@@ -36,8 +36,12 @@ class Gateway:
         return settings.DEBUG and self.mode == Mode.DEMO
 
     @property
+    def live(self):
+        return self.mode == Mode.LIVE
+
+    @property
     def enabled(self):
-        return self.demo or (self.mode == Mode.TEST and bool(self.merchant and self.secret)
+        return self.demo or (self.mode in (Mode.TEST, Mode.LIVE) and bool(self.merchant and self.secret)
                              and self.merchant != DEMO_MERCHANT)
 
     @property

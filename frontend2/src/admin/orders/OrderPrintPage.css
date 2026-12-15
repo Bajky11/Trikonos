@@ -1,0 +1,278 @@
+.order-print-sheet {
+  width: min(210mm, 96%);
+  padding: 24px 0 48px;
+}
+.order-print-sheet > .print-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.order-print-sheet > .print-controls p {
+  margin: 0;
+}
+.work-sheet {
+  --sheet-rule: 1px solid #d5dfda;
+  color: var(--ink);
+  background: white;
+  font:
+    400 10pt/1.38 "DM Sans",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  padding: 12mm;
+  box-shadow: 0 3px 20px #17372b12;
+}
+.work-sheet :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.sheet-heading,
+.sheet-total,
+.print-item header {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  break-after: avoid;
+}
+.sheet-heading,
+.sheet-total {
+  justify-content: space-between;
+}
+.sheet-heading {
+  border-bottom: 2px solid var(--primary);
+  padding-bottom: 4mm;
+  color: var(--ink-secondary);
+}
+.sheet-heading h1 {
+  font:
+    700 19pt/1.25 "DM Sans",
+    sans-serif;
+  letter-spacing: -0.04em;
+  color: var(--primary);
+  margin-bottom: 1mm;
+}
+.sheet-heading img {
+  width: 27mm;
+}
+.sheet-summary {
+  display: grid;
+  grid-template-columns: 1fr 1.24fr 0.76fr;
+  margin: 5mm 0;
+  break-inside: avoid;
+}
+.sheet-summary section {
+  padding-right: 3mm;
+}
+.sheet-summary section + section {
+  border-left: var(--sheet-rule);
+  padding-left: 4mm;
+}
+.sheet-summary section:last-child {
+  padding-right: 0;
+}
+.sheet-summary h2,
+.sheet-value small {
+  font:
+    700 8pt/1.3 "DM Sans",
+    sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  display: block;
+  margin-bottom: 1mm;
+}
+.sheet-summary strong {
+  font-size: 11pt;
+}
+.sheet-note,
+.sheet-instructions {
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+.sheet-note {
+  background: #faf5e8;
+  padding: 2.5mm 3mm;
+  border-radius: 1.5mm;
+}
+.work-sheet p b {
+  margin-right: 2mm;
+}
+.sheet-total {
+  margin: 5mm 0 2.5mm;
+  color: var(--primary);
+}
+.sheet-total h2 {
+  font:
+    700 13pt "DM Sans",
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.print-item {
+  margin-bottom: 4mm;
+  border: var(--sheet-rule);
+  border-radius: 2.5mm;
+  box-decoration-break: clone;
+}
+.print-item header {
+  padding: 2.5mm 4mm;
+  border-bottom: var(--sheet-rule);
+  background: #eff5f2;
+  border-radius: 2.5mm 2.5mm 0 0;
+}
+.sheet-index {
+  color: white;
+  background: var(--primary);
+  border-radius: 1.5mm;
+  padding: 1.7mm;
+  font-weight: 700;
+}
+.print-item h3 {
+  font:
+    700 12pt/1.3 "DM Sans",
+    sans-serif;
+}
+.sheet-value {
+  flex: none;
+  min-width: 19mm;
+  text-align: center;
+  border-left: var(--sheet-rule);
+  padding-left: 3mm;
+  font-size: 14pt;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--primary);
+}
+.sheet-reference {
+  color: var(--ink-secondary);
+  font-size: 8pt;
+}
+.print-item header > div:first-of-type {
+  flex: 1;
+}
+.print-item > p {
+  padding: 2mm 4mm;
+}
+.print-artwork,
+.print-source {
+  display: grid;
+  align-items: center;
+  gap: 4mm;
+  break-inside: avoid;
+}
+.print-artwork {
+  grid-template-columns: 34% 1fr;
+  padding: 3mm 4mm;
+}
+.print-source {
+  grid-template-columns: 46% 1fr;
+}
+.print-artwork figure {
+  margin: 0;
+  text-align: center;
+}
+.print-artwork figure > :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: 42mm;
+  object-fit: contain;
+}
+.print-artwork figcaption,
+.work-sheet footer {
+  font-size: 8.5pt;
+  color: var(--ink-secondary);
+}
+.print-artwork figcaption {
+  margin-top: 1mm;
+}
+.print-source + .print-source,
+.print-artwork + .print-artwork {
+  border-top: var(--sheet-rule);
+  padding-top: 3mm;
+  margin-top: 2mm;
+}
+.print-artwork a {
+  display: block;
+  text-align: center;
+  font-size: 9pt;
+  text-decoration: underline;
+}
+.print-artwork a img {
+  display: block;
+  width: 100%;
+  height: 36mm;
+  object-fit: contain;
+  background: #e9ecea;
+  border: var(--sheet-rule);
+  border-radius: 1.5mm;
+  padding: 2mm;
+}
+.print-source strong {
+  display: block;
+  color: var(--primary);
+  margin-bottom: 1mm;
+}
+.work-sheet footer {
+  break-before: avoid;
+}
+@media screen and (max-width: 680px) {
+  .sheet-reference {
+    display: none;
+  }
+  .work-sheet {
+    padding: 4mm;
+  }
+  .sheet-heading img {
+    width: 20mm;
+  }
+  .sheet-heading h1 {
+    font-size: 15pt;
+  }
+  .sheet-summary,
+  .print-artwork {
+    grid-template-columns: 1fr;
+    gap: 3mm;
+  }
+  .sheet-summary section + section {
+    padding: 0;
+    border: 0;
+  }
+  .print-item header {
+    flex-wrap: wrap;
+  }
+  .print-item header > div:first-of-type {
+    flex-basis: 75%;
+  }
+}
+@page production-sheet {
+  size: A4 portrait;
+  margin: 12mm;
+  @bottom-left {
+    content: "Trikonoš   /   Výrobní list";
+    font:
+      8pt "DM Sans",
+      sans-serif;
+    color: #566860;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font:
+      8pt "DM Sans",
+      sans-serif;
+    color: #566860;
+  }
+}
+@media print {
+  .order-print-sheet {
+    page: production-sheet;
+    min-height: 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .work-sheet {
+    box-shadow: none;
+    padding: 0;
+  }
+}

@@ -126,8 +126,8 @@ backend; při nedostupném odesílání vrací chybu místo falešného úspěch
 
 Pro provoz nastav také `FRONTEND_URL` (veřejný origin frontendu pro e-maily),
 `SHOP_BANK_ACCOUNT`, kontakty, `SHOP_NOTIFY_EMAIL` a skutečné SMTP. Faktura se
-splatností není v pokladně zapojená. [Comgate](docs/comgate.md) je zatím jen pro
-oddělené testovací prostředí; skutečné platby neprovádí.
+splatností není v pokladně zapojená. [Comgate](docs/comgate.md) podporuje testovací i ostrou bránu.
+Ostré platby zapněte v administraci až po ověření propojení a schválení obchodu.
 Před nasazením je nutné maskovat tokeny v access logách a nepoužívat konzolový
 e-mailový backend pro skutečné zákazníky. Podrobnosti jsou v návodu frontendu.
 

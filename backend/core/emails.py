@@ -7,7 +7,7 @@ from django.template.loader import render_to_string
 logger = logging.getLogger(__name__)
 
 
-def send_templated_email(template_name, context, subject, recipient_list, *, raise_on_failure=False, attachments=None):
+def send_templated_email(template_name, context, subject, recipient_list, *, raise_on_failure=False, attachments=None, reply_to=None):
     """Renders templates/emails/{template_name}.html and .txt and sends
     both as a multipart message - every order/account notification goes
     through this one function.
@@ -32,7 +32,7 @@ def send_templated_email(template_name, context, subject, recipient_list, *, rai
     text_body = render_to_string(f'emails/{template_name}.txt', full_context)
     html_body = render_to_string(f'emails/{template_name}.html', full_context)
 
-    message = EmailMultiAlternatives(subject, text_body, settings.DEFAULT_FROM_EMAIL, recipient_list)
+    message = EmailMultiAlternatives(subject, text_body, settings.DEFAULT_FROM_EMAIL, recipient_list, reply_to=reply_to)
     message.attach_alternative(html_body, 'text/html')
     for filename, content, mimetype in (attachments or []):
         message.attach(filename, content, mimetype)

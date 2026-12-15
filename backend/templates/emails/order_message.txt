@@ -1,0 +1,5 @@
+{% autoescape off %}Objednávka {{ order_number }}
+
+{{ message }}
+
+{{ shop_name }}{% if contact_email %} · {{ contact_email }}{% endif %}{% endautoescape %}

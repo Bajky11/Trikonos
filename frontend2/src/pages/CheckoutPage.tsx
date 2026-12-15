@@ -331,6 +331,7 @@ export function CheckoutPage() {
                         : {}),
                     },
                     paymentMethod: payment,
+                    ...(card && payments.live ? { cardLive: true } : {}),
                     note: text(data, "note"),
                     expectedTotal: fresh.total,
                     expectedShippingCost: fresh.shippingCost,
@@ -624,9 +625,7 @@ export function CheckoutPage() {
                 preview.isSuccess &&
                 preview.data.total !== null &&
                 (preview.data.total < 100 || preview.data.total > 100_000_000) && (
-                  <Alert severity="warning">
-                    Kartou lze v testu platit od 1 Kč do 1 000 000 Kč.
-                  </Alert>
+                  <Alert severity="warning">Kartou lze platit od 1 Kč do 1 000 000 Kč.</Alert>
                 )}
               <FormControlLabel
                 className="checkout-terms"

@@ -44,7 +44,7 @@ class AdminComgateView(APIView):
         secret = data.get('secret') or (current.secret if merchant == current.merchant else '')
         if mode == Mode.DEMO and not settings.DEBUG:
             raise serializers.ValidationError('Simulace je dostupná jen při vývoji.')
-        if (mode == Mode.TEST or secret) and not (merchant and secret.strip()):
+        if (mode in (Mode.TEST, Mode.LIVE) or secret) and not (merchant and secret.strip()):
             raise serializers.ValidationError('Vyplňte ID obchodu a heslo.')
         ComgateConfig.objects.update_or_create(pk=1, defaults={
             'mode': mode, 'merchant': merchant,

@@ -136,14 +136,97 @@ export function DesignThumbnail({ item }: { item: AdminOrderItem }) {
     </span>
   );
 }
-export function DesignPreviews({ items }: { items: AdminOrderItem[] }) {
-  const item = items[0]!;
+function useSideName() {
   const options = useCatalogOptionsRetrieve();
-  const sideName = (row: AdminOrderItem) =>
+  return (row: AdminOrderItem) =>
     motifPlacement(
       options.data?.productTypes.find((product) => product.id === row.productType.id),
       row.previewPlacement,
     ).side?.name ?? "Přední strana";
+}
+
+function PrintSource({ url, label }: { url: string; label: string }) {
+  const src = url && assetUrl(url);
+  return src ? (
+    <a href={src} target="_blank" rel="noreferrer">
+      <img src={src} alt={label} />
+      <span className="print-controls">Originální podklad</span>
+    </a>
+  ) : (
+    <strong>Podklad není dostupný.</strong>
+  );
+}
+
+export function PrintDesignPreviews({ item }: { item: AdminOrderItem }) {
+  const sideName = useSideName();
+  return (
+    <>
+      {item.motif && (
+        <div className="print-artwork">
+          <figure>
+            <Preview item={item} />
+            <figcaption>
+              {item.designImageUrl ? sideName(item) : "Katalogová fotografie"}
+            </figcaption>
+          </figure>
+          {item.designImageUrl ? (
+            <div className="print-source">
+              <PrintSource url={item.designImageUrl} label={item.motif.name} />
+              <div>
+                <strong>Katalogový motiv</strong>
+                <div>{item.motif.name}</div>
+                <div>{sideName(item)}</div>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <strong>{item.motif.name}</strong>
+              <div>Samostatný podklad není k dispozici.</div>
+            </div>
+          )}
+        </div>
+      )}
+      {sidesOf(item).map((group) => {
+        const area = group[0]!.printArea;
+        return (
+          <div key={area.id} className="print-artwork">
+            <figure>
+              <Preview item={item} placements={group} />
+              <figcaption>
+                {area.name} ({area.widthMm} × {area.heightMm} mm)
+              </figcaption>
+            </figure>
+            <div>
+              {group.map((placement) => (
+                <div key={placement.id} className="print-source">
+                  <PrintSource
+                    url={placement.url}
+                    label={`Podklad: ${item.itemLabel}, ${area.name}`}
+                  />
+                  <div>
+                    <strong>Motiv {item.placements.indexOf(placement) + 1}</strong>
+                    <div>
+                      {placement.width} × {placement.height} mm
+                    </div>
+                    <div>
+                      x={placement.x ?? 0}, y={placement.y ?? 0} mm
+                    </div>
+                    <div>Rotace {placement.rotationDeg ?? 0}°</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {!item.motif && !item.placements.length && <p>Obrázek motivu není k dispozici.</p>}
+    </>
+  );
+}
+
+export function DesignPreviews({ items }: { items: AdminOrderItem[] }) {
+  const item = items[0]!;
+  const sideName = useSideName();
   const sides = sidesOf(item);
   if (!item.motif && !sides.length) return null;
   return (
