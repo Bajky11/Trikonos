@@ -75,6 +75,7 @@ export function AdminLayout() {
   const section =
     routeSection ?? (orderId || manual ? "objednavky" : customerId ? "klienti" : "prehled");
   const title = sections.find(([id]) => id === section)?.[1] || "Stránka nenalezena";
+  const overview = section === "prehled";
   useTitle(`${title} — admin`);
   return (
     <ThemeProvider theme={adminTheme}>
@@ -83,7 +84,7 @@ export function AdminLayout() {
         adapterLocale="cs"
         localeText={csCZ.components.MuiLocalizationProvider.defaultProps.localeText}
       >
-        <div className="admin-app">
+        <div className={overview ? "admin-app dashboard-page" : "admin-app"}>
           <aside className="admin-sidebar">
             <Link className="admin-brand" to="/admin">
               Trikonoš <span>admin</span>
@@ -187,7 +188,7 @@ export function AdminLayout() {
           <div className="admin-workspace">
             <AdminSectionHeader
               className="admin-header"
-              title={orderId ? undefined : title}
+              title={orderId || overview ? undefined : title}
               level={1}
               titleActions={
                 <>
@@ -201,7 +202,7 @@ export function AdminLayout() {
               }
               actions={
                 <>
-                  <GlobalSearch />
+                  <GlobalSearch expanded={overview} />
                   <div className="admin-account">
                     <Avatar className="admin-avatar" variant="square" aria-hidden="true">
                       {(user.name || user.email).slice(0, 2).toLocaleUpperCase("cs")}
@@ -222,7 +223,7 @@ export function AdminLayout() {
               {logout.isError && (
                 <Alert severity="error">Odhlášení se nezdařilo. Zkuste to znovu.</Alert>
               )}
-              <Outlet context={appBarActions} />
+              <Outlet context={overview ? { name: user.name } : appBarActions} />
             </main>
           </div>
         </div>

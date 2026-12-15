@@ -12,11 +12,22 @@ from .choices import (
 )
 
 
+class OrderQuerySet(models.QuerySet):
+    def awaiting_payment(self):
+        return (
+            self.filter(payment_status=PaymentStatus.PENDING)
+            .exclude(payment_method=PaymentMethod.CASH_ON_DELIVERY)
+            .exclude(status__in=[OrderStatus.CANCELLED, OrderStatus.REFUNDED])
+        )
+
+
 class Order(UUIDModel):
     """Carries identity, pricing, shipping, payment and both addresses in a
     single row - a deliberate tradeoff for simplicity (no joins needed to
     render an order).
     """
+    objects = OrderQuerySet.as_manager()
+
     order_number = models.CharField(max_length=50, unique=True, help_text='Generated from order_number_seq')
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name='orders')
     status = models.CharField(max_length=20, choices=OrderStatus.choices, default=OrderStatus.NEW, db_index=True)

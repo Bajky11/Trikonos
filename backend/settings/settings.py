@@ -309,6 +309,9 @@ POHODA_VAT_RATE_CODE = os.environ.get('POHODA_VAT_RATE_CODE', 'high').strip()
 POHODA_PRINT_REPORT_ID = os.environ.get('POHODA_PRINT_REPORT_ID', '').strip()
 POHODA_CONNECT_TIMEOUT = int(os.environ.get('POHODA_CONNECT_TIMEOUT', '5'))
 POHODA_READ_TIMEOUT = int(os.environ.get('POHODA_READ_TIMEOUT', '30'))
+INSTAGRAM_ACCESS_TOKEN = os.environ.get('INSTAGRAM_ACCESS_TOKEN', '').strip()
+GOOGLE_PLACES_API_KEY = os.environ.get('GOOGLE_PLACES_API_KEY', '').strip()
+GOOGLE_PLACE_ID = os.environ.get('GOOGLE_PLACE_ID', '').strip()
 SHOP_CONFIG = {
     'NAME': os.environ.get('SHOP_NAME', 'Trikonoš.cz'),
     'CONTACT_EMAIL': os.environ.get('SHOP_CONTACT_EMAIL', ''),

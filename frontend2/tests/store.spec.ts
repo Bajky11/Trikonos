@@ -110,7 +110,7 @@ test("home, default artwork, gallery, seasonal banner and FAQ", async ({ page })
   await expect(page.locator(".catalog-grid .product-card")).toHaveCount(3);
   await page.goBack();
   await page.getByRole("button", { name: "Odkud jsou motivy?" }).click();
-  await expect(page.getByText("Vznikají s inspirací v horách")).toBeVisible();
+  await expect(page.getByText("Motivy navrhujeme v Krkonoších")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -227,4 +227,50 @@ test("login sends credentials only to the auth endpoint and does not persist the
   }
   expect(apiCalls.some((request) => request.url().endsWith("/admin/auth/login"))).toBe(true);
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("not-stored");
+});
+
+test("Instagram gallery links each preview to its post", async ({ page }) => {
+  const posts = Array.from({ length: 10 }, (_, index) => ({
+    image: `/assets/nase-prace/sportovni-potisk.webp?post=${index}`,
+    permalink: `https://www.instagram.com/p/${index}/`,
+  }));
+  await page.route("**/api/v1/instagram", (route) => route.fulfill({ json: posts }));
+  await page.goto("/");
+  await expect(page.locator(".work-group").first().locator("button")).toHaveCount(10);
+  await page.getByRole("button", { name: "Prohlédnout vše" }).click();
+  await page.getByRole("button", { name: "Předchozí fotografie" }).click();
+  await expect(page.locator(".gallery-caption")).toContainText("10 / 10");
+  await expect(page.locator(".gallery-caption a")).toHaveAttribute("href", posts[9]!.permalink);
+});
+
+test("Google reviews load on scroll and link to the author and review form", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/v1/google-reviews", (route) => {
+    calls++;
+    return route.fulfill({
+      json: {
+        reviews: [
+          { author: "Eva", rating: 4, text: "Potisk drží.", profile: "https://google.com/author" },
+        ],
+        read: "https://google.com/read",
+        write: "https://google.com/write",
+        providers: [],
+      },
+    });
+  });
+  await page.goto("/");
+  const section = page.locator(".reviews-grid");
+  await expect(section).toBeAttached();
+  expect(calls).toBe(0);
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByLabel("Hodnocení: 4 z 5")).toBeVisible();
+  await expect(section.getByRole("link", { name: "Eva" })).toHaveAttribute(
+    "href",
+    "https://google.com/author",
+  );
+  await expect(section.getByText(/Napsat recenzi/)).toHaveAttribute(
+    "href",
+    "https://google.com/write",
+  );
+  expect(calls).toBe(1);
 });

@@ -61,7 +61,7 @@ _PLACEMENT_ID_PARAM = OpenApiParameter('placement_id', str, OpenApiParameter.PAT
         )],
         description=(
             'Filtry: `status` (víc hodnot oddělených čárkou, např. '
-            '`NEW,PAID,PROCESSING`), `paymentStatus`, `shipmentStatus`, '
+            '`NEW,PAID,PROCESSING`), `paymentStatus` (PENDING bez dobírky, storen a refundací), `shipmentStatus`, '
             '`paymentMethod`, `carrier` (id dopravce), `customer` (id '
             'zákazníka - pro zobrazení "všechny objednávky tohoto zákazníka"), '
             '`hasCustom` (true/false - jen objednávky s/bez vlastního potisku), '
@@ -126,8 +126,13 @@ class AdminOrderViewSet(viewsets.ModelViewSet):
         if status_param:
             queryset = queryset.filter(status__in=[v.strip() for v in status_param.split(',') if v.strip()])
 
+        payment_status = params.get('paymentStatus')
+        if payment_status == PaymentStatus.PENDING:
+            queryset = queryset.awaiting_payment()
+        elif payment_status:
+            queryset = queryset.filter(payment_status=payment_status)
+
         for model_field, query_param in (
-            ('payment_status', 'paymentStatus'),
             ('shipment_status', 'shipmentStatus'),
             ('payment_method', 'paymentMethod'),
             ('carrier_id', 'carrier'),

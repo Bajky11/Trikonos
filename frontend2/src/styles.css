@@ -458,12 +458,6 @@
   inset: 0;
   background: url("/assets/bg.jpg") center bottom / cover no-repeat;
 }
-.hero-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to right, var(--paper) 0%, var(--paper) 42%, transparent 66%);
-}
 .hero-inner {
   height: 100%;
   display: flex;
@@ -472,8 +466,22 @@
   padding-bottom: 110px;
 }
 .hero-copy {
+  position: relative;
+  isolation: isolate;
   width: 54%;
   transform: translateY(-24px);
+}
+.hero-copy::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  --fade: clamp(100px, 14vw, 220px);
+  inset: -160px auto -160px -50vw;
+  width: calc(50vw + clamp(410px, 32vw, 490px) + var(--fade));
+  background: linear-gradient(to right, var(--paper) calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 132px, black calc(100% - 132px), transparent);
+  opacity: 0.94;
 }
 .hero-eyebrow {
   margin: 0 0 24px;
@@ -627,6 +635,11 @@
   font-size: 13px;
   font-weight: 600;
 }
+.review-source {
+  grid-column: 1 / -1;
+  font: 500 14px/1.5 Roboto, sans-serif;
+  color: #5e5e5e;
+}
 .review-card {
   display: flex;
   flex-direction: column;
@@ -646,6 +659,7 @@
   color: var(--border);
 }
 .review-card p {
+  overflow-wrap: anywhere;
   margin: 0;
   color: var(--muted);
   font-size: 13px;
@@ -2133,23 +2147,80 @@
   object-fit: contain;
 }
 .faq-section {
-  padding: 100px 0;
+  padding: clamp(52px, 7vw, 100px) 0;
+  background: var(--paper);
 }
 .faq-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 70px;
+  grid-template-columns: 2fr 3fr;
+  grid-template-rows: auto 1fr;
+  gap: 24px 6%;
 }
 .faq-grid h2 {
-  font:
-    700 clamp(32px, 4vw, 52px) Manrope,
-    sans-serif;
+  font: 800 clamp(36px, 4vw, 60px)/1.08 Manrope, sans-serif;
   letter-spacing: -0.055em;
-  margin: 20px 0 0;
+  margin: 16px 0 0;
 }
-.faq-section .MuiAccordionSummary-root {
-  font-size: 17px;
-  font-weight: 500;
+.faq-grid h2 em {
+  display: block;
+  font: italic 1.1em/1.05 Georgia, serif;
+  color: var(--fir);
+}
+.faq-list {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.faq-grid a {
+  color: var(--fir);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+.faq-grid a:hover {
+  text-decoration: underline;
+}
+.faq-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: start;
+  font-size: 15px;
+}
+.faq-list .MuiAccordionSummary-root {
+  gap: 16px;
+  font-size: clamp(16px, 1.4vw, 19px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.faq-list .MuiAccordionSummary-expandIconWrapper,
+.faq-list .MuiAccordionSummary-root:is(:hover, .Mui-expanded) {
+  color: var(--fir);
+}
+.faq-list .MuiAccordionSummary-expandIconWrapper.Mui-expanded {
+  transform: rotate(45deg);
+}
+.faq-list .MuiAccordionDetails-root {
+  max-width: 62ch;
+  font-size: 15px;
+  color: var(--muted);
+}
+.faq-list p {
+  margin: 0;
+}
+.faq-list a {
+  display: inline-block;
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .faq-grid.shell {
+    width: calc(100% - 40px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .faq-list {
+    grid-area: auto;
+  }
+  .faq-grid h2 em {
+    display: inline;
+  }
 }
 
 /* Administration: Trikonoš admin design systém v1 (8. 12. 2026). Separate shell + palette. */

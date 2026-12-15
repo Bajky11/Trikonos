@@ -133,15 +133,23 @@ def test_dashboard_orders_to_process(admin_client):
     assert response.data['orders_to_process'] == 3
 
 
-def test_dashboard_unpaid_invoices_excludes_cash_on_delivery_and_paid(admin_client):
+def test_dashboard_pending_count_matches_order_filter(admin_client):
     _order(email='unpaid-transfer@example.cz', payment_method=PaymentMethod.BANK_TRANSFER, payment_status=PaymentStatus.PENDING)
     _order(email='unpaid-invoice@example.cz', payment_method=PaymentMethod.INVOICE, payment_status=PaymentStatus.PENDING)
     _order(email='paid-transfer@example.cz', payment_method=PaymentMethod.BANK_TRANSFER, payment_status=PaymentStatus.PAID)
     _order(email='unpaid-cod@example.cz', payment_method=PaymentMethod.CASH_ON_DELIVERY, payment_status=PaymentStatus.PENDING)
 
-    response = admin_client.get('/api/v1/admin/dashboard')
+    _order(email='card@example.cz', payment_method=PaymentMethod.CARD_ONLINE)
+    _order(email='cancelled@example.cz', payment_method=PaymentMethod.BANK_TRANSFER, status=OrderStatus.CANCELLED)
+    _order(email='refunded@example.cz', payment_method=PaymentMethod.INVOICE, status=OrderStatus.REFUNDED)
 
-    assert response.data['unpaid_invoices'] == 2
+    response = admin_client.get('/api/v1/admin/dashboard')
+    pending = admin_client.get('/api/v1/admin/orders', {'paymentStatus': 'PENDING'})
+
+    assert response.data['unpaid_invoices'] == pending.data['count'] == 3
+    assert {row['payment_method'] for row in pending.data['results']} == {
+        PaymentMethod.BANK_TRANSFER, PaymentMethod.INVOICE, PaymentMethod.CARD_ONLINE,
+    }
 
 
 def test_dashboard_new_customers_last_7_days(admin_client):

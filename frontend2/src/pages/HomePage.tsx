@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Accordion, AccordionDetails, AccordionSummary, Button, Typography } from "@mui/material";
-import ExpandMore from "@mui/icons-material/ExpandMore";
-import { faqs, reviews } from "../data/content";
+import { Accordion, AccordionDetails, AccordionSummary, Button } from "@mui/material";
+import Add from "@mui/icons-material/Add";
+import { GoogleReviews } from "../components/GoogleReviews";
+import { faqs } from "../data/content";
 import { HomeCatalog } from "../components/HomeCatalog";
 import { PhotoGallery } from "../components/PhotoGallery";
 import { Seasonal } from "../components/Seasonal";
@@ -67,51 +68,43 @@ export function HomePage() {
       <section id="nase-prace" className="work-section">
         <div className="shell">
           <PhotoGallery />
-          <div className="reviews-grid">
-            <div className="reviews-heading">
-              <Typography variant="h4" component="h3">
-                Co o nás říkají zákazníci
-              </Typography>
-              <div className="reviews-heading-links">
-                <a href="https://share.google/dLdJat161BuZ7u5VZ" target="_blank" rel="noreferrer">
-                  Všechny recenze na Google ↗︎
-                </a>
-                <a href="https://share.google/dLdJat161BuZ7u5VZ" target="_blank" rel="noreferrer">
-                  Napsat recenzi ↗︎
-                </a>
-              </div>
-            </div>
-            {reviews.map((text, index) => (
-              <article className="review-card" key={text}>
-                <div className="review-stars" aria-label={`Hodnocení: ${index === 1 ? 4 : 5} z 5`}>
-                  {index === 1 ? (
-                    <>
-                      ★★★★<span>★</span>
-                    </>
-                  ) : (
-                    "★★★★★"
-                  )}
-                </div>
-                <p>„{text}“</p>
-                <h4>Jméno zákazníka</h4>
-              </article>
-            ))}
-          </div>
+          <GoogleReviews />
         </div>
       </section>
-      <section className="faq-section" id="faq">
+      <section className="faq-section" id="faq" aria-labelledby="faq-title">
         <div className="shell faq-grid">
-          <div>
+          <div className="faq-heading">
             <span className="section-label">03 / FAQ</span>
-            <h2>Často se ptáte</h2>
+            <h2 id="faq-title">
+              Často kladené <em>dotazy</em>
+            </h2>
           </div>
-          <div>
-            {faqs.map(([question, answer]) => (
+          <div className="faq-list">
+            {faqs.map(([question, answer, href, label], index) => (
               <Accordion key={question}>
-                <AccordionSummary expandIcon={<ExpandMore />}>{question}</AccordionSummary>
-                <AccordionDetails>{answer}</AccordionDetails>
+                <AccordionSummary
+                  id={`faq-q-${index}`}
+                  aria-controls={`faq-a-${index}`}
+                  expandIcon={<Add />}
+                >
+                  {question}
+                </AccordionSummary>
+                <AccordionDetails>
+                  <p>{answer}</p>
+                  {href && (
+                    <Link to={href}>
+                      {label} <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
+                </AccordionDetails>
               </Accordion>
             ))}
+          </div>
+          <div className="faq-contact">
+            Máte jinou otázku?{" "}
+            <Link to="/kontakt">
+              Napište nám <span aria-hidden="true">→</span>
+            </Link>
           </div>
         </div>
       </section>

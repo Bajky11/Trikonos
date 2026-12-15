@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsAdmin
 from customers.models import Customer
-from orders.models import Order, OrderItem, OrderStatus, PaymentMethod, PaymentStatus
+from orders.models import Order, OrderItem, OrderStatus
 
 from .admin_serializers import (
     AdminDashboardResponseSerializer,
@@ -92,7 +92,6 @@ class AdminSearchView(APIView):
 
 
 _ORDERS_TO_PROCESS_STATUSES = [OrderStatus.NEW, OrderStatus.PAID, OrderStatus.PROCESSING]
-_UNPAID_PAYMENT_METHODS = [PaymentMethod.BANK_TRANSFER, PaymentMethod.INVOICE]
 _REPORTING_TZ = ZoneInfo('Europe/Prague')
 
 
@@ -107,8 +106,8 @@ class AdminDashboardView(APIView):
         description=(
             'Objednávky a tržby (součet `total`, mimo CANCELLED/REFUNDED) dnes a '
             'včera, noví zákazníci za posledních 7 dní, počet objednávek k '
-            'vyřízení (`NEW`+`PAID`+`PROCESSING`), počet nezaplacených '
-            'převodů/faktur. Plus posledních 10 objednávek (číslo, zákazník, '
+            'vyřízení (`NEW`+`PAID`+`PROCESSING`), počet objednávek čekajících '
+            'na platbu (bez dobírky, storen a refundací). Plus posledních 10 objednávek (číslo, zákazník, '
             'datum, total, status).'
         ),
         responses={200: AdminDashboardResponseSerializer},
@@ -143,10 +142,7 @@ class AdminDashboardView(APIView):
             'revenue_yesterday': revenue_yesterday,
             'new_customers_7d': Customer.objects.filter(created_at__gte=week_ago).count(),
             'orders_to_process': Order.objects.filter(status__in=_ORDERS_TO_PROCESS_STATUSES).count(),
-            'unpaid_invoices': Order.objects.filter(
-                payment_method__in=_UNPAID_PAYMENT_METHODS,
-                payment_status=PaymentStatus.PENDING,
-            ).exclude(status__in=[OrderStatus.CANCELLED, OrderStatus.REFUNDED]).count(),
+            'unpaid_invoices': Order.objects.awaiting_payment().count(),
             'recent_orders': [
                 {
                     'id': order.id,

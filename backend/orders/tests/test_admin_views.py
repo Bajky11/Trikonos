@@ -789,6 +789,20 @@ def test_list_filters_by_status(admin_client, motif, product_type, cut, color, p
     assert ids == [str(new_order.id)]
 
 
+def test_pending_payment_filter_excludes_cash_on_delivery(admin_client, motif, product_type, cut, color, packeta_carrier):
+    common = dict(motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier)
+    transfer = _order(**common, payment_status=PaymentStatus.PENDING)
+    cod = _order(**common, email='cod@example.cz', order_number='TRK-2026-0002',
+                 payment_method=PaymentMethod.CASH_ON_DELIVERY, payment_status=PaymentStatus.PENDING)
+
+    pending = admin_client.get('/api/v1/admin/orders', {'paymentStatus': 'PENDING'})
+    assert pending.data['count'] == 1
+    assert pending.data['results'][0]['id'] == str(transfer.id)
+
+    by_method = admin_client.get('/api/v1/admin/orders', {'paymentMethod': 'CASH_ON_DELIVERY'})
+    assert [row['id'] for row in by_method.data['results']] == [str(cod.id)]
+
+
 def test_list_filters_by_payment_status_shipment_status_payment_method(admin_client, motif, product_type, cut, color, packeta_carrier):
     match = _order(
         motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier,

@@ -1,3 +1,4 @@
+import SearchIcon from "@mui/icons-material/Search";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -11,7 +12,7 @@ import {
 import { useAdminSearchRetrieve } from "../api/generated/api";
 import { CatalogFeedback } from "../components/Products";
 
-export function GlobalSearch() {
+export function GlobalSearch({ expanded = false }: { expanded?: boolean }) {
   const [open, setOpen] = useState(false),
     [input, setInput] = useState(""),
     [q, setQ] = useState("");
@@ -39,7 +40,13 @@ export function GlobalSearch() {
   };
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Globální hledání</Button>
+      <Button
+        aria-label="Globální hledání"
+        startIcon={expanded ? <SearchIcon /> : undefined}
+        onClick={() => setOpen(true)}
+      >
+        {expanded ? "Hledat objednávku, zákazníka, motiv…" : "Globální hledání"}
+      </Button>
       <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
         <DialogTitle>Globální hledání</DialogTitle>
         <DialogContent>
