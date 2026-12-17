@@ -21,6 +21,21 @@ from shipping.models import Carrier, PacketaConfig, ShippingPrice
 pytestmark = pytest.mark.django_db
 
 
+@pytest.mark.parametrize(('debug', 'sequence', 'expected'), [
+    (True, 13, 'TEST20260013'),
+    (False, 13, 'TRK20260013'),
+    (False, 10000, 'TRK202610000'),
+])
+def test_compact_order_number(settings, debug, sequence, expected):
+    from orders.services import generate_order_number
+
+    settings.DEBUG = debug
+    with patch('orders.services.connection.cursor') as cursor, patch('orders.services.timezone.now') as now:
+        cursor.return_value.__enter__.return_value.fetchone.return_value = (sequence,)
+        now.return_value.year = 2026
+        assert generate_order_number() == expected
+
+
 def _order_body(motif, product_type, cut, color, *, delivery, unit_price=None, shipping_cost=None, email='jana@example.cz'):
     item = {
         'isCustom': False, 'motifId': str(motif.id), 'productTypeId': str(product_type.id),

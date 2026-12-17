@@ -707,7 +707,8 @@ nacenění/výrobu po odeslání; zakázané akce odmítá i backend.
 - Při nasazení aplikujte migrace `shipping` 0004–0006. Neplatný PDF štítek
   od Packety je `502 CARRIER_API_ERROR` bez přechodu na „štítek vytištěn“.
   SVG upload se čistí podle seznamu povolených prvků a neplatné SVG vrací
-  `422`. Vývojové objednávky mají `TEST_TRK-`, produkční nadále `TRK-`.
+  `422`. Nové objednávky mají kompaktní číslo pro štítky Packety, např.
+  `TEST20260013` ve vývoji a `TRK20260013` v produkci. Starší čísla zůstávají platná.
   Nové e-mailové šablony nemění cesty integračních odkazů.
 
 ## 6. Nasazení, testy a úplnost

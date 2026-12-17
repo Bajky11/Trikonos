@@ -47,9 +47,8 @@ EDITABLE_STATUSES = {OrderStatus.NEW}
 
 
 # ---------------------------------------------------------------------------
-# Order number - TRK-<year>-<nextval>. Backed by a plain Postgres SEQUENCE,
-# not a Django model (there's no ORM concept for a bare sequence), so it's
-# provisioned lazily here rather than through a migration.
+# Keep the reference short for Packeta labels. The digits also form the
+# payment reference, so retain the full year and the entire sequence value.
 # ---------------------------------------------------------------------------
 
 def generate_order_number():
@@ -63,8 +62,8 @@ def generate_order_number():
     # production - see docker-compose.yaml vs docker-compose.dev.yaml), so
     # prefixing here keeps test orders visibly distinct everywhere the
     # number is used, including the Packeta "number" sent in build_packet_attributes.
-    prefix = 'TEST_TRK' if settings.DEBUG else 'TRK'
-    return f'{prefix}-{timezone.now().year}-{value:04d}'
+    prefix = 'TEST' if settings.DEBUG else 'TRK'
+    return f'{prefix}{timezone.now().year}{value:04d}'
 
 
 # ---------------------------------------------------------------------------

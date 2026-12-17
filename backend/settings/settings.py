@@ -104,7 +104,7 @@ REST_FRAMEWORK = {
         'public-write': '10/min',
         'public-read': '30/min',
         'login': '5/min',
-        # order_number is a plain sequence (TRK-2026-00001) - a tighter rate
+        # order_number is a plain sequence (TRK20260001) - a tighter rate
         # than the general public-write scope makes guessing a valid
         # number+e-mail pair slower, same budget as login attempts.
         'order-lookup': '5/min',

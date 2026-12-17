@@ -301,7 +301,7 @@ class OrderLookupView(APIView):
         description=(
             'Pro stránku "Stav objednávky", kam se zákazník dostane bez odkazu '
             'z e-mailu - zadá číslo objednávky (`orderNumber`, např. '
-            '`TRK-2026-0042`) a e-mail, který uvedl při objednání. Shoda obojího '
+            '`TRK20260042`) a e-mail, který uvedl při objednání. Shoda obojího '
             '→ vrátí detail objednávky + čerstvý `accessToken` (stejný tvar jako '
             '`GET /orders/access/{accessToken}`). Neshoda v čísle NEBO v '
             'e-mailu → **vždy stejná 404** - odpověď nikdy neprozradí, jestli '
