@@ -1,17 +1,12 @@
 import { Link } from "react-router-dom";
 import { Button } from "@mui/material";
-import { useCatalogSeasonRetrieve } from "../api/generated/api";
+import { useActiveSeason } from "../api/useActiveSeason";
 import { ProductStrip } from "./Products";
 
 export function Seasonal() {
-  const season = useCatalogSeasonRetrieve({
-    query: { retry: false, refetchOnWindowFocus: false },
-  });
-  // No active season (admin hasn't set one, or the request failed) - this is
-  // a promotional homepage extra, not core content, so just render nothing
-  // rather than showing an error or a stale hardcoded banner.
-  if (!season.isSuccess || !season.data) return null;
-  const { id, name, tagline, ctaLabel, backgroundColor, motifs } = season.data;
+  const season = useActiveSeason();
+  if (!season) return null;
+  const { id, name, tagline, ctaLabel, backgroundColor, motifs } = season;
   // Only the motifs the admin picked for this season, not the whole catalog -
   // linked by the season's own id, not a long list of motif UUIDs in the URL.
   const catalogLink = motifs.length

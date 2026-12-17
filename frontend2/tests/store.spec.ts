@@ -89,6 +89,28 @@ test("opens on the default color and keeps the dynamic preview before the photos
   await expect(page.getByRole("img", { name: "Hotové černé tričko" })).toHaveCount(0);
 });
 
+test("FAQ stays highlighted when the page ends before FAQ reaches the header", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1500 });
+  await page.goto("/");
+  const active = page.locator(".nav-links a.active");
+  await page.locator(".nav-links").getByRole("link", { name: "FAQ" }).click();
+  await expect(active).toHaveText("FAQ");
+  await page.locator(".nav-links").getByRole("link", { name: "Naše práce" }).click();
+  await expect(active).toHaveText("Naše práce");
+});
+
+test("hides the season link in both menus without an active season", async ({ page }) => {
+  await page.route("**/api/v1/catalog/season", (route) => route.fulfill({ status: 404 }));
+  const response = page.waitForResponse("**/api/v1/catalog/season");
+  await page.goto("/");
+  await response;
+  await expect(page.locator(".nav-links a[href='/#sezona']")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Otevřít navigaci" }).click();
+  await expect(page.getByRole("navigation", { name: "Mobilní navigace" })).toBeVisible();
+  await expect(page.locator("a[href='/#sezona']")).toHaveCount(0);
+});
+
 test("home, default artwork, gallery, seasonal banner and FAQ", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -101,6 +123,7 @@ test("home, default artwork, gallery, seasonal banner and FAQ", async ({ page })
   await expect(page.locator(".gallery-caption")).toContainText("2 / 9");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Vánoce" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sezóna", exact: true })).toBeVisible();
   await expect(page.locator("#sezona .product-strip .product-card")).toHaveCount(3);
   // The CTA links to the season's own id (short URL), not a long list of
   // motif UUIDs, and the catalog then shows only that season's motifs.

@@ -9,6 +9,7 @@ import VerifiedUserOutlined from "@mui/icons-material/VerifiedUserOutlined";
 import Checkroom from "@mui/icons-material/Checkroom";
 import { useShop } from "./ShopContext";
 import { useCategoriesList, useConfigRetrieve } from "../api/generated/api";
+import { useActiveSeason } from "../api/useActiveSeason";
 import { useStoreData } from "../api/useStoreData";
 import { LoginForm } from "../auth/LoginForm";
 
@@ -43,6 +44,8 @@ function Header() {
   const { data: config } = useConfigRetrieve();
   const shopName = config?.shopName || "Trikonoš";
   const categories = useCategoriesList();
+  const season = useActiveSeason();
+  const visibleNavigation = season ? navigation : navigation.filter(([id]) => id !== "sezona");
   const location = useLocation();
   const home = location.pathname === "/";
   const [position, setPosition] = useState({ solid: !home, ribbon: !home, active: "" });
@@ -58,11 +61,25 @@ function Header() {
         return bounds && bounds.top <= 145 && bounds.bottom > 145;
       });
       let active = home ? "" : routeActive(location.pathname);
-      if (home)
+      if (home) {
+        const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+        // The menu order differs from the order of sections on the homepage.
+        let closestTop = -Infinity;
         for (const [id] of navigation) {
-          if ((document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 192)
-            active = id!;
+          const section = document.getElementById(id);
+          if (!section) continue;
+          const top = section.getBoundingClientRect().top;
+          // On tall screens the last section cannot scroll up to the header.
+          if (id === "faq" && atBottom) {
+            active = id;
+            break;
+          }
+          if (top <= 192 && top > closestTop) {
+            closestTop = top;
+            active = id;
+          }
         }
+      }
       setPosition({
         solid: !home || window.scrollY > 64,
         ribbon: !home || (!inQuietSection && !!hero && hero.getBoundingClientRect().bottom <= 145),
@@ -97,7 +114,7 @@ function Header() {
           <img src="/assets/logo-main.png" alt={shopName} />
         </Link>
         <div className="nav-links">
-          {navigation.map(([id, label]) =>
+          {visibleNavigation.map(([id, label]) =>
             id === "potisky" ? (
               <div className="nav-dropdown" key={id}>
                 <Link className={position.active === id ? "active" : ""} to={navHref(id)}>
@@ -172,7 +189,7 @@ function Header() {
           </IconButton>
         </div>
         <nav className="mobile-nav-links" aria-label="Mobilní navigace">
-          {navigation.map(([id, label]) => (
+          {visibleNavigation.map(([id, label]) => (
             <Link
               key={id}
               className={`mobile-nav-link ${id === "obchodni-podminky" ? "secondary" : ""} ${position.active === id ? "active" : ""}`}
