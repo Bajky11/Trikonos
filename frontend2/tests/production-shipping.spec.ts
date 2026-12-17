@@ -382,8 +382,9 @@ test("creates a packet once, downloads a real PDF blob, syncs shipment independe
   expect(state.order.shipmentStatus).toBe("IN_TRANSIT");
   expect(state.order.status).toBe("PROCESSING");
   expect(state.order.paymentStatus).toBe("PENDING");
-  await expect(page.getByRole("button", { name: "Odeslat", exact: true })).toBeEnabled();
-  await page.getByRole("button", { name: "Odeslat", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Potvrdit a odeslat cenu" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Znovu odeslat e-mail" }).click();
+  await page.getByRole("menuitem", { name: /Přijetí objednávky/ }).click();
   await expect.poll(() => shipment.emails).toBe(1);
   expect(shipment.posts).toHaveLength(1);
 });

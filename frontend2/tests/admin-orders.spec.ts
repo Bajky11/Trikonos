@@ -83,7 +83,11 @@ test("filters and paginates server orders, prices an item missing a price, recon
     quantity: 2,
   });
   await page.getByRole("button", { name: "Potvrdit a odeslat cenu", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Znovu potvrdit a odeslat e-mail" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Potvrdit a odeslat cenu" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Znovu odeslat e-mail" })).toBeEnabled();
+  await page.getByRole("button", { name: "Znovu odeslat e-mail" }).click();
+  await expect(page.getByRole("menuitem", { name: /Potvrzení ceny/ })).toBeVisible();
+  await page.keyboard.press("Escape");
   expect(state.order.status).toBe("NEW");
   expect(state.confirms).toBe(1);
   await expect(page.getByLabel(/Zpráva k potvrzení/)).toHaveCount(0);
@@ -97,7 +101,8 @@ test("filters and paginates server orders, prices an item missing a price, recon
   await page.getByRole("button", { name: "Vrátit automatickou" }).click();
   await expect.poll(() => state.order.shippingCostManual).toBe(false);
   await page.getByRole("button", { name: "Potvrdit a odeslat cenu", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Znovu potvrdit a odeslat e-mail" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Potvrdit a odeslat cenu" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Znovu odeslat e-mail" })).toBeEnabled();
   await page
     .getByRole("region", { name: "Platba" })
     .getByRole("button", { name: "Uhrazeno", exact: true })
@@ -338,7 +343,8 @@ test("a lost confirmation response requires a refresh, not an automatic duplicat
   ).toBeDisabled();
   expect(state.confirms).toBe(1);
   await page.getByRole("button", { name: "Načíst aktuální stav", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Znovu potvrdit a odeslat e-mail" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Potvrdit a odeslat cenu" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Znovu odeslat e-mail" })).toBeEnabled();
   expect(state.confirms).toBe(1);
   expect(state.writes).toHaveLength(1);
 });
