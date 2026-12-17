@@ -1,3 +1,4 @@
+import { phoneHref, pickup } from "../data/storeInfo";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Button, Dialog, DialogContent, DialogTitle, IconButton } from "@mui/material";
@@ -205,8 +206,8 @@ function Header() {
             </svg>
             Košík
           </Button>
-          <Button component="a" href="tel:+420777563613" variant="outlined">
-            Zavolat +420 777 563 613
+          <Button component="a" href={phoneHref} variant="outlined">
+            Zavolat {pickup.phone}
           </Button>
           <p className="mobile-nav-hours">Voláme Po–Ne, 6:00–21:00</p>
         </div>

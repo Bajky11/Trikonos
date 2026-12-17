@@ -8,9 +8,11 @@ import { apiBaseUrl } from "../api/http";
 
 export function ProductArt({
   src,
+  priority = false,
   name = "",
   className = "",
 }: {
+  priority?: boolean;
   src?: string | null;
   name?: string;
   className?: string;
@@ -19,7 +21,13 @@ export function ProductArt({
   const url = src ? new URL(src, `${apiBaseUrl}/`).href : undefined;
   return url && failed !== url ? (
     <div className={`product-art product-art-photo ${className}`}>
-      <img src={url} alt={name} loading="lazy" onError={() => setFailed(url)} />
+      <img
+        src={url}
+        alt={name}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        onError={() => setFailed(url)}
+      />
     </div>
   ) : (
     <div
@@ -35,7 +43,7 @@ export function ProductCard({ product }: { product: MotifList }) {
   return (
     <article className="product-card">
       <Link to={`/produkt/${encodeURIComponent(product.slug)}`} className="product-card-link">
-        <ProductArt src={product.mainImage} />
+        <ProductArt src={product.mainImage} name={product.name} />
         <div className="product-card-details">
           <Typography component="h3" variant="h4">
             {product.name}
@@ -68,7 +76,9 @@ export function ProductStrip({
 export function ProductFilters({
   value,
   onChange,
+  href,
 }: {
+  href?: (value: string) => string;
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -81,16 +91,28 @@ export function ProductFilters({
     <>
       <CatalogFeedback query={categories} label="Kategorie" />
       <div className="product-filters" role="group" aria-label="Filtrovat produkty">
-        {filters.map(([id, label]) => (
-          <Button
-            className={`filter-button ${value === id ? "active" : ""}`}
-            key={id}
-            aria-pressed={value === id}
-            onClick={() => onChange(id)}
-          >
-            {label}
-          </Button>
-        ))}
+        {filters.map(([id, label]) =>
+          href ? (
+            <Button
+              component={Link}
+              to={href(id)}
+              key={id}
+              className={`filter-button ${value === id ? "active" : ""}`}
+              aria-current={value === id ? "page" : undefined}
+            >
+              {label}
+            </Button>
+          ) : (
+            <Button
+              className={`filter-button ${value === id ? "active" : ""}`}
+              key={id}
+              aria-pressed={value === id}
+              onClick={() => onChange(id)}
+            >
+              {label}
+            </Button>
+          ),
+        )}
       </div>
     </>
   );

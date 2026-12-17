@@ -1,6 +1,7 @@
+import { categoryHeading } from "../seo";
 import { useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Button, MenuItem, Pagination, TextField } from "@mui/material";
+import { Button, MenuItem, Pagination, PaginationItem, TextField } from "@mui/material";
 import FilterListRounded from "@mui/icons-material/FilterListRounded";
 import { ProductCard, ProductFilters, CatalogFeedback } from "../components/Products";
 import { useCategoriesList, useMotifsList } from "../api/generated/api";
@@ -9,7 +10,6 @@ import { ApiError } from "../api/http";
 import { useTitle } from "../useTitle";
 
 export function CatalogPage() {
-  useTitle("Všechna trička");
   const [params, setParams] = useSearchParams();
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const filter = params.get("kategorie") || "";
@@ -40,14 +40,19 @@ export function CatalogPage() {
     ordering,
   });
   const count = products.data?.count ?? 0;
+  const category = categories.data?.find((item) => item.slug === filter)?.name;
+  useTitle("Všechna trička", { category, count });
   const pages = Math.max(1, Math.ceil(count / 12));
   const start = (page - 1) * 12;
-  const update = (key: string, value: string) => {
+  const nextParams = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
     if (key !== "strana") next.delete("strana");
-    setParams(next);
+    return next;
+  };
+  const update = (key: string, value: string) => {
+    setParams(nextParams(key, value));
   };
   return (
     <main className="page-main catalog-main">
@@ -59,7 +64,9 @@ export function CatalogPage() {
         </nav>
         <div className="catalog-heading">
           <span className="section-label">Naše potisky</span>
-          <h1 id="catalog-title">Všechna trička</h1>
+          <h1 id="catalog-title">
+            {category ? categoryHeading(filter, category) : "Všechna trička"}
+          </h1>
         </div>
         <div className={`catalog-layout ${categoriesOpen ? "categories-open" : ""}`}>
           <aside>
@@ -71,7 +78,14 @@ export function CatalogPage() {
             >
               Kategorie
             </Button>
-            <ProductFilters value={filter} onChange={(value) => update("kategorie", value)} />
+            <ProductFilters
+              href={(value) =>
+                "/tricka" +
+                (nextParams("kategorie", value).size ? "?" + nextParams("kategorie", value) : "")
+              }
+              value={filter}
+              onChange={(value) => update("kategorie", value)}
+            />
           </aside>
           <div>
             <form
@@ -133,10 +147,24 @@ export function CatalogPage() {
                     page={page}
                     shape="rounded"
                     variant="outlined"
-                    onChange={(_, value) => {
-                      update("strana", value === 1 ? "" : String(value));
-                      window.scrollTo({ top: 0, behavior: "instant" });
-                    }}
+                    renderItem={(item) =>
+                      item.page && !item.disabled && !item.type.includes("ellipsis") ? (
+                        <PaginationItem
+                          {...item}
+                          component={Link}
+                          to={{
+                            pathname: "/tricka",
+                            search: nextParams(
+                              "strana",
+                              item.page === 1 ? "" : String(item.page),
+                            ).toString(),
+                          }}
+                          onClick={() => window.scrollTo({ top: 0, behavior: "instant" })}
+                        />
+                      ) : (
+                        <PaginationItem {...item} />
+                      )
+                    }
                     getItemAriaLabel={(type, value) =>
                       type === "page"
                         ? `Stránka ${value}`

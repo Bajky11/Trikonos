@@ -1,3 +1,4 @@
+import { productSelection } from "../productSelection";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Accordion, AccordionDetails, AccordionSummary, Button } from "@mui/material";
@@ -36,21 +37,11 @@ function ProductDetail({
   const [colorChoice, setColor] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [image, setImage] = useState(0);
-  const variants = product.variants.filter(
-    (variant) =>
-      options.productTypes.some((item) => item.id === variant.productTypeId) &&
-      options.cuts.some((item) => item.id === variant.cutId) &&
-      options.colors.some((item) => item.id === variant.colorId) &&
-      options.sizes.some((item) => item.value === variant.size),
+  const { variants, types, defaultVariants, productType } = productSelection(
+    product,
+    options,
+    type,
   );
-  const types = options.productTypes.filter((item) =>
-    variants.some((variant) => variant.productTypeId === item.id),
-  );
-  const defaultVariants = variants.filter((variant) => variant.colorId === product.defaultColorId);
-  const productType =
-    types.find((item) => item.id === type) ??
-    types.find((item) => defaultVariants.some((variant) => variant.productTypeId === item.id)) ??
-    types[0];
   const cuts = options.cuts.filter((item) =>
     variants.some(
       (variant) => variant.productTypeId === productType?.id && variant.cutId === item.id,
@@ -117,7 +108,7 @@ function ProductDetail({
               aria-hidden={index !== activeImage}
             >
               {photo ? (
-                <ProductArt src={photo.url} name={photo.altText || product.name} />
+                <ProductArt priority src={photo.url} name={photo.altText || product.name} />
               ) : (
                 <GarmentPreview
                   box={box}
@@ -297,7 +288,7 @@ export function ProductPage() {
   const notFound =
     detail.isError && detail.error instanceof ApiError && detail.error.status === 404;
   const title = product?.name ?? (notFound ? "Produkt nenalezen" : "Detail motivu");
-  useTitle(title);
+  useTitle(title, { product, options: options.data });
   return (
     <main className="page-main">
       <div className="shell">

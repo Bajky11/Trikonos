@@ -51,12 +51,29 @@ docker compose -f docker-compose.dev.yaml down
 
 ## Produkční Docker Compose
 
-Frontend se sestaví pomocí Bun/Vite+ a výsledné statické soubory servíruje
-Nginx s podporou React rout. Produkční image neobsahuje Node.js ani vývojové
-závislosti. Backend používá Gunicorn (ne Django `runserver`), PostgreSQL
-a samostatný Nginx pro `/static/`, `/media/` a předávání požadavků do Gunicornu.
-Frontend nemá žádný proxy endpoint do backendu a má oddělenou Docker síť.
-V produkci nejsou připojené zdrojové soubory ani zapnutý hot reload.
+Frontend se sestaví pomocí Bun/Vite+. Nginx obsluhuje statické soubory a pro HTML,
+`/robots.txt` a `/sitemap.xml` používá interní službu `renderer` (Node 24).
+Ta čte veřejný katalog přímo přes interní síť backendu. Do prohlížeče předá
+základní HTML a načtená data, ze kterých React sestaví interaktivní stránku.
+Backend používá Gunicorn, PostgreSQL a vlastní Nginx pro API, statické soubory
+a média. Prohlížeč dál volá API přímo. Nasazuj frontend a renderer společně
+ze stejného buildu se stejnou hodnotou `VITE_API_BASE_URL`.
+
+### SEO a kontrola před přepnutím domény
+
+- `FRONTEND_URL` nastav na veřejný origin bez cesty. Na ostrém obchodě použij
+  `https://www.trikonos.cz` a na vnější proxy přesměruj ostatní varianty
+  na tento origin. Zachovej hlavičku Host. Renderer posílá `X-Robots-Tag: noindex`
+  mimo domény trikonos.cz a www.trikonos.cz i při neshodě hostitele s konfigurací.
+  Toto opatření nenahrazuje ochranu testovacího prostředí přihlášením.
+- Sitemapu sestavuje renderer při požadavku s pětiminutovou mezipamětí.
+  Prázdný katalog a prázdné kategorie vynechá. Po importu ověř slugy, výchozí
+  ceny a fotografie. Původní produktové adresy vyžadují samostatné párování.
+  Soubor `docs/seo-migrace.csv` je pracovní návrh, není zdrojem pravidel.
+- Lokální Vite obsluhuje klientskou aplikaci. Serverové odpovědi otestuješ
+  ve `frontend2` pomocí `bun run build && node --test tests/renderer.mjs`
+  s Node 24 a testovacím API. Po nasazení zkontroluj HTTP stav, HTML a robots
+  přes veřejnou doménu před odesláním sitemapy do Search Console.
 
 ### První spuštění
 

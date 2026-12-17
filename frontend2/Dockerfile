@@ -20,6 +20,18 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 COPY . .
 RUN bun run build
 
+# Render public HTML from the same bundle and catalog as the browser.
+FROM node:24-alpine AS renderer
+WORKDIR /app
+COPY --from=build /app/dist/index.html ./dist/index.html
+COPY server.ts ./
+COPY src/data/storeInfo.ts src/data/customPrintExamples.ts ./src/data/
+COPY src/seo.ts src/productSelection.ts ./src/
+USER node
+CMD ["node", "server.ts"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1:3000/healthz || exit 1
+
 # No Node.js, Bun, source files or node_modules in the production image.
 FROM nginx:stable-alpine AS production
 COPY nginx.conf /etc/nginx/conf.d/default.conf

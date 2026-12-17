@@ -118,13 +118,20 @@ test("catalog filters, pagination, product options and persistent cart", async (
   await page.goto("/tricka");
   await expect(page.locator(".catalog-grid .product-card")).toHaveCount(12);
   await expect(page.locator(".pagination-bar")).toContainText("z 14 motivů");
-  await page.getByRole("button", { name: "Bitcoin", exact: true }).click();
+  await page.getByRole("link", { name: "Bitcoin", exact: true }).click();
   await expect(page).toHaveURL(/kategorie=bitcoin/);
   await expect(page.locator(".pagination-bar")).toContainText("z 13 motivů");
-  await page.getByRole("button", { name: "Stránka 2", exact: true }).click();
+  await page.getByRole("link", { name: "Stránka 2", exact: true }).click();
   await expect(page.locator(".catalog-grid .product-card")).toHaveCount(1);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /tricka\?kategorie=bitcoin&strana=2$/,
+  );
+  await expect(page).toHaveTitle(/Bitcoin.*strana 2/);
   await page.locator(".product-card-link").first().click();
   await expect(page).toHaveURL(/\/produkt\/motiv-13$/);
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "product");
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
   await page.getByRole("radio", { name: "Bílá", exact: true }).click();
   await expect(page.getByRole("radio", { name: "M", exact: true })).toHaveCount(0);
   await page.getByRole("radio", { name: "L", exact: true }).check();

@@ -3,7 +3,7 @@ name: trikonos-production
 x-backend-env: &backend-env
   DJANGO_DEBUG: "False"
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env.production}
-  DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,${DJANGO_ALLOWED_HOSTS:?Set DJANGO_ALLOWED_HOSTS in .env.production}
+  DJANGO_ALLOWED_HOSTS: backend,localhost,127.0.0.1,${DJANGO_ALLOWED_HOSTS:?Set DJANGO_ALLOWED_HOSTS in .env.production}
   DB_NAME: ${POSTGRES_DB:-trikonos}
   DB_USER: ${POSTGRES_USER:-trikonos}
   DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
@@ -44,7 +44,23 @@ x-backend-env: &backend-env
   DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@example.com}
 
 services:
+  renderer:
+    build:
+      context: ./frontend2
+      target: renderer
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:?Set VITE_API_BASE_URL in .env.production}
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in .env.production}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:?Set VITE_API_BASE_URL in .env.production}
+      INTERNAL_API_URL: http://backend:8000
+    restart: unless-stopped
+    networks: [frontend, backend]
+
   frontend:
+    depends_on:
+      renderer:
+        condition: service_healthy
     build:
       context: ./frontend2
       target: production

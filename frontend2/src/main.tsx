@@ -24,7 +24,34 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "./api/queryClient";
 import "./styles.css";
 
+import {
+  getMotifsRetrieveQueryKey,
+  getCatalogOptionsRetrieveQueryKey,
+  getMotifsListQueryKey,
+  getCategoriesListQueryKey,
+} from "./api/generated/api";
+
 const queryClient = createQueryClient();
+// Reuse public data from the first HTML response during the initial React render.
+const seed = document.getElementById("catalog-data");
+if (seed?.textContent) {
+  const data = JSON.parse(seed.textContent);
+  if (data.product)
+    queryClient.setQueryData(getMotifsRetrieveQueryKey(data.product.slug), data.product);
+  if (data.options) queryClient.setQueryData(getCatalogOptionsRetrieveQueryKey(), data.options);
+  if (data.categories) queryClient.setQueryData(getCategoriesListQueryKey(), data.categories);
+  if (data.products)
+    queryClient.setQueryData(
+      getMotifsListQueryKey({
+        category: data.category || undefined,
+        page: data.page,
+        pageSize: 12,
+        ordering: "position",
+      }),
+      data.products,
+    );
+  seed.remove();
+}
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

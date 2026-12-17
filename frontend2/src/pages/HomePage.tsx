@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Accordion, AccordionDetails, AccordionSummary, Button } from "@mui/material";
 import Add from "@mui/icons-material/Add";
 import { GoogleReviews } from "../components/GoogleReviews";
-import { faqs } from "../data/content";
+import { faqs } from "../data/storeInfo";
 import { HomeCatalog } from "../components/HomeCatalog";
 import { PhotoGallery } from "../components/PhotoGallery";
 import { Seasonal } from "../components/Seasonal";

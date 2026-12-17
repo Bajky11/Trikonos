@@ -1,3 +1,4 @@
+import { pickup, phoneHref, mapHref } from "../data/storeInfo";
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -25,9 +26,6 @@ const topics: [TopicEnum, string, string][] = [
   [TopicEnum.TEAM_REQUEST, "Poptávka pro tým", "Pro tým"],
   [TopicEnum.COMPLAINT, "Reklamace", "Reklamace"],
 ];
-const address = "Královédvorská 249, 541 01 Trutnov";
-const mapHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
-
 export function ContactPage() {
   useTitle("Kontakt a poptávka — Trikonoš");
   const active = useRef(false);
@@ -174,8 +172,8 @@ export function ContactPage() {
               <strong>BcA. Jan Fišera</strong>
             </div>
           </div>
-          <a className="contact-quick-link" href="tel:+420777563613">
-            <PhoneOutlined fontSize="small" aria-hidden="true" /> +420 777 563 613
+          <a className="contact-quick-link" href={phoneHref}>
+            <PhoneOutlined fontSize="small" aria-hidden="true" /> {pickup.phone}
           </a>
           {config.data?.contactEmail && (
             <a
@@ -197,9 +195,9 @@ export function ContactPage() {
           <p>
             TRIKONOŠ
             <br />
-            Královédvorská 249
+            {pickup.street}
             <br />
-            541 01 Trutnov
+            {pickup.postalCode} {pickup.city}
           </p>
           <a className="contact-map-link" href={mapHref} target="_blank" rel="noreferrer">
             <PlaceOutlined fontSize="small" aria-hidden="true" /> Otevřít v mapě
