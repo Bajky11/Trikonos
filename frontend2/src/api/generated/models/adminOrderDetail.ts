@@ -61,6 +61,9 @@ export interface AdminOrderDetail {
    */
   carrierShipmentId?: string;
   shipmentStatus?: ShipmentStatusEnum;
+  carrierStatusText?: string;
+  /** @nullable */
+  carrierCheckedAt?: string | null;
   paymentMethod?: PaymentMethodEnum | BlankEnum | NullEnum | null;
   paymentStatus?: PaymentStatusEnum;
   readonly billing: AdminOrderAddress;

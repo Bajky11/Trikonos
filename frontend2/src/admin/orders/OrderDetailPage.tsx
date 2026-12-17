@@ -24,7 +24,7 @@ import { OrderPaymentCard } from "./OrderPaymentCard";
 import { OrderPricing } from "./OrderPricing";
 import { OrderShipping } from "./OrderShipping";
 import { OrderStatusTimeline } from "./OrderStatusTimeline";
-import { StatusBadge } from "./OrderStatusBadge";
+import { ShipmentBadge, StatusBadge } from "./OrderStatusBadge";
 import {
   dateTime,
   deliveryTypes,
@@ -160,6 +160,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
               >
                 {deliveryTypes[order.deliveryType ?? ""] ?? "Doručení neurčeno"}
               </span>
+              <ShipmentBadge order={order} showLabel />
             </div>
             {order.isLocked && (
               <p role="status">

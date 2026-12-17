@@ -9,6 +9,7 @@
  * * `IN_TRANSIT` - In transit
  * * `DELIVERED` - Delivered
  * * `RETURNED` - Returned
+ * * `CANCELLED` - Cancelled
  */
 export type ShipmentStatusEnum = (typeof ShipmentStatusEnum)[keyof typeof ShipmentStatusEnum];
 
@@ -19,4 +20,5 @@ export const ShipmentStatusEnum = {
   IN_TRANSIT: "IN_TRANSIT",
   DELIVERED: "DELIVERED",
   RETURNED: "RETURNED",
+  CANCELLED: "CANCELLED",
 } as const;

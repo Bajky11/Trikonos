@@ -370,6 +370,23 @@ def test_shipment_tracking_advances_shipment_status(admin_client, motif, product
     assert order.shipment_status == ShipmentStatus.IN_TRANSIT
 
 
+def test_shipment_tracking_carrier_cancellation_overrides_delivery(admin_client, motif, product_type, cut, color, packeta_carrier):
+    order = _order(
+        motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier,
+        carrier_shipment_id='111', tracking_number='Z 111', shipment_status=ShipmentStatus.DELIVERED,
+    )
+    original_status = order.status
+    cancelled = PacketStatus(status_code=11, code_text='cancelled', status_text='Zásilka byla stornována.')
+    with patch('shipping.packeta_client.get_packet_status', return_value=cancelled):
+        response = admin_client.get(f'/api/v1/admin/orders/{order.id}/shipment/status')
+    assert response.status_code == 200
+    assert response.data['shipment_status'] == ShipmentStatus.CANCELLED
+    order.refresh_from_db()
+    assert order.status == original_status
+    assert order.carrier_status_text == cancelled.status_text
+    assert order.carrier_checked_at is not None
+
+
 def test_shipment_tracking_never_regresses_shipment_status(admin_client, motif, product_type, cut, color, packeta_carrier):
     order = _order(
         motif=motif, product_type=product_type, cut=cut, color=color, packeta_carrier=packeta_carrier,
@@ -384,6 +401,7 @@ def test_shipment_tracking_never_regresses_shipment_status(admin_client, motif, 
 
     assert response.status_code == 200
     assert response.data['shipment_status'] == ShipmentStatus.DELIVERED
+    assert response.data['carrier_status_text'] == packeta_status.status_text
     order.refresh_from_db()
     assert order.shipment_status == ShipmentStatus.DELIVERED
 

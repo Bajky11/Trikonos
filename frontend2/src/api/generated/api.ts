@@ -7619,7 +7619,7 @@ export const getAdminOrdersShipmentStatusRetrieveUrl = (id: string) => {
 };
 
 /**
- * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
+ * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED/CANCELLED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
  * @summary Zjistit aktuální stav zásilky u Packety
  */
 export const adminOrdersShipmentStatusRetrieve = async (
@@ -7674,7 +7674,7 @@ export type AdminOrdersShipmentStatusRetrieveQueryResult = NonNullable<
 export type AdminOrdersShipmentStatusRetrieveQueryError = ErrorType<void>;
 
 /**
- * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
+ * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED/CANCELLED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
  * @summary Zjistit aktuální stav zásilky u Packety
  */
 export function useAdminOrdersShipmentStatusRetrieve<
@@ -7699,7 +7699,7 @@ export function useAdminOrdersShipmentStatusRetrieve<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
+ * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED/CANCELLED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
  * @summary Zjistit aktuální stav zásilky u Packety
  */
 export function useAdminOrdersShipmentStatusRetrieve<
@@ -7724,7 +7724,7 @@ export function useAdminOrdersShipmentStatusRetrieve<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
+ * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED/CANCELLED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
  * @summary Zjistit aktuální stav zásilky u Packety
  */
 export function useAdminOrdersShipmentStatusRetrieve<
@@ -7741,7 +7741,7 @@ export function useAdminOrdersShipmentStatusRetrieve<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
+ * Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav zásilky v jejich síti. Pokud se mapuje na náš `shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED/CANCELLED) a je to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).
  * @summary Zjistit aktuální stav zásilky u Packety
  */
 export function useAdminOrdersShipmentStatusRetrieve<
@@ -14346,7 +14346,7 @@ export const getOrdersLookupCreateUrl = () => {
 };
 
 /**
- * Pro stránku "Stav objednávky", kam se zákazník dostane bez odkazu z e-mailu - zadá číslo objednávky (`orderNumber`, např. `TRK-2026-0042`) a e-mail, který uvedl při objednání. Shoda obojího → vrátí detail objednávky + čerstvý `accessToken` (stejný tvar jako `GET /orders/access/{accessToken}`). Neshoda v čísle NEBO v e-mailu → **vždy stejná 404** - odpověď nikdy neprozradí, jestli bylo špatně číslo, e-mail, nebo objednávka neexistuje. E-mail se posílá v těle požadavku, nikdy v URL (aby nezůstal v historii prohlížeče ani v logu serveru). Číslo objednávky je sekvenční, takže limit je přísnější než u ostatních veřejných zápisů - 5 požadavků/min na IP.
+ * Pro stránku "Stav objednávky", kam se zákazník dostane bez odkazu z e-mailu - zadá číslo objednávky (`orderNumber`, např. `TRK20260042`) a e-mail, který uvedl při objednání. Shoda obojího → vrátí detail objednávky + čerstvý `accessToken` (stejný tvar jako `GET /orders/access/{accessToken}`). Neshoda v čísle NEBO v e-mailu → **vždy stejná 404** - odpověď nikdy neprozradí, jestli bylo špatně číslo, e-mail, nebo objednávka neexistuje. E-mail se posílá v těle požadavku, nikdy v URL (aby nezůstal v historii prohlížeče ani v logu serveru). Číslo objednávky je sekvenční, takže limit je přísnější než u ostatních veřejných zápisů - 5 požadavků/min na IP.
  * @summary Dohledat objednávku (číslo + e-mail)
  */
 export const ordersLookupCreate = async (
@@ -14407,7 +14407,7 @@ export type OrdersLookupCreateMutationError = ErrorType<void>;
 export type OrdersLookupCreateMutationVariables = { data: OrderLookupRequest };
 
 /**
- * Pro stránku "Stav objednávky", kam se zákazník dostane bez odkazu z e-mailu - zadá číslo objednávky (`orderNumber`, např. `TRK-2026-0042`) a e-mail, který uvedl při objednání. Shoda obojího → vrátí detail objednávky + čerstvý `accessToken` (stejný tvar jako `GET /orders/access/{accessToken}`). Neshoda v čísle NEBO v e-mailu → **vždy stejná 404** - odpověď nikdy neprozradí, jestli bylo špatně číslo, e-mail, nebo objednávka neexistuje. E-mail se posílá v těle požadavku, nikdy v URL (aby nezůstal v historii prohlížeče ani v logu serveru). Číslo objednávky je sekvenční, takže limit je přísnější než u ostatních veřejných zápisů - 5 požadavků/min na IP.
+ * Pro stránku "Stav objednávky", kam se zákazník dostane bez odkazu z e-mailu - zadá číslo objednávky (`orderNumber`, např. `TRK20260042`) a e-mail, který uvedl při objednání. Shoda obojího → vrátí detail objednávky + čerstvý `accessToken` (stejný tvar jako `GET /orders/access/{accessToken}`). Neshoda v čísle NEBO v e-mailu → **vždy stejná 404** - odpověď nikdy neprozradí, jestli bylo špatně číslo, e-mail, nebo objednávka neexistuje. E-mail se posílá v těle požadavku, nikdy v URL (aby nezůstal v historii prohlížeče ani v logu serveru). Číslo objednávky je sekvenční, takže limit je přísnější než u ostatních veřejných zápisů - 5 požadavků/min na IP.
  * @summary Dohledat objednávku (číslo + e-mail)
  */
 export const useOrdersLookupCreate = <TError = ErrorType<void>, TContext = unknown>(

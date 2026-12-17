@@ -51,6 +51,8 @@ class Order(UUIDModel):
     pickup_point_name = models.CharField(max_length=255, blank=True, default='')
     tracking_number = models.CharField(max_length=100, blank=True, default='')
     carrier_shipment_id = models.CharField(max_length=50, blank=True, default='', help_text="Packeta's own packet ID")
+    carrier_status_text = models.TextField(blank=True, default='')
+    carrier_checked_at = models.DateTimeField(null=True, blank=True)
     shipment_status = models.CharField(max_length=20, choices=ShipmentStatus.choices, default=ShipmentStatus.CREATED)
 
     # Payment

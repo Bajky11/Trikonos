@@ -38,6 +38,7 @@ class ShipmentStatus(models.TextChoices):
     IN_TRANSIT = 'IN_TRANSIT', 'In transit'
     DELIVERED = 'DELIVERED', 'Delivered'
     RETURNED = 'RETURNED', 'Returned'
+    CANCELLED = 'CANCELLED', 'Cancelled'
 
 
 class Size(models.TextChoices):

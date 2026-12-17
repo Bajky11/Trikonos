@@ -571,6 +571,7 @@ _SHIPMENT_STATUS_ORDER = [
     ShipmentStatus.IN_TRANSIT,
     ShipmentStatus.DELIVERED,
     ShipmentStatus.RETURNED,
+    ShipmentStatus.CANCELLED,
 ]
 
 
@@ -622,7 +623,8 @@ def transition_order_status(order, target_status):
         if _shipment_status_rank(order.shipment_status) < _shipment_status_rank(ShipmentStatus.HANDED_OVER):
             order.shipment_status = ShipmentStatus.HANDED_OVER
     if target_status == OrderStatus.DELIVERED:
-        order.shipment_status = ShipmentStatus.DELIVERED
+        if order.shipment_status != ShipmentStatus.CANCELLED:
+            order.shipment_status = ShipmentStatus.DELIVERED
         if order.payment_method == PaymentMethod.CASH_ON_DELIVERY:
             order.payment_status = PaymentStatus.PAID
     if target_status == OrderStatus.REFUNDED:
@@ -680,6 +682,8 @@ def transition_shipment_status(order, target_status):
             _('Shipment status can only change once the order is in production or later.'),
         )
 
+    if ShipmentStatus.CANCELLED in (order.shipment_status, target_status):
+        raise InvalidStatusTransitionError(_('Shipment cancellation is confirmed by the carrier.'))
     current_rank = _shipment_status_rank(order.shipment_status)
     if target_status == ShipmentStatus.RETURNED:
         if current_rank < _shipment_status_rank(ShipmentStatus.HANDED_OVER):
@@ -769,7 +773,7 @@ def get_shipment_label_pdf(order):
 
 # Packeta's packetStatus codes (see Packeta API docs, packet-tracking/status-codes)
 # mapped onto our own, coarser ShipmentStatus. Codes with no clear local
-# equivalent (11 cancelled, 16 delivery attempt, 17 rejected by recipient,
+# equivalent (16 delivery attempt, 17 rejected by recipient,
 # 999 unknown) are intentionally left unmapped - sync_shipment_status then
 # leaves shipment_status untouched for those, admin handles them through the
 # order status machine instead.
@@ -783,6 +787,7 @@ _PACKETA_STATUS_CODE_MAP = {
     7: ShipmentStatus.DELIVERED,          # delivered
     9: ShipmentStatus.RETURNED,           # posted back
     10: ShipmentStatus.RETURNED,          # returned
+    11: ShipmentStatus.CANCELLED,         # cancelled by carrier
     12: ShipmentStatus.IN_TRANSIT,        # collected
     14: ShipmentStatus.IN_TRANSIT,        # customs
     15: ShipmentStatus.IN_TRANSIT,        # reverse packet arrived
@@ -802,10 +807,14 @@ def sync_shipment_status(order):
     from shipping.packeta_client import get_packet_status
 
     packeta_status = get_packet_status(packet_id=order.carrier_shipment_id)
+    order.carrier_status_text = packeta_status.status_text or packeta_status.code_text or str(packeta_status.status_code)
+    order.carrier_checked_at = timezone.now()
+    fields = ['carrier_status_text', 'carrier_checked_at']
     mapped = _PACKETA_STATUS_CODE_MAP.get(packeta_status.status_code)
     if mapped is not None and _shipment_status_rank(mapped) > _shipment_status_rank(order.shipment_status):
         order.shipment_status = mapped
-        order.save(update_fields=['shipment_status', 'updated_at'])
+        fields.extend(['shipment_status', 'updated_at'])
+    order.save(update_fields=fields)
 
     return order
 

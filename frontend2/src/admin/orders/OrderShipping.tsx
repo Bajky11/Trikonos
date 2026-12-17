@@ -12,7 +12,8 @@ import type { AdminOrderDetail } from "../../api/generated/models";
 import { ApiError } from "../../api/http";
 import { formText } from "../catalog/forms";
 import type { SaveOrder } from "./OrderEditor";
-import { shipmentStatuses } from "./labels";
+import { ShipmentBadge } from "./OrderStatusBadge";
+import { dateTime, shipmentStatuses } from "./labels";
 import {
   clearShipmentAttempt,
   hasShipmentAttempt,
@@ -94,9 +95,12 @@ export function OrderShipping({
             ? "Objednávka ještě není oceněná."
             : "";
   const rank = shipmentSequence.indexOf(order.shipmentStatus || "CREATED");
-  const transitions = ["PROCESSING", "SHIPPED", "DELIVERED"].includes(order.status || "")
-    ? shipmentSequence.filter((value, index) => index > rank && (value !== "RETURNED" || rank >= 2))
-    : [];
+  const transitions =
+    rank >= 0 && ["PROCESSING", "SHIPPED", "DELIVERED"].includes(order.status || "")
+      ? shipmentSequence.filter(
+          (value, index) => index > rank && (value !== "RETURNED" || rank >= 2),
+        )
+      : [];
   const fresh = () => adminOrdersRetrieve(order.id, { cache: "no-store" });
   return (
     <Paper
@@ -107,9 +111,7 @@ export function OrderShipping({
     >
       <header className="order-side-card-header">
         <h3>Expedice</h3>
-        <span className="data-table-secondary">
-          {shipmentStatuses[order.shipmentStatus || ""] ?? order.shipmentStatus}
-        </span>
+        <ShipmentBadge order={order} />
       </header>
       {order.deliveryType === "PICKUP_POINT" && (
         <p className="order-shipping-note">
@@ -236,7 +238,7 @@ export function OrderShipping({
         <div className="order-side-card-actions">
           <Button
             size="small"
-            disabled={disabled || !hasShipment || !packeta}
+            disabled={disabled || !hasShipment || !packeta || order.shipmentStatus === "CANCELLED"}
             onClick={() =>
               save(async () => {
                 const blob = await adminOrdersShipmentLabelRetrieve(order.id, {
@@ -254,14 +256,30 @@ export function OrderShipping({
             size="small"
             disabled={disabled || !hasShipment || !packeta}
             onClick={() =>
-              save(
-                () => adminOrdersShipmentStatusRetrieve(order.id, { cache: "no-store" }),
-                "Stav zásilky byl ověřený u Packety; hlavní stav objednávky se tím nemění.",
-              )
+              save(async () => {
+                setError("");
+                try {
+                  return await adminOrdersShipmentStatusRetrieve(order.id, { cache: "no-store" });
+                } catch (failure) {
+                  setError(
+                    failure instanceof ApiError
+                      ? failure.message
+                      : "Stav zásilky se nepodařilo ověřit.",
+                  );
+                  throw failure;
+                }
+              }, "Stav zásilky byl ověřen u Packety. Stav objednávky se tím nemění.")
             }
           >
             Ověřit stav
           </Button>
+        </div>
+      )}
+      {hasShipment && order.carrierCheckedAt && (
+        <div role="status" className="order-shipping-note">
+          <strong>Zásilkovna</strong> · {order.carrierStatusText}
+          <br />
+          <small>Ověřeno {dateTime(order.carrierCheckedAt)}</small>
         </div>
       )}
       {!!transitions.length && (

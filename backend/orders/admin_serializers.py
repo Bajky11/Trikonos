@@ -221,7 +221,7 @@ class AdminOrderDetailSerializer(serializers.ModelSerializer):
             'id', 'order_number', 'customer', 'status', 'status_label',
             'subtotal', 'shipping_cost', 'shipping_cost_manual', 'total', 'currency',
             'carrier', 'delivery_type', 'pickup_point_id', 'pickup_point_name',
-            'tracking_number', 'carrier_shipment_id', 'shipment_status',
+            'tracking_number', 'carrier_shipment_id', 'shipment_status', 'carrier_status_text', 'carrier_checked_at',
             'payment_method', 'payment_status',
             'billing', 'shipping', 'note', 'items',
             'allowed_transitions', 'is_locked', 'pohoda_invoice',

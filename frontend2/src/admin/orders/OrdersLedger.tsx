@@ -3,7 +3,7 @@ import { TableCell, TableRow } from "@mui/material";
 import type { AdminOrderList } from "../../api/generated/models";
 import { money } from "../../data/catalog";
 import { deliveryTypes, orderStatuses, paymentMethods, paymentStatusLabels } from "./labels";
-import { StatusBadge } from "./OrderStatusBadge";
+import { ShipmentBadge, StatusBadge } from "./OrderStatusBadge";
 import { OrderRowActions } from "./OrderRowActions";
 
 export const ledgerColumns = [
@@ -92,10 +92,11 @@ export function OrdersLedger({
             )}
           </TableCell>
           <TableCell>
-            {order.carrier?.name || deliveryTypes[order.deliveryType ?? ""] || "—"}
+            <div>{order.carrier?.name || deliveryTypes[order.deliveryType ?? ""] || "—"}</div>
             {order.trackingNumber && (
               <span className="data-table-secondary">{order.trackingNumber}</span>
             )}
+            <ShipmentBadge order={order} />
           </TableCell>
           <TableCell>
             <StatusBadge value={order.status} labels={orderStatuses} />

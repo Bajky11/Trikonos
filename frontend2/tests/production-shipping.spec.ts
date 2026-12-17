@@ -317,6 +317,39 @@ test("shows pickup destination without opening the order editor", async ({ page 
   await expect(page.getByText(name)).toHaveCount(0);
 });
 
+test("shows carrier cancellation and verification time in expedition after reload", async ({
+  page,
+}) => {
+  const { state } = await mockExpedition(page);
+  Object.assign(state.order, { carrierShipmentId: "123", shipmentStatus: "DELIVERED" });
+  await page.route(`**/api/v1/admin/orders/${adminOrderId}/shipment/status`, async (route) => {
+    Object.assign(state.order, {
+      shipmentStatus: "CANCELLED",
+      carrierStatusText: "Zásilka byla stornována.",
+      carrierCheckedAt: "2026-12-17T18:25:17Z",
+    });
+    await route.fulfill({ json: state.order });
+  });
+  await page.goto(`/admin/objednavky/${adminOrderId}`);
+  const shipping = page.getByRole("region", { name: "Expedice" });
+  await expect(shipping).toContainText("Doručená");
+  await shipping.getByRole("button", { name: "Ověřit stav" }).click();
+  await expect(shipping).toContainText("Stornovaná");
+  await expect(page.locator(".order-head")).toContainText("Expedice · Stornovaná");
+  await expect(shipping).toContainText("Zásilka byla stornována.");
+  await expect(shipping).toContainText("Ověřeno");
+  await expect(shipping).not.toContainText("Ruční evidence");
+  await page.reload();
+  await expect(shipping).toContainText("Zásilka byla stornována.");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByText("Expedice · Stornovaná", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  await page.goto("/admin/objednavky");
+  const row = page.getByRole("row").filter({ hasText: state.order.orderNumber });
+  await expect(row.getByText("Stornovaná", { exact: true })).toBeVisible();
+  await expect(row).toContainText("Ve výrobě");
+});
+
 test("creates a packet once, downloads a real PDF blob, syncs shipment independently and resends an email explicitly", async ({
   page,
 }) => {

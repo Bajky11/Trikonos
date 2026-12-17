@@ -37,6 +37,7 @@ export const shipmentStatuses: Record<string, string> = {
   IN_TRANSIT: "Na cestě",
   DELIVERED: "Doručená",
   RETURNED: "Vrácená",
+  CANCELLED: "Stornovaná",
 };
 export const pohodaInvoiceStatuses: Record<string, string> = {
   PENDING: "Čeká na vystavení",

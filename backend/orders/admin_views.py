@@ -587,7 +587,7 @@ class AdminOrderViewSet(viewsets.ModelViewSet):
         description=(
             'Zavolá Packeta API (`packetStatus`) a zjistí aktuální stav '
             'zásilky v jejich síti. Pokud se mapuje na náš '
-            '`shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED) a je '
+            '`shipmentStatus` (CREATED/IN_TRANSIT/DELIVERED/RETURNED/CANCELLED) a je '
             'to posun **dopředu**, uloží se - stav nikdy nejde zpátky, i '
             'kdyby Packeta vrátila zastaralá data. Vyžaduje už založenou '
             'zásilku (422 `SHIPMENT_NOT_CREATED`, pokud ne).'

@@ -19,7 +19,7 @@ import {
   paymentMethods,
   shipmentStatuses,
 } from "./labels";
-import { StatusBadge } from "./OrderStatusBadge";
+import { ShipmentBadge, StatusBadge } from "./OrderStatusBadge";
 import { OrdersLedger, ledgerColumns } from "./OrdersLedger";
 import { OrderPeriodFilter } from "./OrderPeriodFilter";
 import { selectedPeriod } from "./orderPeriod";
@@ -416,7 +416,7 @@ export function OrdersPanel({ overview = false }: { overview?: boolean }) {
                     />
                   </TableCell>
                   <TableCell>
-                    <StatusBadge value={order.shipmentStatus} labels={shipmentStatuses} />
+                    <ShipmentBadge order={order} />
                   </TableCell>
                 </TableRow>
               ))
