@@ -24,9 +24,10 @@ RUN bun run build
 FROM node:24-alpine AS renderer
 WORKDIR /app
 COPY --from=build /app/dist/index.html ./dist/index.html
-COPY server.ts ./
+COPY server.ts fileLogs.ts ./
 COPY src/data/storeInfo.ts src/data/customPrintExamples.ts ./src/data/
-COPY src/seo.ts src/productSelection.ts ./src/
+COPY src/seo.ts src/productSelection.ts src/errorMessages.ts ./src/
+RUN mkdir -p /var/log/trikonos && chown node:node /var/log/trikonos
 USER node
 CMD ["node", "server.ts"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \

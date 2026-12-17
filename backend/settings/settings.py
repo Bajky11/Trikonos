@@ -423,3 +423,22 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+if log_directory := os.getenv('APP_LOG_DIR'):
+    MIDDLEWARE.insert(0, 'core.file_logs.access_log')
+    LOGGING = {
+        'version': 1,
+        'disable_existing_loggers': False,
+        'handlers': {
+            'daily': {'class': 'core.file_logs.DailyLog', 'directory': log_directory},
+            'stderr': {'class': 'logging.StreamHandler', 'level': 'WARNING'},
+        },
+        'loggers': {
+            'http.access': {'handlers': ['daily'], 'level': 'INFO', 'propagate': False},
+            'django.request': {'handlers': ['daily'], 'level': 'WARNING'},
+            **{
+                app: {'handlers': ['daily', 'stderr'], 'level': 'WARNING', 'propagate': False}
+                for app in ('core', 'orders', 'shipping', 'catalog', 'accounts', 'customers')
+            },
+        },
+    }

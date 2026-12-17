@@ -1,3 +1,4 @@
+import { logRequest, logRenderError } from "./fileLogs.ts";
 import { faqs, address, mapHref, pickup, phoneHref } from "./src/data/storeInfo.ts";
 import { customPrintExamples } from "./src/data/customPrintExamples.ts";
 import { createServer } from "node:http";
@@ -187,6 +188,7 @@ async function render(url: URL) {
     .replace('<div id="root"></div>', () => body);
 }
 export const server = createServer(async (req, res) => {
+  if (logRequest(req, res)) return;
   res.setHeader("Cache-Control", "no-store");
   if (staging || req.headers.host?.split(":")[0] !== site.hostname)
     res.setHeader("X-Robots-Tag", "noindex");
@@ -242,7 +244,8 @@ export const server = createServer(async (req, res) => {
           ),
       );
     } else {
-      console.error("SEO rendering failed", error instanceof Error ? error.message : "unknown");
+      logRenderError(error);
+      console.error("SEO rendering failed", error instanceof Error ? error.name : "unknown");
       res.setHeader("Retry-After", "60");
       send(503, "Obchod je dočasně nedostupný. Zkus to prosím za chvíli.", "text/plain");
     }

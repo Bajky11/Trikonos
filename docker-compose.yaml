@@ -43,8 +43,15 @@ x-backend-env: &backend-env
   EMAIL_USE_TLS: ${EMAIL_USE_TLS:-True}
   DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@example.com}
 
+x-log-limits: &log-limits
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   renderer:
+    logging: *log-limits
     build:
       context: ./frontend2
       target: renderer
@@ -54,10 +61,14 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in .env.production}
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:?Set VITE_API_BASE_URL in .env.production}
       INTERNAL_API_URL: http://backend:8000
+      APP_LOG_DIR: /var/log/trikonos
+    volumes:
+      - frontend_logs:/var/log/trikonos
     restart: unless-stopped
     networks: [frontend, backend]
 
   frontend:
+    logging: *log-limits
     depends_on:
       renderer:
         condition: service_healthy
@@ -76,6 +87,7 @@ services:
           - trikonos-frontend
 
   db:
+    logging: *log-limits
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -93,6 +105,7 @@ services:
       - backend
 
   backend:
+    logging: *log-limits
     build:
       context: ./backend
       target: production
@@ -100,7 +113,9 @@ services:
     restart: unless-stopped
     environment:
       <<: *backend-env
+      APP_LOG_DIR: /var/log/trikonos
     volumes:
+      - backend_logs:/var/log/trikonos
       - static_data:/app/staticfiles
       - media_data:/app/media
     depends_on:
@@ -129,6 +144,7 @@ services:
   # gunicorn, so `docker compose up` alone is enough - no separate
   # host-level crontab to install or remember.
   backend-cron:
+    logging: *log-limits
     build:
       context: ./backend
       target: production
@@ -148,6 +164,7 @@ services:
       - backend
 
   backend-proxy:
+    logging: *log-limits
     image: nginx:stable-alpine
     restart: unless-stopped
     ports:
@@ -171,6 +188,8 @@ services:
           - trikonos-backend-proxy
 
 volumes:
+  frontend_logs:
+  backend_logs:
   postgres_data:
   static_data:
   media_data:

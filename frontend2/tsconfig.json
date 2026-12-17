@@ -22,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "server.ts", "vite.config.ts", "playwright.config.ts", "tests"]
+  "include": ["src", "server.ts", "fileLogs.ts", "vite.config.ts", "playwright.config.ts", "tests"]
 }

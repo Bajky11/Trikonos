@@ -23,8 +23,8 @@ CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 
 FROM development AS production
 RUN groupadd --system app && useradd --system --gid app --home-dir /app app \
-    && mkdir -p /app/staticfiles /app/media \
-    && chown -R app:app /app/staticfiles /app/media
+    && mkdir -p /app/staticfiles /app/media /var/log/trikonos \
+    && chown -R app:app /app/staticfiles /app/media /var/log/trikonos
 
 # cron for the backend-cron service (docker-compose.yaml) - the periodic
 # management command (cleanup_orphan_designs) has no scheduler of its own

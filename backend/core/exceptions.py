@@ -209,5 +209,9 @@ def custom_exception_handler(exc, context):
     payload = {'error': {'code': code, 'message': message}}
     if fields:
         payload['error']['fields'] = fields
+    # Only the static business-rule description is safe for logs. Actual details
+    # can include user input and responses from external services.
+    if isinstance(exc, BusinessError):
+        response.log_reason = str(type(exc).default_detail)
     response.data = payload
     return response

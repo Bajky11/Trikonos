@@ -1,8 +1,19 @@
+import { logRequest } from "./fileLogs.ts";
 import { defineConfig } from "vite-plus";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "frontend-request-log",
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (!logRequest(req, res)) next();
+        });
+      },
+    },
+  ],
   server: {
     host: "127.0.0.1",
     port: 5173,

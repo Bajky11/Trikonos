@@ -1,3 +1,4 @@
+import { errorCategory } from "./errorMessages";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { CssBaseline, StyledEngineProvider, ThemeProvider } from "@mui/material";
@@ -30,6 +31,20 @@ import {
   getMotifsListQueryKey,
   getCategoriesListQueryKey,
 } from "./api/generated/api";
+
+// Do not transmit error text, stack traces, URLs or form values.
+let reportsLeft = 5;
+function reportFailure(kind: "error" | "rejection", reason: unknown, line = 0, column = 0) {
+  if (reportsLeft-- <= 0) return;
+  const area = location.pathname.startsWith("/admin") ? "admin" : "store";
+  navigator.sendBeacon?.(
+    `/_client-error/${kind}/${area}/${line}/${column}/${errorCategory(reason, kind)}`,
+  );
+}
+window.addEventListener("error", (event) =>
+  reportFailure("error", event.error ?? event.message, event.lineno, event.colno),
+);
+window.addEventListener("unhandledrejection", (event) => reportFailure("rejection", event.reason));
 
 const queryClient = createQueryClient();
 // Reuse public data from the first HTML response during the initial React render.

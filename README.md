@@ -49,6 +49,44 @@ Databáze a nahraná média zůstávají v Docker volumes i po zastavení:
 docker compose -f docker-compose.dev.yaml down
 ```
 
+## Aplikační logy
+
+Docker Compose zapíná zápis přes `APP_LOG_DIR`. Ve vývoji najdeš denní soubory v
+`logs/frontend/frontend-RRRR-MM-DD.log` a `logs/backend/backend-RRRR-MM-DD.log`.
+Každý řádek je jeden záznam JSON s časem v UTC a popisem události v poli `message`.
+Podle hodnoty hlavičky odpovědi `X-Request-ID` dohledáš související záznamy backendu
+v poli `request_id`. Chybové odpovědi API s kódem obsahují také `error_code`.
+U známých chyb se do logu zapisuje bezpečný popis. Neznámé chyby mají obecné
+označení, protože původní text může obsahovat osobní údaje nebo přístupový token.
+Aktuální den můžeš sledovat takto
+
+```sh
+tail -F "logs/frontend/frontend-$(date -u +%F).log" "logs/backend/backend-$(date -u +%F).log"
+```
+
+V produkci přetrvají soubory ve svazcích `frontend_logs` a `backend_logs` i při
+výměně kontejneru. Poslední záznamy zobrazíš z kořene projektu
+
+```sh
+docker compose --env-file .env.production exec renderer tail -n 50 "/var/log/trikonos/frontend-$(date -u +%F).log"
+docker compose --env-file .env.production exec backend tail -n 50 "/var/log/trikonos/backend-$(date -u +%F).log"
+```
+
+Soubory vznikají s prvním záznamem daného dne. Uchovává se dnešek a šest předchozích
+kalendářních dnů UTC. Frontend kontroluje stáří při startu a každou hodinu, backend
+při prvním zápisu každého dne. V produkci backend pravidelně dostává kontrolní požadavky.
+
+- Frontend zaznamenává požadavky na stránky, chyby serverového vykreslování a
+  neodchycené chyby JavaScriptu v prohlížeči. Hlášení prohlížeče obsahují jen druh chyby,
+  část webu, číslo řádku a sloupce, pokud jsou dostupné. Limit je pět hlášení na načtení
+  stránky a 60 za minutu na proces serveru.
+- Backend zaznamenává metodu, šablonu trasy, stav HTTP, dobu zpracování a aplikační
+  varování a chyby. U výjimek ukládá typ a místo v kódu. Záznamy požadavků neobsahují
+  tělo, cookies, hodnoty parametrů ani přístupové tokeny z adresy.
+- Výstup kontejnerů včetně Nginxu a plánovaných úloh je samostatně v
+  `docker compose logs`. Docker pro něj drží nejvýše tři soubory po 10 MB na kontejner.
+  Konzolový výstup může obsahovat celé adresy nebo citlivé údaje. Před sdílením jej zkontroluj.
+
 ## Produkční Docker Compose
 
 Frontend se sestaví pomocí Bun/Vite+. Nginx obsluhuje statické soubory a pro HTML,
