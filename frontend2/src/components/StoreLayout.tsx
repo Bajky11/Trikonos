@@ -14,10 +14,10 @@ import { useStoreData } from "../api/useStoreData";
 import { LoginForm } from "../auth/LoginForm";
 
 const navigation = [
-  ["nase-prace", "Naše práce"],
   ["sezona", "Sezóna"],
   ["potisky", "Naše potisky"],
   ["vlastni-potisk", "Vlastní potisk"],
+  ["nase-prace", "Naše práce"],
   ["faq", "FAQ"],
   ["kontakt", "Kontakty"],
   ["obchodni-podminky", "Obchodní podmínky"],
@@ -63,8 +63,6 @@ function Header() {
       let active = home ? "" : routeActive(location.pathname);
       if (home) {
         const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
-        // The menu order differs from the order of sections on the homepage.
-        let closestTop = -Infinity;
         for (const [id] of navigation) {
           const section = document.getElementById(id);
           if (!section) continue;
@@ -74,10 +72,7 @@ function Header() {
             active = id;
             break;
           }
-          if (top <= 192 && top > closestTop) {
-            closestTop = top;
-            active = id;
-          }
+          if (top <= 192) active = id;
         }
       }
       setPosition({

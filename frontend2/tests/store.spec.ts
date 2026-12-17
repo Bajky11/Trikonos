@@ -89,6 +89,15 @@ test("opens on the default color and keeps the dynamic preview before the photos
   await expect(page.getByRole("img", { name: "Hotové černé tričko" })).toHaveCount(0);
 });
 
+test("desktop and mobile menus follow the homepage sections", async ({ page }) => {
+  await page.goto("/");
+  const links = ["Sezóna", "Naše potisky", "Vlastní potisk", "Naše práce", "FAQ", "Kontakty", "Obchodní podmínky"];
+  await expect(page.locator(".nav-links > a, .nav-dropdown > a")).toHaveText(links);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Otevřít navigaci" }).click();
+  await expect(page.locator(".mobile-nav-link")).toContainText(links);
+});
+
 test("FAQ stays highlighted when the page ends before FAQ reaches the header", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1500 });
   await page.goto("/");
