@@ -260,6 +260,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
               {" · "}
               {deliveryTypes[order.deliveryType ?? ""] ?? "Doručení neurčeno"}
             </p>
+            <OrderCustomerCard customer={order.customer} />
             <OrderEditor
               key={`${order.id}-${order.updatedAt}`}
               order={order}
@@ -269,7 +270,6 @@ function OrderDetail({ orderId }: { orderId: string }) {
           </details>
         </div>
         <div className="order-detail-side">
-          <OrderCustomerCard customer={order.customer} />
           <OrderPaymentCard order={order} disabled={disabled} save={save} />
           <OrderInvoiceCard order={order} disabled={disabled} save={save} />
           <OrderShipping order={order} disabled={disabled} save={save} />

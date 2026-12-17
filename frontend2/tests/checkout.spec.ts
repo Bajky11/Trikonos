@@ -347,6 +347,7 @@ test("reviews changed prices and recovers one order after a lost result and relo
   expect(state.posts).toHaveLength(2);
   expect(state.posts[1]).toEqual(state.posts[0]);
   expect(state.posts[0]!.delivery.carrierId).toBe(carrierId);
+  expect(state.posts[0]!.customer.phone).toBe("+420777123456");
   expect(state.posts[0]!.customer.marketingConsent).toBe(false);
   expect(state.posts[0]!.expectedTotal).toBe(87800);
   expect(state.created.size).toBe(1);

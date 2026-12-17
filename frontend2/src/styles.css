@@ -3104,27 +3104,16 @@
   gap: 8px;
   margin-top: 8px;
 }
-.order-customer-card > div {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-.order-customer-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-pill);
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-weight: 800;
-  font-size: 14px;
-}
 .order-customer-details {
-  min-width: 0;
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.order-customer-details > div {
+  display: grid;
+  align-content: start;
   gap: 2px;
 }
 .order-items-card {

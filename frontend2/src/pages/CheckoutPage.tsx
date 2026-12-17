@@ -1,3 +1,4 @@
+import { PhoneField } from "../checkout/PhoneField";
 import { PaymentChoices, usePaymentOptions } from "../checkout/PaymentChoices";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -393,13 +394,7 @@ export function CheckoutPage() {
                   required
                   slotProps={{ htmlInput: { maxLength: 254, autoComplete: "email" } }}
                 />
-                <TextField
-                  label="Telefon"
-                  type="tel"
-                  name="phone"
-                  required
-                  slotProps={{ htmlInput: { maxLength: 30, autoComplete: "tel" } }}
-                />
+                <PhoneField label="Telefon" required />
               </Paper>
               <Paper
                 variant="orderSection"

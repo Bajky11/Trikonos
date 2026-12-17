@@ -306,6 +306,7 @@ export function OrderShipping({
         }}
       >
         <TextField
+          key={order.trackingNumber}
           label="Sledovací číslo"
           name="trackingNumber"
           size="small"

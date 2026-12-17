@@ -98,11 +98,19 @@ test("creates a separate mixed manual order and recovers the same id/body after 
   await page.getByRole("textbox", { name: "Ulice a číslo domu", exact: true }).fill("Horní 12");
   await page.getByRole("textbox", { name: "Obec", exact: true }).fill("Vrchlabí");
   await page.getByRole("textbox", { name: "PSČ", exact: true }).fill("54301");
+  const phone = page.getByRole("textbox", { name: "Telefon zákazníka" });
+  await phone.fill("60112345");
+  await page.getByRole("button", { name: "Založit ruční objednávku" }).click();
+  await expect(page.getByText("Zkontrolujte telefonní číslo a předvolbu.")).toBeVisible();
+  expect(posts).toHaveLength(0);
+  await page.getByRole("combobox", { name: "Předvolba" }).selectOption("SK");
+  await phone.fill("0905 123 456");
   await page.getByRole("button", { name: "Založit ruční objednávku", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Dokončit ruční založení", exact: true }),
   ).toBeVisible();
   expect(posts).toHaveLength(1);
+  expect(posts[0]!.customer.phone).toBe("+421905123456");
   expect(posts[0]!.items).toHaveLength(2);
   expect(posts[0]!.items[0]!.unitPrice).toBe(25050);
   expect(posts[0]!.items[1]!.placements![0]!.fileToken).toBe("manual-file-token");

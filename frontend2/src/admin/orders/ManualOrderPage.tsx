@@ -1,3 +1,4 @@
+import { PhoneField } from "../../checkout/PhoneField";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -240,12 +241,7 @@ export function ManualOrderPage() {
             slotProps={{ htmlInput: { maxLength: 255 } }}
           />
           <TextField label="E-mail zákazníka" name="email" type="email" required />
-          <TextField
-            label="Telefon zákazníka"
-            name="phone"
-            type="tel"
-            slotProps={{ htmlInput: { maxLength: 30 } }}
-          />
+          <PhoneField label="Telefon zákazníka" />
           <AddressFields prefix="billing" company />
           <FormControlLabel
             label="Doručovací adresa stejná jako fakturační"

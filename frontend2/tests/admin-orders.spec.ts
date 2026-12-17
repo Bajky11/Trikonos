@@ -7,6 +7,32 @@ test.beforeEach(async ({ page }) => {
   await mockAuthApi(page, true);
 });
 
+test("shows customer contacts inside order details on mobile", async ({ page }) => {
+  const { order } = await mockAdminOrders(page);
+  order.customer.companyName = "Test s.r.o.";
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/admin/objednavky/${adminOrderId}`);
+  const summary = page.locator("summary").filter({ hasText: "Údaje objednávky" });
+  const card = page.getByRole("region", { name: "Zákazník", exact: true });
+  await expect(summary).toBeVisible();
+  await expect(card).toBeHidden();
+  await summary.click();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(order.customer.companyName);
+  await expect(card.getByRole("link", { name: "777123456" })).toHaveAttribute(
+    "href",
+    "tel:777123456",
+  );
+  await expect(card.getByRole("link", { name: order.customer.email })).toHaveAttribute(
+    "href",
+    `mailto:${order.customer.email}`,
+  );
+  order.customer.phone = "";
+  await page.reload();
+  await summary.click();
+  await expect(card).toContainText("Neuvedeno");
+});
+
 test("filters and paginates server orders, prices an item missing a price, reconfirms changed prices and records payment independently", async ({
   page,
 }) => {

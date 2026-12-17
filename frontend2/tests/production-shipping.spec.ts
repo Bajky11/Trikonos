@@ -326,6 +326,11 @@ test("creates a packet once, downloads a real PDF blob, syncs shipment independe
   await page.getByRole("textbox", { name: "Hmotnost zásilky (kg)", exact: true }).fill("0,500");
   await page.getByRole("button", { name: "Vytvořit zásilku u Packety", exact: true }).click();
   await expect(page.getByText(/ID u dopravce: packet-1234/)).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Sledovací číslo" })).toHaveValue("Z123456");
+  await expect(page.locator("label").filter({ hasText: "Sledovací číslo" })).toHaveAttribute(
+    "data-shrink",
+    "true",
+  );
   expect(shipment.posts).toEqual([{ weight: "0.500" }]);
   expect(
     await page.evaluate(
