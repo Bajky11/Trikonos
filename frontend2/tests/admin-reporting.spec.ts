@@ -145,6 +145,43 @@ test("edits both Packeta rates in crowns and enables the map independently of co
   await expect(form).toContainText("Klíč mapy je uložený");
 });
 
+test("masks configured Packeta credentials without submitting the password mask", async ({ page }) => {
+  await mockStoreApi(page);
+  await mockAuthApi(page, true);
+  await page.route("**/api/v1/admin/orders?*", (route) =>
+    route.fulfill({ json: { count: 0, results: [] } }),
+  );
+  await page.route("**/api/v1/admin/courier-pickups", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/v1/admin/packeta-config", (route) =>
+    route.fulfill({
+      json: { apiPasswordSet: true, widgetKeyConfigured: true, widgetApiKey: "public-key" },
+    }),
+  );
+  await page.goto("/admin/svoz");
+  const password = page.getByLabel("API heslo", { exact: true });
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(password).toHaveValue("••••••••");
+  await password.focus();
+  await expect(password).toHaveValue("");
+  await password.blur();
+  await expect(password).toHaveValue("••••••••");
+  const key = page.getByLabel("Veřejný klíč mapy Zásilkovny");
+  await expect(key).toHaveAttribute("type", "password");
+  await expect(key).toHaveValue("public-key");
+  const update = page.waitForRequest(
+    (request) => request.url().endsWith("/packeta-config") && request.method() === "PUT",
+  );
+  await page.getByRole("button", { name: "Uložit nastavení Zásilkovny" }).click();
+  expect((await update).postDataJSON()).not.toHaveProperty("apiPassword");
+  await password.fill("new-test-password");
+  const change = page.waitForRequest(
+    (request) => request.url().endsWith("/packeta-config") && request.method() === "PUT",
+  );
+  await page.getByRole("button", { name: "Uložit nastavení Zásilkovny" }).click();
+  expect((await change).postDataJSON().apiPassword).toBe("new-test-password");
+  await expect(password).toHaveValue("••••••••");
+});
+
 test("submits a courier batch once and surfaces an uncertain result", async ({ page }) => {
   await mockStoreApi(page);
   await mockAuthApi(page, true);

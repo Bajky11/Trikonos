@@ -55,6 +55,7 @@ class ProductionOrderItemSerializer(serializers.Serializer):
     is_custom = serializers.BooleanField()
     custom_text = serializers.CharField(allow_blank=True)
     motif = serializers.CharField(source='motif.name', allow_null=True)
+    motif_preview_url = serializers.SerializerMethodField()
     product_type = serializers.CharField(source='product_type.name')
     cut = serializers.CharField(source='cut.name')
     color = serializers.CharField(source='color.name')
@@ -63,6 +64,14 @@ class ProductionOrderItemSerializer(serializers.Serializer):
     production_status = serializers.ChoiceField(choices=ItemProductionStatus.choices)
     production_revision = serializers.IntegerField()
     placements = ProductionOrderPlacementSerializer(source='design_placements', many=True)
+
+    def get_motif_preview_url(self, item) -> str | None:
+        motif = item.motif
+        if not motif:
+            return None
+        if motif.design_image:
+            return motif.design_image.url
+        return motif.images[0].get('url') if motif.images else None
 
 
 class ProductionOrderSerializer(serializers.Serializer):

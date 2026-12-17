@@ -158,6 +158,8 @@ def test_production_placements_filtered_by_status_and_date_range(admin_client, p
 
 
 def test_production_orders_group_items_and_placements_and_filter(admin_client, motif, product_type, cut, color, print_area):
+    motif.design_image = 'motif-designs/test.png'
+    motif.save(update_fields=['design_image'])
     order = _order()
     build_order_item(order, {
         'is_custom': False, 'motif': motif, 'product_type': product_type,
@@ -176,8 +178,11 @@ def test_production_orders_group_items_and_placements_and_filter(admin_client, m
     assert str(response.data[0]['id']) == str(order.id)
     items = response.data[0]['items']
     assert len(items) == 2
-    assert next(item for item in items if not item['is_custom'])['quantity'] == 2
+    catalog = next(item for item in items if not item['is_custom'])
+    assert catalog['quantity'] == 2
+    assert catalog['motif_preview_url'] == motif.design_image.url
     custom = next(item for item in items if item['is_custom'])
+    assert custom['motif_preview_url'] is None
     assert custom['custom_text'] == 'Text pro tisk'
     assert custom['placements'][0]['x'] == 1
     assert custom['placements'][0]['url'] == 'https://files.example/design.png'

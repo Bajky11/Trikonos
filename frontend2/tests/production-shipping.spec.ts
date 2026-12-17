@@ -6,6 +6,9 @@ import type { Page } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await mockStoreApi(page);
   await mockAuthApi(page, true);
+  await page.route("**/media/designs/*.png", (route) =>
+    route.fulfill({ path: "public/assets/logo-main.png", contentType: "image/png" }),
+  );
 });
 
 async function mockExpedition(page: Page) {
@@ -150,6 +153,7 @@ test("production uses explicit shared filters, links to orders and renders the e
   ).toContainText("200 × 100 mm");
   await page.setViewportSize({ width: 1024, height: 900 });
   const itemRow = page.locator(".production-item-row").first();
+  await expect(itemRow.getByRole("img", { name: "Náhled: Přední strana" })).toBeVisible();
   const quantity = await itemRow.locator('[data-label="Kusů"]').boundingBox();
   const status = await itemRow.getByRole("combobox").boundingBox();
   expect(quantity && status && quantity.x + quantity.width <= status.x).toBe(true);
@@ -173,6 +177,7 @@ test("production uses explicit shared filters, links to orders and renders the e
   await page.getByRole("button", { name: "Výchozí filtry" }).click();
   await expect(page).toHaveURL(/\/admin\/vyroba$/);
   await page.setViewportSize({ width: 375, height: 812 });
+  await expect(itemRow.locator(".production-preview img")).toBeVisible();
   await expect(page.getByText("Týmový potisk")).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   const mobileStatus = itemRow.locator('[data-label="Stav výroby"]');
@@ -227,6 +232,7 @@ test("tracks internal production across reload, completion and correction", asyn
             {
               id: "item-1",
               motif: "Bitcoin",
+              motifPreviewUrl: "/media/designs/bitcoin.png",
               isCustom: false,
               customText: "",
               productType: "Tričko",
@@ -260,6 +266,11 @@ test("tracks internal production across reload, completion and correction", asyn
   await expect(page.getByText("Výroba: Nezahájeno")).toBeVisible();
   await page.getByRole("button", { name: "Zobrazit položky" }).click();
   const itemStatusControl = page.getByRole("combobox", { name: "Stav výroby položky Bitcoin" });
+  const preview = page.getByRole("link", { name: "Náhled: Bitcoin" });
+  await expect(preview).toHaveAttribute("href", /\/media\/designs\/bitcoin\.png$/);
+  await expect
+    .poll(() => preview.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
   await expect(itemStatusControl).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByText("Tiskový podklad ověřte u motivu")).toHaveCount(0);
   await page.getByRole("button", { name: "Začít pracovat" }).click();

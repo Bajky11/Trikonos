@@ -22,6 +22,39 @@ import { catalogError, formText, parsePrice } from "../catalog/forms";
 import { dateTime } from "../orders/labels";
 
 const options = { query: { retry: false }, request: { cache: "no-store" as const } };
+const configuredMask = "••••••••";
+function CredentialField({
+  name,
+  label,
+  configured,
+  disabled,
+  initialValue = "",
+}: {
+  name: string;
+  label: string;
+  configured: boolean;
+  disabled: boolean;
+  initialValue?: string;
+}) {
+  const [value, setValue] = useState(initialValue);
+  const [focused, setFocused] = useState(false);
+  const masked = configured && !focused && !value;
+  return (
+    <TextField
+      name={masked ? undefined : name}
+      label={label}
+      type="password"
+      autoComplete="new-password"
+      disabled={disabled}
+      value={masked ? configuredMask : value}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onChange={(event) => setValue(event.target.value)}
+      slotProps={{ inputLabel: { shrink: true }, htmlInput: { maxLength: 100 } }}
+    />
+  );
+}
+
 const fields = [
   ["eshop", "Označení odesílatele", "text"],
   ["homeDeliveryAddressId", "ID dopravce pro doručení na adresu", "text"],
@@ -104,13 +137,12 @@ function PacketaDelivery({ config }: { config: AdminPacketaConfig }) {
           disabled={save.isPending}
           slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: "decimal" } }}
         />
-        <TextField
+        <CredentialField
           name="widgetApiKey"
           label="Veřejný klíč mapy Zásilkovny"
-          autoComplete="off"
-          defaultValue={config.widgetApiKey ?? ""}
+          configured={!!config.widgetKeyConfigured && !config.widgetApiKey}
+          initialValue={config.widgetApiKey ?? ""}
           disabled={save.isPending}
-          slotProps={{ htmlInput: { maxLength: 100 } }}
         />
       </div>
       <p className="data-table-secondary">
@@ -143,8 +175,6 @@ function PacketaSettings({ config, refresh }: { config: AdminPacketaConfig; refr
         const form = event.currentTarget;
         const values = new FormData(form);
         const password = formText(values, "apiPassword");
-        const passwordInput = form.elements.namedItem("apiPassword");
-        if (passwordInput instanceof HTMLInputElement) passwordInput.value = "";
         setSaving(true);
         setSaved(false);
         setError("");
@@ -167,11 +197,12 @@ function PacketaSettings({ config, refresh }: { config: AdminPacketaConfig; refr
         stávající heslo. Označení odesílatele není jeho číselné ID.
       </p>
       <div className="admin-catalog-toolbar">
-        <TextField
+        <CredentialField
+          key={String(saving)}
           name="apiPassword"
-          label="Nové API heslo"
-          type="password"
-          autoComplete="new-password"
+          label="API heslo"
+          configured={!!config.apiPasswordSet}
+          disabled={saving}
         />
         {fields.map(([key, label, type]) => (
           <TextField

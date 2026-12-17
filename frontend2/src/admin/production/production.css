@@ -202,6 +202,23 @@
 .production-item-row:has(+ .production-item-row) > * {
   border-bottom: 1px solid var(--border);
 }
+.production-motif {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.production-preview img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #e4e4e4;
+  object-fit: contain;
+  cursor: zoom-in;
+}
 .production-item-status {
   width: 100%;
   min-width: 140px;

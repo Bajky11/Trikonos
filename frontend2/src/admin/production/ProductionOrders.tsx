@@ -48,6 +48,7 @@ const orderLabels: Record<ProductionStatus, string> = {
 type Item = {
   id: string;
   motif: string | null;
+  motifPreviewUrl: string | null;
   isCustom: boolean;
   customText: string;
   productType: string;
@@ -88,6 +89,17 @@ export function useProductionOrders(
     refetchOnWindowFocus: false,
     staleTime: 0,
   });
+}
+
+function MotifPreview({ url, label }: { url: string; label: string }) {
+  const [failed, setFailed] = useState(false);
+  const src = url && orderAssetUrl(url);
+  if (!src || failed) return null;
+  return (
+    <a className="production-preview" href={src} target="_blank" rel="noreferrer">
+      <img src={src} alt={`Náhled: ${label}`} loading="lazy" onError={() => setFailed(true)} />
+    </a>
+  );
 }
 
 export function ProductionOrders({ query }: { query: ReturnType<typeof useProductionOrders> }) {
@@ -301,7 +313,23 @@ export function ProductionOrders({ query }: { query: ReturnType<typeof useProduc
                     <Fragment key={item.id}>
                       <TableRow className="production-item-row">
                         <TableCell component="th" scope="row" data-label="Motiv / potisk">
-                          {item.isCustom ? "Vlastní potisk" : item.motif || "Motiv není dostupný"}
+                          <div className="production-motif">
+                            {item.isCustom
+                              ? item.placements.map((placement) => (
+                                  <MotifPreview
+                                    key={placement.id}
+                                    url={placement.url}
+                                    label={placement.printArea}
+                                  />
+                                ))
+                              : item.motifPreviewUrl && (
+                                  <MotifPreview
+                                    url={item.motifPreviewUrl}
+                                    label={item.motif || "Motiv"}
+                                  />
+                                )}
+                            {item.isCustom ? "Vlastní potisk" : item.motif || "Motiv není dostupný"}
+                          </div>
                         </TableCell>
                         <TableCell data-label="Oděv">
                           <strong>{item.productType || "—"}</strong>
